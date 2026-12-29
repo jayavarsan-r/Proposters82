@@ -8,3 +8,6 @@ build/
 test-results/
 playwright-report/
 .DS_Store
+
+# Original print files: hundreds of MB. The shop uses the small copies in assets/posters.
+/design/
