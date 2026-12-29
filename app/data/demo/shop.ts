@@ -1,6 +1,7 @@
-import { rupees } from '~/domain/money';
+import { rupees } from '../../domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
+import { shareImage } from './catalogue';
 
 /** Starting prices and rules from the contract, section 4. */
 export const demoRules: ShopRules = {
@@ -22,6 +23,7 @@ export const demoWalls: WallTemplate[] = [
     defaultGap: 4000,
     setSaving: rupees(8),
     defaultDesigns: ['apex', 'lights-out', 'slipstream'],
+    shareImage: shareImage('pit-lane'),
   },
   {
     slug: 'mini-grid',
@@ -34,6 +36,7 @@ export const demoWalls: WallTemplate[] = [
     defaultGap: 4000,
     setSaving: 0,
     defaultDesigns: ['zha', 'sikku', 'marina-545', 'vaazhai', 'davara', 'kurinji'],
+    shareImage: shareImage('mini-grid'),
   },
   {
     slug: 'double-feature',
@@ -43,6 +46,7 @@ export const demoWalls: WallTemplate[] = [
     defaultGap: 4000,
     setSaving: 0,
     defaultDesigns: ['summa', 'polaam'],
+    shareImage: shareImage('double-feature'),
   },
 ];
 

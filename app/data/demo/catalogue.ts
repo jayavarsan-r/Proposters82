@@ -1,5 +1,15 @@
 import type { Collection, Product } from '~/domain/catalogue';
 
+const shareImages = import.meta.glob<string>('/assets/demo-share/*.jpg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+/** Made by `npm run share-pictures`. Null for a print or wall that is newer than the last run. */
+export const shareImage = (slug: string): string | null =>
+  shareImages[`/assets/demo-share/${slug}.jpg`] ?? null;
+
 const files = import.meta.glob<string>('/assets/demo-posters/*.svg', {
   eager: true,
   query: '?url',
@@ -19,7 +29,10 @@ export const demoCollections: Collection[] = [
   { slug: 'nature', name: 'Nature' },
 ];
 
-type Design = Omit<Product, 'image' | 'sizes' | 'sku'>;
+type Design = Omit<Product, 'image' | 'shareImage' | 'sizes' | 'sku'>;
+
+/** These two have details that get lost at A6, so they are sold in A3 and A4 only. */
+const NOT_IN_A6 = ['lights-out', 'summa'];
 
 const designs: Design[] = [
   {
@@ -117,6 +130,7 @@ const designs: Design[] = [
 export const demoProducts: Product[] = designs.map((design, index) => ({
   ...design,
   sku: `PP-${String(index + 1).padStart(3, '0')}`,
-  sizes: ['a3', 'a4', 'a6'],
+  sizes: NOT_IN_A6.includes(design.slug) ? ['a3', 'a4'] : ['a3', 'a4', 'a6'],
   image: artwork(design.slug),
+  shareImage: shareImage(design.slug),
 }));

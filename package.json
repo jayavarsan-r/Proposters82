@@ -16,7 +16,8 @@
     "typecheck": "react-router typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "share-pictures": "node scripts/make-share-pictures.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-tamil": "6.0.0",
