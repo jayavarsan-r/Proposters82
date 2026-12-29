@@ -115,7 +115,7 @@ describe('bag', () => {
   it('sets aside walls and designs that are gone', () => {
     const items = [item, { ...item, designs: ['apex', 'gone', 'mayil'] }, { ...item, wall: 'gone' }];
     const { groups, gone } = readBag(items, demoWalls, products);
-    expect(groups.map((group) => group.prints.map(({ slug }) => slug))).toEqual([item.designs]);
+    expect(groups.map((group) => (group.kind === 'wall' ? group.prints.map(({ slug }) => slug) : null))).toEqual([item.designs]);
     expect(gone).toHaveLength(2);
   });
 });
