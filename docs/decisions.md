@@ -58,3 +58,32 @@ Choices that are hard to change later.
 - **Choice:** making the message does not empty the bag.
 - **Reason:** the customer may still change the order, and the shop has not received anything yet.
   Decide in Stage 6, when orders are saved, whether to empty it.
+
+## 10. Search runs in the browser
+
+- **Choice:** the shop page loads every print once and searches it on the phone.
+- **Reason:** results are instant, the page can be pre-rendered, and nobody's search reaches a server.
+- **Limit:** good for a few hundred prints. Beyond that, move the search to the server. The address
+  (`?q=&size=`) can stay the same.
+
+## 11. A wall code opens on Enter, not while typing
+
+- **Choice:** typing PITLANE shows the Pit Lane wall at once. Enter, or a tap on it, opens it.
+- **Reason:** codes can be normal words. Someone typing "double" may want something else, and a page
+  that changes while they type is a surprise.
+
+## 12. "Try on my wall" uses a ready wall
+
+- **Choice:** the print goes into the first ready wall with a place of that size: Pit Lane for A3 and
+  A4, Mini Grid for A6.
+- **Reason:** nobody has a wall of their own until drafts exist. Look at this again in Stage 4.
+
+## 13. Every demo catalogue page is pre-rendered
+
+- **Choice:** `react-router.config.ts` lists the demo prints, collections and walls.
+- **Must change in Stage 6:** with a real catalogue, new prints have to appear without a new build.
+
+## 14. Two demo designs are not sold in A6
+
+- **Choice:** Lights Out and Summa come in A3 and A4 only.
+- **Reason:** it shows that sizes differ per design, and that swapping never offers a wrong size.

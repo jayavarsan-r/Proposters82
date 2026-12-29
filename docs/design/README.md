@@ -2,12 +2,14 @@
 
 You paint the wall, tape prints to it and measure. The site is that wall.
 
-`home-phone.png` (390 × 844) and `home-laptop.png` (1440 × 900) are the reference pictures.
+`home`, `shop`, `product`, `walls` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png`
+(1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
 1. **The first screen works.** Tap a print, pick a design, change the gap or the paint.
 2. **True scale.** Everything on a wall shares one scale, next to a real object: a 90 cm desk, a phone.
+   On a print's page the print stays large and the phone beside it changes size instead.
 3. **Blue painter's tape is the brand.** It holds up prints and it is the main button. The blue is
    the same on every wall colour, and is used for nothing decorative.
 4. **The measurement is the big type.** Its letters get wider as the wall gets wider.

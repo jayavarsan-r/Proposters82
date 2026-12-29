@@ -6,8 +6,8 @@ that on 29 December 2026. The look now lives in `docs/design/README.md`.
 
 ## Current stage
 
-**Stage 2, First full path**, on branch `stage-2-first-path` (cut from `stage-1-foundation`),
-waiting for the owner's review. Next: Stage 3, Shop. One stage at a time, one branch each. The owner merges.
+**Stage 3, Shop**, on branch `stage-3-shop` (cut from `stage-2-first-path`), waiting for the
+owner's review. Next: Stage 4, full Wall Studio. One stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -17,6 +17,7 @@ waiting for the owner's review. Next: Stage 3, Shop. One stage at a time, one br
 | `npm run dev:phone` | The same, open to phones on this Wi-Fi |
 | `npm run build:demo` then `npm run start:demo` | The real build, http://localhost:3000 |
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit tests |
+| `npm run share-pictures` | Link previews (JPG), after a demo design or wall changes |
 | `npm run test:browser` | Playwright, against the last `build:demo` |
 
 ## Rules
@@ -28,6 +29,8 @@ waiting for the owner's review. Next: Stage 3, Shop. One stage at a time, one br
 - Pages read data only through `ShopData` (`app/data/`). Nothing falls back from live to demo.
 - The bag stores slugs and the gap, never a price. `prepareOrder()` works out every price again on
   the server and only compares the total the browser sends.
+- Search is `searchCatalogue()` in `app/domain/search.ts`. It runs in the browser on the whole list.
+- Pages are pre-rendered without the part after "?". Read that only after `useHydrated()`.
 - Never build a WhatsApp link without the shop's number. `whatsappLink()` throws.
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
@@ -39,6 +42,5 @@ waiting for the owner's review. Next: Stage 3, Shop. One stage at a time, one br
 
 - The PIN list is nine sample codes. The official list must be imported before Stage 6.
 - Demo orders are not saved, and the page says so. Saving is Stage 6.
-- Only Pit Lane is finished in the studio. The other two walls open but are not linked: Stage 3.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
 - Links to pages from later stages open a "Not built yet" page.
