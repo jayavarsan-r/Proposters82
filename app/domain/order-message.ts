@@ -1,0 +1,89 @@
+import { formatRupees } from './money';
+import type { BagLine, BagQuote, Handover } from './pricing';
+import { POSTER_LABEL } from './sizes';
+
+export interface OrderMessage {
+  reference: string;
+  lines: readonly BagLine[];
+  quote: BagQuote;
+  handover: Handover;
+  /** Needed for delivery. */
+  pin?: string;
+}
+
+/** More lines than this and the message only counts pieces. The saved order has the details. */
+const MOST_NAMED_LINES = 3;
+
+const count = (quantity: number, one: string, many = `${one}s`) =>
+  `${quantity} ${quantity === 1 ? one : many}`;
+
+function describe(line: BagLine): string {
+  switch (line.kind) {
+    case 'wall':
+      return line.quantity === 1 ? line.template.name : `${line.quantity} × ${line.template.name}`;
+    case 'poster':
+      return count(line.quantity, `${POSTER_LABEL[line.size]} print`);
+    case 'card':
+      return count(line.quantity, 'Polaroid-style print');
+    case 'cardAddOn':
+      return `${line.quantity * 4} photo prints`;
+    case 'strip':
+      return count(line.quantity, 'photo strip');
+    case 'calendar':
+      return count(line.quantity, 'photo calendar');
+    case 'designRequest':
+      return 'a custom design';
+  }
+}
+
+function countPieces(lines: readonly BagLine[]): string[] {
+  const total = { walls: 0, prints: 0, photos: 0, strips: 0, calendars: 0, designs: 0 };
+  for (const line of lines) {
+    if (line.kind === 'wall') total.walls += line.quantity;
+    else if (line.kind === 'poster') total.prints += line.quantity;
+    else if (line.kind === 'card') total.photos += line.quantity;
+    else if (line.kind === 'cardAddOn') total.photos += line.quantity * 4;
+    else if (line.kind === 'strip') total.strips += line.quantity;
+    else if (line.kind === 'calendar') total.calendars += line.quantity;
+    else total.designs += 1;
+  }
+  return [
+    total.walls && count(total.walls, 'wall'),
+    total.prints && count(total.prints, 'print'),
+    total.photos && count(total.photos, 'photo print'),
+    total.strips && count(total.strips, 'photo strip'),
+    total.calendars && count(total.calendars, 'photo calendar'),
+    total.designs && count(total.designs, 'custom design'),
+  ].filter((part) => typeof part === 'string');
+}
+
+const joinWords = (words: readonly string[]) =>
+  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+
+function describeAmount({ quote, handover }: OrderMessage): string {
+  if (quote.quoteNeeded && quote.knownTotal === 0) return 'I need a quote for the design.';
+  const amount = formatRupees(quote.knownTotal);
+  const how = handover === 'delivery' ? `${amount} with delivery` : `${amount}, stall pickup`;
+  return quote.quoteNeeded ? `${how}, before the design quote.` : `${how}.`;
+}
+
+/** The text the customer sends. It never holds a full address, a photo link or a name. */
+export function writeOrderMessage(order: OrderMessage): string {
+  const { reference, lines, handover, pin } = order;
+  if (handover === 'delivery' && !pin) throw new Error('A delivery order needs a PIN code');
+  const wanted = lines.length > MOST_NAMED_LINES ? countPieces(lines) : lines.map(describe);
+  return [
+    `Hi Pro Posters! I'd like ${joinWords(wanted)}, reference ${reference}.`,
+    describeAmount(order),
+    ...(handover === 'delivery' ? [`Delivery PIN ${pin}.`] : []),
+    'Could you confirm the final amount and date?',
+  ].join(' ');
+}
+
+/** The number needs its country code, digits only: 919876543210. Without one there is no link. */
+export function whatsappLink(shopNumber: string, message: string): string {
+  if (!/^[1-9]\d{9,14}$/.test(shopNumber)) {
+    throw new Error('The shop WhatsApp number must be digits only, with the country code');
+  }
+  return `https://wa.me/${shopNumber}?text=${encodeURIComponent(message)}`;
+}
