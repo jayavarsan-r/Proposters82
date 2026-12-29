@@ -6,8 +6,8 @@ that on 29 December 2026. The look now lives in `docs/design/README.md`.
 
 ## Current stage
 
-**Stage 1, Foundation**, on branch `stage-1-foundation`, waiting for the owner's review.
-Next: Stage 2, first full path. One stage at a time, one branch each. The owner merges.
+**Stage 2, First full path**, on branch `stage-2-first-path` (cut from `stage-1-foundation`),
+waiting for the owner's review. Next: Stage 3, Shop. One stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -26,6 +26,9 @@ Next: Stage 2, first full path. One stage at a time, one branch each. The owner 
 - `app/domain/` holds the shop's rules and imports no React, data or settings. ESLint checks this.
 - Wall positions are worked out by `layoutWall()`, never stored or typed in by hand.
 - Pages read data only through `ShopData` (`app/data/`). Nothing falls back from live to demo.
+- The bag stores slugs and the gap, never a price. `prepareOrder()` works out every price again on
+  the server and only compares the total the browser sends.
+- Never build a WhatsApp link without the shop's number. `whatsappLink()` throws.
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
@@ -35,5 +38,7 @@ Next: Stage 2, first full path. One stage at a time, one branch each. The owner 
 ## Known gaps
 
 - The PIN list is nine sample codes. The official list must be imported before Stage 6.
+- Demo orders are not saved, and the page says so. Saving is Stage 6.
+- Only Pit Lane is finished in the studio. The other two walls open but are not linked: Stage 3.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
 - Links to pages from later stages open a "Not built yet" page.

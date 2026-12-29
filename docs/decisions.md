@@ -40,3 +40,21 @@ Choices that are hard to change later.
 
 - **Choice:** the adapter is in `deploy/vercel/`, but `vercel.json` is at the root.
 - **Reason:** Vercel reads its settings only from the project root.
+
+## 7. Orders go to `/api/orders`, not to the bag page
+
+- **Choice:** the bag page sends JSON to its own address, `/api/orders`.
+- **Reason:** `/cart` is pre-rendered, so on Vercel it is a static file and cannot take an order.
+- **Rejected:** rendering the bag on the server for every visit, which is slower and gains nothing,
+  because the bag is on the phone.
+
+## 8. The bag remembers designs, not prices
+
+- **Choice:** `localStorage` key `pp-bag` holds the wall, gap and design slugs of each item.
+- **Reason:** a saved price would go out of date without anyone noticing. Slugs must never be reused.
+
+## 9. The bag stays full after the message is made
+
+- **Choice:** making the message does not empty the bag.
+- **Reason:** the customer may still change the order, and the shop has not received anything yet.
+  Decide in Stage 6, when orders are saved, whether to empty it.
