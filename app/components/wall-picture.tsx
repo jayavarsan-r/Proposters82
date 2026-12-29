@@ -1,0 +1,23 @@
+import type { Product } from '~/domain/catalogue';
+import { layoutWall, type Gap, type WallTemplate } from '~/domain/walls';
+import styles from './wall-picture.module.css';
+
+interface WallPictureProps {
+  wall: WallTemplate;
+  gap: Gap;
+  prints: readonly Product[];
+}
+
+/** A small true-to-scale picture of a wall. Decorative: the text beside it says what it is. */
+export function WallPicture({ wall, gap, prints }: WallPictureProps) {
+  const { size, prints: places } = layoutWall(wall.rows, gap);
+  const margin = size.width * 0.09;
+  const width = size.width + margin * 2;
+  return (
+    <svg className={styles.picture} viewBox={`${-margin} ${(size.height - width * 0.75) / 2} ${width} ${width * 0.75}`} aria-hidden="true">
+      {places.map((place, slot) => (
+        <image key={slot} href={prints[slot]?.image} x={place.x} y={place.y} width={place.width} height={place.height} />
+      ))}
+    </svg>
+  );
+}

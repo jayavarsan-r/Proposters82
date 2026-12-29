@@ -1,14 +1,13 @@
-import { useState, type CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Product } from '~/domain/catalogue';
 import { checkFit } from '~/domain/fit';
-import { formatRupees, type Paise } from '~/domain/money';
+import { formatRupees } from '~/domain/money';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
-import { formatCm, formatSizeCm, mm } from '~/domain/units';
+import { formatCm, mm } from '~/domain/units';
 import { GAPS, layoutWall, type Gap, type WallTemplate } from '~/domain/walls';
 import { PAINTS, setPaint, usePaint } from '~/lib/paint';
-import { wallLink } from '~/lib/wall-link';
-import styles from './play-wall.module.css';
+import type { WallState } from '~/lib/wall-link';
+import styles from './wall-editor.module.css';
 
 /** The piece of room on show. Everything inside it is drawn to this one scale. */
 const VIEW = { width: mm(1000), height: mm(920) };
@@ -18,20 +17,38 @@ const DESK = { width: mm(900), top: mm(860) };
 const acrossView = (value: number) => `${(value / VIEW.width) * 100}%`;
 const downView = (value: number) => `${(value / VIEW.height) * 100}%`;
 
-/** Which print people mean, in words. Pit Lane has three in a row. */
-const POSITION = ['left', 'centre', 'right'];
-
-interface PlayWallProps {
-  wall: WallTemplate;
-  price: Paise;
-  prices: Record<PosterSize, Paise>;
-  products: Product[];
+/** Which print people mean, in words. Three in a row have names, any other wall has numbers. */
+function positionName(wall: WallTemplate, slot: number): string {
+  const [row, ...more] = wall.rows;
+  if (row?.length === 3 && more.length === 0) return ['left', 'centre', 'right'][slot]!;
+  return `number ${slot + 1}`;
 }
 
-export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
-  const [designs, setDesigns] = useState(wall.defaultDesigns);
-  const [gap, setGap] = useState<Gap>(wall.defaultGap);
-  const [selected, setSelected] = useState(1);
+interface WallEditorProps {
+  wall: WallTemplate;
+  prices: Record<PosterSize, number>;
+  products: Product[];
+  heading: ReactNode;
+  lead: ReactNode;
+  initial: WallState;
+  onChange?: (next: WallState) => void;
+  /** The price and the main button. They get the wall as it is now. */
+  children: (wall: WallState) => ReactNode;
+}
+
+/** The wall and everything that changes it. The home page and the studio both use it. */
+export function WallEditor({
+  wall,
+  prices,
+  products,
+  heading,
+  lead,
+  initial,
+  onChange,
+  children,
+}: WallEditorProps) {
+  const [state, setState] = useState(initial);
+  const { designs, gap, selected } = state;
   const [announcement, setAnnouncement] = useState('');
   const paint = usePaint();
 
@@ -45,13 +62,19 @@ export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
   );
   const setLeft = (VIEW.width - layout.size.width) / 2;
 
+  function change(part: Partial<WallState>) {
+    const next = { ...state, ...part };
+    setState(next);
+    onChange?.(next);
+  }
+
   function swapIn(product: Product) {
-    setDesigns(designs.map((slug, slot) => (slot === selected ? product.slug : slug)));
-    setAnnouncement(`${product.title} is now on the ${POSITION[selected]}.`);
+    change({ designs: designs.map((slug, slot) => (slot === selected ? product.slug : slug)) });
+    setAnnouncement(`${product.title} is now the ${positionName(wall, selected)} print.`);
   }
 
   function changeGap(next: Gap) {
-    setGap(next);
+    change({ gap: next });
     const { width } = layoutWall(wall.rows, next).size;
     setAnnouncement(`The wall is now ${formatCm(width)} cm wide.`);
   }
@@ -62,15 +85,10 @@ export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
   const stretch = 75 + ((layout.size.width - narrowest) / (widest - narrowest)) * 50;
 
   return (
-    <section className={styles.hero} aria-labelledby="play-wall-title">
+    <section className={styles.hero} aria-labelledby="wall-title">
       <div className={styles.intro}>
-        <h1 id="play-wall-title">
-          Swap a print. <br />
-          See it fit.
-        </h1>
-        <p className={styles.lead}>
-          This is {wall.name}: one A3 and two A4 prints, drawn to scale above a 90 cm desk.
-        </p>
+        <h1 id="wall-title">{heading}</h1>
+        <p className={styles.lead}>{lead}</p>
       </div>
 
       <div className={styles.room}>
@@ -85,8 +103,8 @@ export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
                 type="button"
                 className={styles.print}
                 aria-pressed={slot === selected}
-                aria-label={`Swap the ${POSITION[slot]} print: ${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(prices[print.size])}`}
-                onClick={() => setSelected(slot)}
+                aria-label={`Swap the ${positionName(wall, slot)} print: ${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(prices[print.size])}`}
+                onClick={() => change({ selected: slot })}
                 style={
                   {
                     '--slot': slot,
@@ -99,7 +117,7 @@ export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
               >
                 <img
                   key={product.slug}
-                  className={product.slug === wall.defaultDesigns[slot] ? undefined : styles.swapped}
+                  className={product.slug === initial.designs[slot] ? undefined : styles.swapped}
                   src={product.image}
                   alt=""
                   fetchPriority="high"
@@ -171,18 +189,7 @@ export function PlayWall({ wall, price, prices, products }: PlayWallProps) {
           </fieldset>
         </div>
 
-        <div className={styles.buy}>
-          <p>
-            <strong>{formatRupees(price)}</strong>
-            <span className="visually-hidden"> for 3 prints, {formatSizeCm(layout.size)}</span>
-          </p>
-          <Link className="tape-button" to={wallLink(wall.slug, { designs, gap, selected })}>
-            Build this wall
-          </Link>
-        </div>
-        <Link to="/shop" className={`text-link ${styles.shopAll}`}>
-          Shop all prints
-        </Link>
+        {children(state)}
       </div>
 
       <p className="visually-hidden" role="status">

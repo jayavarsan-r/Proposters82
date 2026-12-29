@@ -6,6 +6,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteLoaderData,
 } from 'react-router';
 import latinFont from '@fontsource-variable/anek-tamil/files/anek-tamil-latin-standard-normal.woff2?url';
@@ -29,6 +30,8 @@ export function loader() {
 export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
   const demo = useRouteLoaderData<typeof loader>('root')?.demo ?? true;
+  // The editor needs the whole screen, so the tabs at the bottom step aside.
+  const editing = useLocation().pathname.startsWith('/wall/');
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
       <head>
@@ -39,11 +42,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body>
+      <body data-editing={editing || undefined}>
         <SiteHeader demo={demo} />
         {children}
         <SiteFooter />
-        <BottomBar />
+        {!editing && <BottomBar />}
         <ScrollRestoration />
         <Scripts />
       </body>

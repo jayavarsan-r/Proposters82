@@ -6,6 +6,7 @@
   --paper: #ffffff;
   --muted: #4a5070;
   --rule: #d9dbe6;
+  --error: #b3201a;
 
   /* The painted wall: --shade is for furniture, drawn tone on tone */
   --wall: #ffc2d4;
@@ -34,6 +35,7 @@
 @media (max-width: 767px) {
   :root { --bottom-bar: calc(64px + env(safe-area-inset-bottom)); }
 }
+body[data-editing] { --bottom-bar: 0px; }
 @media (min-width: 1024px) {
   :root { --margin: 40px; }
 }

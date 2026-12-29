@@ -1,0 +1,7 @@
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.row p { font-size: 52px; line-height: 1; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; }
+.row > :last-child { flex: 1; max-width: 420px; }
+@media (min-width: 1024px) {
+  .row p { font-size: 64px; }
+  .row > :last-child { max-width: 240px; min-height: 62px; }
+}

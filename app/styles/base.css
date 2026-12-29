@@ -44,6 +44,9 @@ h2 { font-size: clamp(48px, 7vw, 96px); line-height: 0.95; }
 .section { padding: clamp(56px, 8vw, 112px) var(--margin); }
 .section > * { max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
 
+/* A plain note that something is missing or only a demo */
+.notice { padding: 12px 14px; border: 1.5px dashed currentColor; font-size: 17px; }
+
 /* The main action is a strip of tape. The torn shape sits behind, so the focus ring stays whole. */
 .tape-button {
   position: relative;
@@ -66,7 +69,10 @@ h2 { font-size: clamp(48px, 7vw, 96px); line-height: 0.95; }
   background: var(--tape);
   clip-path: var(--torn);
 }
-.tape-button:hover::before { background: var(--tape-dark); }
+button.tape-button { border: 0; background: none; }
+.tape-button:disabled { cursor: progress; }
+.tape-button:disabled::before { background: var(--muted); }
+.tape-button:hover:not(:disabled)::before { background: var(--tape-dark); }
 
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 

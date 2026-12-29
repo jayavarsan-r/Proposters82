@@ -78,10 +78,6 @@
 .gaps label:nth-of-type(3) { border-radius: 0 var(--radius) var(--radius) 0; }
 .gaps label:has(:checked) { background: var(--ink); color: #fff; }
 
-.buy { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.buy strong { font-size: 52px; line-height: 1; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; }
-.buy a { flex: 1; max-width: 420px; }
-.shopAll { justify-self: center; }
 
 /* First visit only: the prints land on the wall one after another */
 @media (prefers-reduced-motion: no-preference) {
@@ -120,15 +116,14 @@
   .tray button { width: 64px; }
   .caption, .caption span, .paints .caption { display: inline; }
   .options fieldset { flex-wrap: wrap; }
+  .options .caption { line-height: 24px; }
+  .options label { height: 44px; }
   .paints { width: 216px; }
   .gaps { width: 123px; }
   .options .caption { flex-basis: 100%; margin-bottom: 4px; }
   .paints label { width: 40px; }
   .paints label::before { width: 36px; height: 36px; }
   .gaps label { width: 42px; }
-  .buy a { max-width: 240px; min-height: 62px; }
-  .buy strong { font-size: 64px; }
-  .shopAll { justify-self: end; margin-top: -10px; }
 }
 /* Short laptop screens: one scrolling row keeps the main button in view */
 @media (min-width: 1024px) and (max-height: 849px) {

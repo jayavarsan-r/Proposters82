@@ -1,0 +1,256 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { WallPicture } from '~/components/wall-picture';
+import { shopData } from '~/data/index.server';
+import { formatRupees } from '~/domain/money';
+import { priceWall, quoteBag, type Handover } from '~/domain/pricing';
+import { POSTER_LABEL } from '~/domain/sizes';
+import { formatSizeCm } from '~/domain/units';
+import { layoutWall, slotSizes } from '~/domain/walls';
+import { readBag, useBag, type BagGroup } from '~/lib/bag';
+import { useLastOrder } from '~/lib/last-order';
+import { useHydrated } from '~/lib/use-hydrated';
+import { startingWall, wallLink } from '~/lib/wall-link';
+import { describeBlocker, type OrderRequest, type OrderResult } from '~/orders/order';
+import type { Route } from './+types/cart';
+import styles from './cart.module.css';
+
+export async function loader() {
+  const [walls, products, rules] = await Promise.all([
+    shopData.walls(),
+    shopData.products(),
+    shopData.rules(),
+  ]);
+  return { walls, products, rules };
+}
+
+export const meta: Route.MetaFunction = () => [
+  { title: 'Your bag | Pro Posters' },
+  { name: 'robots', content: 'noindex' },
+];
+
+const NOT_SAVED = 'We could not reach the shop, so your order was not sent. Your bag is safe. Check your connection and try again.';
+
+/** The server's answer, and the bag it was about. A later change to the bag makes it out of date. */
+type Answer = { about: string; result: OrderResult | { status: 'failed' } };
+
+export default function Cart({ loaderData }: Route.ComponentProps) {
+  const { walls, products, rules } = loaderData;
+  const hydrated = useHydrated();
+  const navigate = useNavigate();
+  const { items, remove } = useBag();
+  const [handover, setHandover] = useState<Handover>('delivery');
+  const [firstName, setFirstName] = useState('');
+  const [pin, setPin] = useState('');
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const pinField = useRef<HTMLInputElement>(null);
+  const problem = useRef<HTMLParagraphElement>(null);
+
+  if (!hydrated) {
+    return (
+      <main className="section">
+        <h1 className={styles.title}>Your bag</h1>
+        <p>Opening your bag…</p>
+      </main>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <main className="section">
+        <h1 className={styles.title}>Your bag is empty</h1>
+        <p className={styles.emptyText}>Start with a ready wall and make it yours.</p>
+        <Link to="/wall/pit-lane" className="tape-button">
+          Open Pit Lane
+        </Link>
+      </main>
+    );
+  }
+
+  const { groups, gone } = readBag(items, walls, products);
+  const about = JSON.stringify([items, handover]);
+  const result = answer?.about === about ? answer.result : null;
+  const changedQuote = result?.status === 'priceChanged' ? result.quote : null;
+  const ownQuote = quoteBag(groups.map(({ line }) => line), handover, rules);
+  const quote = changedQuote ?? ownQuote;
+  const errors = result?.status === 'fieldErrors' ? result.errors : {};
+  const problemText =
+    result?.status === 'refused' ? result.message
+    : result?.status === 'failed' ? NOT_SAVED
+    : quote.blockers.map(describeBlocker).join(' ');
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    // A ref, because a second tap can arrive before the disabled button is on screen.
+    if (inFlight.current) return;
+    if (quote.blockers.length > 0) {
+      problem.current?.focus();
+      return;
+    }
+    inFlight.current = true;
+    setSending(true);
+    const request: OrderRequest = { items, handover, firstName, pin, shownTotal: quote.knownTotal };
+    let next: Answer['result'];
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      next = (await response.json()) as OrderResult;
+    } catch {
+      next = { status: 'failed' };
+    }
+    inFlight.current = false;
+    setSending(false);
+    if (next.status === 'ready') {
+      useLastOrder.setState({ order: next.order });
+      navigate('/order-sent');
+      return;
+    }
+    setAnswer({ about, result: next });
+    // After the message is on screen, take the customer to it.
+    requestAnimationFrame(() => {
+      if (next.status === 'fieldErrors') (next.errors.firstName ? nameField : pinField).current?.focus();
+      else problem.current?.focus();
+    });
+  }
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.bag}>
+        <h1 className={styles.title}>Your bag</h1>
+        <ul className={styles.groups}>
+          {groups.map((group) => (
+            <WallRow key={group.item.id} group={group} price={priceWall(group.template, slotSizes(group.template), rules).total} onRemove={() => remove(group.item.id)} />
+          ))}
+          {gone.map((item) => (
+            <li key={item.id} className={styles.gone}>
+              <p>
+                <strong>This wall has a design that is no longer sold.</strong> Remove it to go on.
+              </p>
+              <button type="button" className={styles.remove} onClick={() => remove(item.id)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <form className={styles.form} onSubmit={send} noValidate>
+        <fieldset className={styles.handover}>
+          <legend>How should we get it to you?</legend>
+          {([['delivery', 'Deliver it'], ['pickup', 'I’ll pick it up']] as const).map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="handover" value={value} checked={handover === value} onChange={() => setHandover(value)} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
+        <div className={styles.fields}>
+          <div>
+            <label htmlFor="first-name">First name</label>
+            <input
+              ref={nameField}
+              id="first-name"
+              autoComplete="given-name"
+              maxLength={60}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              aria-invalid={Boolean(errors.firstName)}
+              aria-describedby={errors.firstName ? 'first-name-error' : undefined}
+            />
+            {errors.firstName && <p id="first-name-error" className={styles.error}>{errors.firstName}</p>}
+          </div>
+          {handover === 'delivery' && (
+            <div>
+              <label htmlFor="pin">PIN code</label>
+              <input
+                ref={pinField}
+                id="pin"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                maxLength={7}
+                value={pin}
+                onChange={(event) => setPin(event.target.value)}
+                aria-invalid={Boolean(errors.pin)}
+                aria-describedby={errors.pin ? 'pin-help pin-error' : 'pin-help'}
+              />
+              {errors.pin && <p id="pin-error" className={styles.error}>{errors.pin}</p>}
+              <p id="pin-help" className={styles.help}>We deliver in Tamil Nadu. You send the full address on WhatsApp.</p>
+            </div>
+          )}
+        </div>
+
+        <dl className={styles.totals}>
+          <div><dt>Prints</dt><dd>{formatRupees(quote.prints)}</dd></div>
+          {handover === 'delivery' && (
+            <div><dt>Delivery</dt><dd>{quote.delivery === 0 ? 'Free' : quote.delivery === null ? 'With your quote' : formatRupees(quote.delivery)}</dd></div>
+          )}
+        </dl>
+        {quote.addForFreeDelivery !== null && quote.blockers.length === 0 && (
+          <p className={styles.help}>Add {formatRupees(quote.addForFreeDelivery)} more for free delivery.</p>
+        )}
+
+        <div aria-live="polite">
+          {changedQuote ? (
+            <p ref={problem} tabIndex={-1} className="notice">
+              Our prices changed while your bag was open. The total was {formatRupees(ownQuote.knownTotal)} and is
+              now <strong>{formatRupees(changedQuote.knownTotal)}</strong>. Accept it to go on.
+            </p>
+          ) : problemText ? (
+            <p ref={problem} tabIndex={-1} className="notice">{problemText}</p>
+          ) : null}
+        </div>
+
+        <div className={styles.finish}>
+          <p>
+            <span>Total</span> {formatRupees(quote.knownTotal)}
+          </p>
+          <button type="submit" className="tape-button" disabled={sending || gone.length > 0}>
+            {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+function WallRow({ group, price, onRemove }: { group: BagGroup; price: number; onRemove: () => void }) {
+  const { item, template, prints } = group;
+  const sizes = slotSizes(template);
+  const editLink = wallLink(
+    template.slug,
+    { designs: item.designs, gap: item.gap, selected: startingWall(template).selected },
+    item.id,
+  );
+  return (
+    <li className={styles.group}>
+      <WallPicture wall={template} gap={item.gap} prints={prints} />
+      <div>
+        <h2>{template.name} wall</h2>
+        <p>{formatSizeCm(layoutWall(template.rows, item.gap).size)}</p>
+        <ul>
+          {prints.map((product, slot) => (
+            <li key={slot}>
+              {product.title}, {POSTER_LABEL[sizes[slot]!]}
+            </li>
+          ))}
+        </ul>
+        <div className={styles.actions}>
+          <Link to={editLink} className="text-link">
+            Edit<span className="visually-hidden"> {template.name} wall</span>
+          </Link>
+          <button type="button" className={styles.remove} onClick={onRemove}>
+            Remove<span className="visually-hidden"> {template.name} wall</span>
+          </button>
+        </div>
+      </div>
+      <p className={styles.price}>{formatRupees(price)}</p>
+    </li>
+  );
+}

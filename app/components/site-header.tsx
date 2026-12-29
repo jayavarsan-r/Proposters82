@@ -1,9 +1,12 @@
 import { Link, useLocation } from 'react-router';
+import { useBag } from '~/lib/bag';
 import { SearchIcon } from './icons';
 import styles from './site-header.module.css';
 
 export function SiteHeader({ demo }: { demo: boolean }) {
-  const onWall = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  const onWall = pathname === '/' || pathname.startsWith('/wall/');
+  const count = useBag(({ items }) => items.length);
   return (
     <header className={styles.header} data-on-wall={onWall || undefined}>
       <div className={styles.brand}>
@@ -25,7 +28,7 @@ export function SiteHeader({ demo }: { demo: boolean }) {
         <Link to="/shop" aria-label="Search prints" className={styles.search}>
           <SearchIcon />
         </Link>
-        <Link to="/cart">Bag 0</Link>
+        <Link to="/cart">Bag {count}</Link>
       </nav>
     </header>
   );

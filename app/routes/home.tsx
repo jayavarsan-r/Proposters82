@@ -1,12 +1,14 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CardPrint, StripPrint } from '~/components/photo-print';
-import { PlayWall } from '~/components/play-wall';
 import { RealSizes } from '~/components/real-sizes';
+import { WallBuyRow } from '~/components/wall-buy-row';
+import { WallEditor } from '~/components/wall-editor';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { slotSizes } from '~/domain/walls';
+import { startingWall, wallLink } from '~/lib/wall-link';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
@@ -40,7 +42,32 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <main>
-      <PlayWall wall={wall} price={price} prices={rules.poster} products={products} />
+      <WallEditor
+        wall={wall}
+        prices={rules.poster}
+        products={products}
+        initial={startingWall(wall)}
+        heading={
+          <>
+            Swap a print. <br />
+            See it fit.
+          </>
+        }
+        lead={`This is ${wall.name}: one A3 and two A4 prints, drawn to scale above a 90 cm desk.`}
+      >
+        {(now) => (
+          <>
+            <WallBuyRow price={price}>
+              <Link className="tape-button" to={wallLink(wall.slug, now)}>
+                Build this wall
+              </Link>
+            </WallBuyRow>
+            <Link to="/shop" className={`text-link ${styles.shopAll}`}>
+              Shop all prints
+            </Link>
+          </>
+        )}
+      </WallEditor>
 
       <section className={`section ${styles.prints}`} aria-labelledby="prints-title">
         <div className={styles.heading}>
