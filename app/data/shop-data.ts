@@ -17,4 +17,6 @@ export interface ShopData {
   rules(): Promise<ShopRules>;
   stall(): Promise<StallDetails>;
   findPinState(): Promise<FindPinState>;
+  /** Country code and digits only, such as 919876543210. Null until the owner sets it. */
+  whatsappNumber(): Promise<string | null>;
 }
