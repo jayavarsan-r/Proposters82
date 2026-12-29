@@ -1,0 +1,18 @@
+.line {
+  /* One millimetre of paper on this screen. An A3 is 420 of them tall. */
+  --mm: clamp(0.62px, calc((100svh - 580px) / 440), 0.76px);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--mm) * 60);
+  padding: calc(var(--mm) * 50) var(--margin);
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.line li { flex: none; display: grid; gap: calc(var(--mm) * 40); }
+.line a { display: block; }
+.line img { box-shadow: var(--print-shadow); transition: transform 250ms ease-out; }
+@media (hover: hover) { .line a:hover img { transform: translateY(-6px); } }
+@media (min-width: 768px) {
+  .line { --mm: clamp(0.72px, calc((100svh - 420px) / 500), 1.2px); }
+}

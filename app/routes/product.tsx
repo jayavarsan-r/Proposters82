@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { data, Link, useLocation } from 'react-router';
 import { PrintGrid } from '~/components/print-grid';
 import { SizeScene } from '~/components/size-scene';
-import { WallBuyRow } from '~/components/wall-buy-row';
 import { shopData } from '~/data/index.server';
-import type { Product } from '~/domain/catalogue';
+import type { Collection, Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { quoteBag, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
@@ -37,7 +36,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const prices = product.sizes.map((size) => `${POSTER_LABEL[size]} ${formatRupees(rules.poster[size])}`);
   return pageMeta({
     title: `${[product.title, product.titleTamil].filter(Boolean).join(' ')} poster`,
-    description: `${product.description}. ${prices.join(', ')}. Original design, printed in Tamil Nadu.`,
+    description: `${product.description}. ${prices.join(', ')}. Printed in Tamil Nadu.`,
     image: product.shareImage,
     siteUrl: findSiteUrl(matches),
   });
@@ -61,11 +60,11 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <main>
-      <BuyPrint key={`${product.slug} ${start}`} {...loaderData} start={start} />
+      <BuyPrint key={`${product.slug} ${start}`} {...loaderData} collection={collection} start={start} />
       <section className="section" aria-labelledby="more-title">
         <div>
           <div className={styles.moreHeading}>
-            <h2 id="more-title">More prints</h2>
+            <h2 id="more-title">More like this</h2>
             {collection && (
               <Link to={`/collections/${collection.slug}`} className="text-link">
                 See all {collection.name}
@@ -84,10 +83,11 @@ interface BuyPrintProps {
   products: Product[];
   walls: WallTemplate[];
   rules: ShopRules;
+  collection: Collection | undefined;
   start: PosterSize;
 }
 
-function BuyPrint({ product, products, walls, rules, start }: BuyPrintProps) {
+function BuyPrint({ product, products, walls, rules, collection, start }: BuyPrintProps) {
   const [size, setSize] = useState<PosterSize>(start);
   const [added, setAdded] = useState<PosterSize | null>(null);
   const { items, addPoster } = useBag();
@@ -108,44 +108,52 @@ function BuyPrint({ product, products, walls, rules, start }: BuyPrintProps) {
   }
 
   return (
-    <section className={styles.hero} aria-labelledby="print-title">
-      <div className={styles.intro}>
-        <h1 id="print-title">
-          {product.title} {product.titleTamil && <span lang="ta">{product.titleTamil}</span>}
-        </h1>
-        <p className={styles.description}>{product.description}.</p>
+    <section className={styles.product} aria-labelledby="print-title">
+      <div className={styles.picture}>
+        <img src={product.image} alt={product.description} width="750" height="1061" fetchPriority="high" />
       </div>
 
-      <div className={styles.room}>
-        <SizeScene product={product} size={size} />
-      </div>
+      <div className={styles.buy}>
+        <div className={styles.about}>
+          {collection && (
+            <Link to={`/collections/${collection.slug}`} className={styles.collection}>
+              {collection.name}
+            </Link>
+          )}
+          <h1 id="print-title">
+            {product.title} {product.titleTamil && <span lang="ta">{product.titleTamil}</span>}
+          </h1>
+          <p className={styles.price}>{formatRupees(rules.poster[size])}</p>
+        </div>
 
-      <div className={styles.panel}>
-        <fieldset className={styles.sizes}>
-          <legend className="visually-hidden">Size</legend>
-          {product.sizes.map((option) => (
-            <label key={option}>
-              <input type="radio" name="size" checked={size === option} onChange={() => choose(option)} />
-              <strong>{POSTER_LABEL[option]}</strong>
-              <span className={styles.cm}>{formatSizeCm(FINISHED[option])}</span>
-              <span className={styles.price}>{formatRupees(rules.poster[option])}</span>
-            </label>
-          ))}
-        </fieldset>
+        {product.sizes.length === 1 ? (
+          <p>
+            {POSTER_LABEL[size]}, {formatSizeCm(FINISHED[size])}
+          </p>
+        ) : (
+          <fieldset className={styles.sizes}>
+            <legend className="visually-hidden">Size</legend>
+            {product.sizes.map((option) => (
+              <label key={option}>
+                <input type="radio" name="size" checked={size === option} onChange={() => choose(option)} />
+                <strong>{POSTER_LABEL[option]}</strong>
+                <span>{formatSizeCm(FINISHED[option])}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
-        <WallBuyRow price={rules.poster[size]}>
-          <button
-            type="button"
-            className="tape-button"
-            disabled={full}
-            onClick={() => {
-              addPoster(product.slug, size);
-              setAdded(size);
-            }}
-          >
-            Add to bag
-          </button>
-        </WallBuyRow>
+        <button
+          type="button"
+          className="button"
+          disabled={full}
+          onClick={() => {
+            addPoster(product.slug, size);
+            setAdded(size);
+          }}
+        >
+          Add to bag
+        </button>
 
         <div className={styles.after}>
           <p role="status">
@@ -154,10 +162,10 @@ function BuyPrint({ product, products, walls, rules, start }: BuyPrintProps) {
                 {inBag?.kind === 'poster' && inBag.quantity > 1 ? `${inBag.quantity} × ` : ''}
                 {product.title}, {POSTER_LABEL[added]} in your bag.
                 {shortA6?.reason === 'piecesShort' && ` ${shortA6.addMore} more A6 to go, any design.`}
-                {full && ' That is the most of one print we take online.'}
+                {full && ' That is the most of one poster we take online.'}
               </>
             )}
-            {!added && size === 'a6' && `A6 prints start at ${least} pieces. Mix any designs.`}
+            {!added && size === 'a6' && `A6 posters start at ${least} pieces. Mix any designs.`}
           </p>
           <div>
             {added && (
@@ -173,9 +181,11 @@ function BuyPrint({ product, products, walls, rules, start }: BuyPrintProps) {
           </div>
         </div>
 
+        <SizeScene product={product} size={size} />
+
         <p className={styles.small}>
-          Original design, {product.sku}. Delivery in Tamil Nadu {formatRupees(rules.delivery.charge)}, free
-          from {formatRupees(rules.delivery.freeFrom)}. Stall pickup is free.
+          Printed in Tamil Nadu. Delivery {formatRupees(rules.delivery.charge)}, free from{' '}
+          {formatRupees(rules.delivery.freeFrom)}, in Tamil Nadu only for now. Stall pickup is free. Code {product.sku}.
         </p>
       </div>
     </section>

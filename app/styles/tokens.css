@@ -1,41 +1,41 @@
 :root {
-  /* Constant on every wall colour */
-  --tape: #1a3fe8;
-  --tape-dark: #1230b8;
-  --ink: #10142b;
+  --ink: #111111;
   --paper: #ffffff;
-  --muted: #4a5070;
-  --rule: #d9dbe6;
+  /* Quiet areas: picture tiles, bands */
+  --surface: #f4f4f2;
+  --muted: #62625e;
+  --rule: #e3e3df;
+  /* Borders of fields and controls, 3:1 against white */
+  --edge: #8d8d88;
   --error: #b3201a;
 
-  /* The painted wall: --shade is for furniture, drawn tone on tone */
-  --wall: #ffc2d4;
-  --shade: #f29bb5;
+  /* The room in wall pictures: the wall, things drawn tone on tone, and the desk */
+  --wall: #f0f0ed;
+  --shade: #dcdcd7;
+  --desk: #b99a78;
 
-  --font: 'Anek Tamil Variable', system-ui, sans-serif;
+  /* Anek Tamil brings the Tamil letters and the rupee sign */
+  --font: 'Instrument Sans Variable', 'Anek Tamil Variable', system-ui, sans-serif;
   --margin: 16px;
-  --content: 1440px;
-  --radius: 10px;
+  --content: 1520px;
+  --radius: 6px;
+  --header: 60px;
   --bottom-bar: 0px;
-  --paper-shadow: 0 1px 1px rgb(16 20 43 / 0.28), 0 6px 14px rgb(16 20 43 / 0.16);
-
-  /* A strip of painter's tape, torn at both ends */
-  --torn: polygon(
-    0 0, 100% 0, calc(100% - 4px) 12.5%, 100% 25%, calc(100% - 4px) 37.5%, 100% 50%,
-    calc(100% - 4px) 62.5%, 100% 75%, calc(100% - 4px) 87.5%, 100% 100%, 0 100%, 4px 87.5%,
-    0 75%, 4px 62.5%, 0 50%, 4px 37.5%, 0 25%, 4px 12.5%
-  );
+  --print-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.12);
 }
 
-:root[data-paint='pista'] { --wall: #cbe6a3; --shade: #a5c777; }
-:root[data-paint='marina'] { --wall: #a8d8f0; --shade: #7cb8d9; }
-:root[data-paint='manjal'] { --wall: #ffd45e; --shade: #e8b12c; }
-:root[data-paint='whitewash'] { --wall: #eef0f2; --shade: #cdd2da; }
+:root[data-paint='sand'] { --wall: #e8dfd0; --shade: #d5c9b5; }
+:root[data-paint='clay'] { --wall: #e3cdbf; --shade: #cfb3a2; }
+:root[data-paint='sage'] { --wall: #cfd8ca; --shade: #b6c2b0; }
+:root[data-paint='mist'] { --wall: #cfdae2; --shade: #b5c4cf; }
 
 @media (max-width: 767px) {
   :root { --bottom-bar: calc(64px + env(safe-area-inset-bottom)); }
 }
 body[data-editing] { --bottom-bar: 0px; }
+@media (min-width: 768px) {
+  :root { --margin: 32px; --header: 72px; }
+}
 @media (min-width: 1024px) {
-  :root { --margin: 40px; }
+  :root { --margin: 48px; }
 }

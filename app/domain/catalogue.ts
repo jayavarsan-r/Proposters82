@@ -16,8 +16,11 @@ export interface Product {
   /** Describes the picture for people who cannot see it. */
   description: string;
   searchWords: readonly string[];
+  /** 750 px wide. */
   image: string;
-  /** A 1200 × 630 JPG for link previews. WhatsApp does not show SVG. */
+  /** The same picture, 400 px wide, for lists. */
+  imageSmall: string;
+  /** A JPG for link previews. */
   shareImage: string | null;
 }
 

@@ -1,4 +1,4 @@
-.row { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 16px; max-width: 520px; padding: 10px; background: var(--paper); box-shadow: var(--paper-shadow); text-decoration: none; }
+.row { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 18px; max-width: 560px; text-decoration: none; }
 .row > span > * { display: block; }
-.row strong { font-size: 20px; line-height: 1.25; }
-.open { margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.row strong { font-size: 18px; line-height: 1.35; font-weight: 600; }
+.open { margin-top: 4px; font-weight: 500; text-decoration: underline; text-underline-offset: 0.22em; }

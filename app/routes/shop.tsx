@@ -12,9 +12,9 @@ export const shouldRevalidate = ({ currentUrl, nextUrl }: ShouldRevalidateFuncti
 
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta({
-    title: 'All prints',
+    title: 'All posters',
     description:
-      'Original poster designs from Tamil Nadu: motorsport, Tamil lettering, local life and nature. Printed in A3, A4 and A6.',
+      'Cinema, cricket, superhero, motorsport, anime and devotional posters. Printed in Tamil Nadu in A3, A4 and A6.',
     siteUrl: findSiteUrl(matches),
   });
 

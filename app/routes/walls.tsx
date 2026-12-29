@@ -63,9 +63,9 @@ export default function Walls({ loaderData: { walls, products, rules } }: Route.
         ))}
       </ul>
       <div className={styles.own}>
-        <h2>Or start empty</h2>
-        <p>Begin with a bare wall and hang one print at a time.</p>
-        <Link to="/wall/empty" className={styles.plain}>
+        <h2>Start with an empty wall</h2>
+        <p>Hang one poster at a time.</p>
+        <Link to="/wall/empty" className="button button-quiet">
           Start empty
         </Link>
       </div>
@@ -110,7 +110,7 @@ function CodeForm({ walls }: { walls: WallTemplate[] }) {
           aria-invalid={wrong}
           aria-describedby={wrong ? 'code-error' : undefined}
         />
-        <button type="submit">Open</button>
+        <button type="submit" className="button button-quiet">Open</button>
       </div>
       {wrong && (
         <p id="code-error" className={styles.error}>

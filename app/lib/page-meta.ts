@@ -3,7 +3,7 @@ import type { MetaDescriptor } from 'react-router';
 interface PageMeta {
   title: string;
   description: string;
-  /** Path of a 1200 × 630 JPG. */
+  /** Path of a JPG: a poster, or a 1200 × 630 wall preview. */
   image?: string | null;
   /** Link previews need a full address, so the picture needs the site's own. */
   siteUrl?: string | undefined;
@@ -20,8 +20,6 @@ export function pageMeta({ title, description, image, siteUrl }: PageMeta): Meta
     ...(image && siteUrl
       ? [
           { property: 'og:image', content: new URL(image, siteUrl).href },
-          { property: 'og:image:width', content: '1200' },
-          { property: 'og:image:height', content: '630' },
           { name: 'twitter:card', content: 'summary_large_image' },
         ]
       : []),

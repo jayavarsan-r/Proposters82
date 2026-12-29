@@ -11,11 +11,12 @@ const SIZES = [
 ];
 
 const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<unknown> }[] = [
-  { path: '/', button: 'Build this wall' },
+  { path: '/', button: 'Shop all posters' },
   { path: '/wall/pit-lane', button: 'Add wall to bag' },
   { path: '/wall/mini-grid', button: 'Add wall to bag' },
   { path: '/wall/double-feature', button: 'Add wall to bag' },
-  { path: '/product/mayil', button: 'Add to bag' },
+  { path: '/product/discipline', button: 'Add to bag' },
+  { path: '/product/virat-kohli-the-run-machine', button: 'Add to bag' },
   { path: '/shop' },
   { path: '/wall' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
@@ -24,7 +25,7 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
 
 /** Pages that show what is on this phone draw their main button a moment later. */
 const waitUntilReady = (page: Page, button?: string) =>
-  expect(button ? page.locator('.tape-button', { hasText: button }) : page.locator('h1')).toBeVisible();
+  expect(button ? page.locator('.button', { hasText: button }) : page.locator('h1')).toBeVisible();
 
 for (const { path, button, ready } of PAGES) {
   test.describe(path, () => {
@@ -40,7 +41,7 @@ for (const { path, button, ready } of PAGES) {
           await page.goto(path);
           await waitUntilReady(page, button);
           if (button) {
-            const main = page.locator('.tape-button', { hasText: button });
+            const main = page.locator('.button', { hasText: button });
             await expect(main).toBeInViewport({ ratio: 1 });
             const box = (await main.boundingBox())!;
             const bar = page.getByRole('navigation', { name: 'Shop sections' });

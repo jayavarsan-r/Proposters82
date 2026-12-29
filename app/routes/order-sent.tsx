@@ -30,11 +30,11 @@ export default function OrderSent() {
   if (!hydrated || !order) {
     return (
       <main className="section">
-        <h1 className={styles.title}>{hydrated ? 'No order here' : 'Your message'}</h1>
+        <h1>{hydrated ? 'No order here' : 'Your message'}</h1>
         {hydrated && (
           <>
             <p className={styles.emptyText}>Orders start in your bag.</p>
-            <Link to="/cart" className="tape-button">Go to your bag</Link>
+            <Link to="/cart" className="button">Go to your bag</Link>
           </>
         )}
       </main>
@@ -44,7 +44,7 @@ export default function OrderSent() {
   return (
     <main className={styles.page}>
       <div className={styles.inner}>
-        <h1 className={styles.title}>Your message is ready.</h1>
+        <h1>Your message is ready.</h1>
         <p className={styles.lead}>
           Reference <strong>{order.reference}</strong>
         </p>
@@ -55,11 +55,11 @@ export default function OrderSent() {
         </p>
         <div className={styles.actions}>
           {order.whatsappUrl && (
-            <a href={order.whatsappUrl} className="tape-button">Open WhatsApp</a>
+            <a href={order.whatsappUrl} className="button">Open WhatsApp</a>
           )}
           <button
             type="button"
-            className={order.whatsappUrl ? styles.plain : 'tape-button'}
+            className={`button ${order.whatsappUrl ? 'button-quiet' : ''}`}
             onClick={async () => message.current && setCopied(await copyText(message.current))}
           >
             Copy message

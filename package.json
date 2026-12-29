@@ -17,10 +17,12 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "share-pictures": "node scripts/make-share-pictures.mjs"
+    "share-pictures": "node scripts/make-share-pictures.mjs",
+    "import-designs": "scripts/import-designs.sh"
   },
   "dependencies": {
     "@fontsource-variable/anek-tamil": "6.0.0",
+    "@fontsource-variable/instrument-sans": "6.0.0",
     "@react-router/node": "7.18.8",
     "@react-router/serve": "7.18.8",
     "@vercel/react-router": "1.3.12",

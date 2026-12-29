@@ -2,7 +2,7 @@
 
 Choices that are hard to change later.
 
-## 1. New look: "Blue tape" (29 December 2026)
+## 1. New look: "Blue tape" (29 December 2026, replaced by 15)
 
 - **Choice:** replace the painted-wall look with a home page that is a working wall. See
   `docs/design/README.md`.
@@ -11,7 +11,7 @@ Choices that are hard to change later.
 - **Rejected:** the painted-wall pictures, black and gold (used by the closest rival), and the
   usual room photo with a headline.
 
-## 2. Tapping a print on the home page selects it there
+## 2. Tapping a print on the home page selects it there (replaced by 15)
 
 - **Choice:** the contract says a tap opens Wall Studio. Now the swap happens on the home page, and
   "Build this wall" opens the studio with that layout and print selected.
@@ -25,7 +25,7 @@ Choices that are hard to change later.
 
 ## 4. The wall link holds the layout as readable words
 
-- **Choice:** `/wall/pit-lane?prints=apex.lights-out.slipstream&gap=4&selected=2`
+- **Choice:** `/wall/pit-lane?prints=kratos.porsche-racing.cr7&gap=4&selected=2`
 - **Reason:** it survives WhatsApp and Instagram, can be read by a person, and holds nothing
   private. Reel links will use it, so product slugs must never be reused.
 - **Rejected:** an encoded blob, and an ID that needs a database.
@@ -83,7 +83,30 @@ Choices that are hard to change later.
 - **Choice:** `react-router.config.ts` lists the demo prints, collections and walls.
 - **Must change in Stage 6:** with a real catalogue, new prints have to appear without a new build.
 
-## 14. Two demo designs are not sold in A6
+## 14. Two demo designs are not sold in A6 (replaced by 16)
 
 - **Choice:** Lights Out and Summa come in A3 and A4 only.
 - **Reason:** it shows that sizes differ per design, and that swapping never offers a wrong size.
+
+## 15. New look: white wall (30 December 2026)
+
+- **Choice:** a plain white shop with black type. The home page shows posters, themes and prices, and
+  links to the wall editor instead of starting with it.
+- **Reason:** the owner found Blue tape childish and asked for a clean, minimal, modern shop.
+
+## 16. The shop sells the owner's designs, each in the size it was supplied in
+
+- **Choice:** `app/data/demo/designs.ts` lists 151 posters from `design/` (A3, A4 and A6). Web copies
+  are in `assets/posters`. The originals stay out of git, because they are about 250 MB.
+- **Reason:** an A6 file is too small to print as A3. Selling an A3 design in smaller sizes as well is
+  possible, and is the owner's choice.
+- **Paper shape:** the A3 files are 2:3, slightly taller than A3 paper. The shop shows them cut to A3,
+  as they would print.
+- **Left out:** A3 10, 20, 21 and 22, A4 page 23 and A6 17 (political, the owner decides), A6 53, 59
+  and 60 (sideways), A6 72 and 101 (the same as 71 and 70).
+
+## 17. The designs need permission before the shop goes live
+
+- **Open:** contract section 6 rules out film stars, film titles, team names, brand logos and
+  characters. Most of the owner's designs show them. They are in the demo because the owner asked.
+  Decide before any public launch.

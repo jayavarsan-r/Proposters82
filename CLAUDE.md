@@ -2,12 +2,13 @@
 
 Online store and owner portal for a small print shop in Tamil Nadu. `MASTER-PROMPT.md` is the full
 contract, **except for its look** (sections 5 and 6, and the pictures it lists). The owner replaced
-that on 29 December 2026. The look now lives in `docs/design/README.md`.
+that, last on 30 December 2026. The look now lives in `docs/design/README.md`: clean, white, minimal.
 
 ## Current stage
 
-**Stage 3, Shop**, on branch `stage-3-shop` (cut from `stage-2-first-path`), waiting for the
-owner's review. Next: Stage 4, full Wall Studio. One stage at a time, one branch each. The owner merges.
+**Redesign**, on branch `redesign-minimal` (cut from `stage-3-shop`), waiting for the owner's review.
+Stage 4, full Wall Studio, is paused: its first rules are on `stage-4-studio`, still cut from the old
+look. One stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -17,8 +18,9 @@ owner's review. Next: Stage 4, full Wall Studio. One stage at a time, one branch
 | `npm run dev:phone` | The same, open to phones on this Wi-Fi |
 | `npm run build:demo` then `npm run start:demo` | The real build, http://localhost:3000 |
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit tests |
-| `npm run share-pictures` | Link previews (JPG), after a demo design or wall changes |
-| `npm run test:browser` | Playwright, against the last `build:demo` |
+| `npm run import-designs` | Web copies of new files in `design/` (Mac). Add the line in `designs.ts` first |
+| `npm run share-pictures` | Link previews of the ready walls, after one changes |
+| `npm run test:browser` | Playwright, against the last `build:demo`. Restart `start:demo` after a build |
 
 ## Rules
 
@@ -35,6 +37,7 @@ owner's review. Next: Stage 4, full Wall Studio. One stage at a time, one branch
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
+- `design/` holds the owner's original print files. Never change, delete, commit or upload them.
 - Say "Polaroid-style". No fake reviews, countdowns or invented scarcity.
 - Record choices that are hard to undo in `docs/decisions.md`.
 
@@ -44,3 +47,4 @@ owner's review. Next: Stage 4, full Wall Studio. One stage at a time, one branch
 - Demo orders are not saved, and the page says so. Saving is Stage 6.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
 - Links to pages from later stages open a "Not built yet" page.
+- Most designs show film stars, teams, brands or characters. See decision 17 before going live.

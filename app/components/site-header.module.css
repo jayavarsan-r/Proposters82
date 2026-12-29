@@ -1,27 +1,27 @@
 .header {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 52px;
-  padding: 0 8px 0 var(--margin);
+  height: var(--header);
+  padding: 0 calc(var(--margin) - 8px) 0 var(--margin);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
-.header[data-on-wall] { position: absolute; inset: 0 0 auto; }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.wordmark { display: inline-flex; align-items: center; min-height: 44px; font-size: 19px; font-weight: 800; font-stretch: 125%; text-decoration: none; white-space: nowrap; }
-.demo { padding: 1px 6px 0; border: 1.5px solid; font-size: 16px; line-height: 22px; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; font-size: 20px; font-weight: 600; letter-spacing: -0.035em; text-decoration: none; white-space: nowrap; }
+.demo { color: var(--muted); font-size: 16px; }
 .nav { display: flex; align-items: center; gap: 4px; }
-.nav a { display: flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.nav a:hover { text-decoration: underline; }
-.search { justify-content: center; }
+.nav a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.nav a:hover, .nav a[aria-current] { text-decoration: underline; text-underline-offset: 0.4em; }
 .nav .wide { display: none; }
 
-@media (max-width: 379px) { .demo { font-stretch: 75%; } .brand { gap: 6px; } .wordmark { font-size: 17px; } }
+@media (max-width: 767px) { .header { position: static; } }
 @media (min-width: 768px) {
-  .header { height: 76px; padding-right: calc(var(--margin) - 8px); }
   .wordmark { font-size: 24px; }
-  .nav { gap: 16px; font-size: 18px; }
+  .nav { gap: 20px; }
   .nav .wide { display: flex; }
 }

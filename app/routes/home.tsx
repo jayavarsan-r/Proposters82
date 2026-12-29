@@ -1,160 +1,205 @@
-import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { HangLine } from '~/components/hang-line';
 import { CardPrint, StripPrint } from '~/components/photo-print';
 import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
-import { WallBuyRow } from '~/components/wall-buy-row';
-import { WallEditor } from '~/components/wall-editor';
+import { WallScene } from '~/components/wall-scene';
 import { shopData } from '~/data/index.server';
+import { visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
-import { slotSizes } from '~/domain/walls';
+import { POSTER_LABEL } from '~/domain/sizes';
+import { formatSizeCm } from '~/domain/units';
+import { countSizes, layoutWall, slotSizes } from '~/domain/walls';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
-import { startingWall, wallLink } from '~/lib/wall-link';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
-const NEW_PRINTS = ['zha', 'marina-545', 'mayil', 'summa', 'davara', 'kurinji', 'polaam', 'vaazhai'];
+/** The posters along the top. Two together hang one above the other, which suits A6. */
+const HANGING = [
+  ['white-shirt'],
+  ['joker', 'f1-last-light'],
+  ['virat-kohli-the-run-machine'],
+  ['with-great-responsibility'],
+  ['gods-plan', 'loki-yellow'],
+  ['your-only-limit-is-you'],
+  ['dhanush'],
+  ['discipline'],
+  ['straw-hat', 'ducati-panigale-v4'],
+  ['cr7'],
+  ['thor-lightning'],
+];
+const SHOWN = 8;
 
 export async function loader() {
-  const [walls, products, rules, stall] = await Promise.all([
+  const [walls, products, collections, rules, stall] = await Promise.all([
     shopData.walls(),
     shopData.products(),
+    shopData.collections(),
     shopData.rules(),
     shopData.stall(),
   ]);
   const wall = walls[0];
   if (!wall) throw new Error('The home page needs at least one published wall');
-  return { wall, price: priceWall(wall, slotSizes(wall), rules).total, products, rules, stall };
+  const pick = (slugs: readonly string[]) =>
+    slugs.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
+  return {
+    hanging: HANGING.map(pick).filter((group) => group.length > 0),
+    first: products.slice(0, SHOWN),
+    total: products.length,
+    themes: visibleCollections(collections, products).map((collection) => {
+      const inside = products.filter((product) => product.collection === collection.slug);
+      return { ...collection, count: inside.length, samples: inside.slice(0, 4).map(({ imageSmall }) => imageSmall) };
+    }),
+    wall,
+    wallPrints: pick(wall.defaultDesigns),
+    wallPrice: priceWall(wall, slotSizes(wall), rules).total,
+    sizeSamples: {
+      a3: pick(['smoke'])[0]?.image ?? '',
+      a4: pick(['virat-kohli-amber'])[0]?.image ?? '',
+      a6: pick(['winter-is-coming'])[0]?.image ?? '',
+    },
+    photos: pick(['mirror-photo-mono', 'bicycle-ride', 'mirror-photo', 'meiyazhagan']).map(({ image }) => image),
+    rules,
+    stall,
+  };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Poster walls that fit, printed in Tamil Nadu',
+    title: 'Posters for every kind of fan',
     description:
-      'Open a ready poster wall, swap any print, see if it fits above your desk, and order on WhatsApp. Original designs, printed in Tamil Nadu.',
+      'Cinema, cricket, superhero, motorsport and anime posters in A3, A4 and A6, printed in Tamil Nadu. Order on WhatsApp.',
     image: loaderData?.wall.shareImage,
     siteUrl: findSiteUrl(matches),
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { wall, price, products, rules, stall } = loaderData;
-  const newPrints = NEW_PRINTS.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
-  const image = (slug: string) => products.find((product) => product.slug === slug)?.image ?? '';
-
+  const { hanging, first, total, themes, wall, wallPrints, wallPrice, sizeSamples, photos, rules, stall } = loaderData;
   return (
     <main>
-      <WallEditor
-        wall={wall}
-        prices={rules.poster}
-        products={products}
-        initial={startingWall(wall)}
-        heading={
-          <>
-            Swap a print. <br />
-            See it fit.
-          </>
-        }
-        lead={`This is ${wall.name}: one A3 and two A4 prints, drawn to scale above a 90 cm desk.`}
-      >
-        {(now) => (
-          <>
-            <WallBuyRow price={price}>
-              <Link className="tape-button" to={wallLink(wall.slug, now)}>
-                Build this wall
-              </Link>
-            </WallBuyRow>
-            <Link to="/shop" className={`text-link ${styles.shopAll}`}>
-              Shop all prints
+      <section className={styles.hero} aria-labelledby="hero-title">
+        <div className={styles.intro}>
+          <h1 id="hero-title">Posters for every kind of fan.</h1>
+          <div>
+            <p>
+              Printed in Tamil Nadu.{' '}
+              {(['a3', 'a4', 'a6'] as const)
+                .map((size) => `${POSTER_LABEL[size]}\u00a0${formatRupees(rules.poster[size])}`)
+                .join(', ')}
+              .
+            </p>
+            <Link to="/shop" className="button">
+              Shop all posters
             </Link>
-          </>
-        )}
-      </WallEditor>
+          </div>
+        </div>
+        <HangLine groups={hanging} />
+      </section>
+
+      <section className="section" aria-labelledby="themes-title">
+        <div>
+          <h2 id="themes-title" className="visually-hidden">
+            Themes
+          </h2>
+          <ul className={styles.themes}>
+            {themes.map(({ slug, name, count, samples }) => (
+              <li key={slug}>
+                <Link to={`/collections/${slug}`}>
+                  <span className={styles.name}>{name}</span>
+                  <span className={styles.count}>{count}</span>
+                  <span className={styles.samples} aria-hidden="true">
+                    {samples.map((image) => (
+                      <img key={image} src={image} alt="" loading="lazy" width="210" height="297" />
+                    ))}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <section className={`section ${styles.prints}`} aria-labelledby="prints-title">
-        <div className={styles.heading}>
-          <h2 id="prints-title">New prints</h2>
-          <Link to="/shop" className="text-link">
-            See all {products.length} prints
-          </Link>
-        </div>
-        <PrintGrid products={newPrints} prices={rules.poster} />
-      </section>
-
-      <RealSizes rules={rules} images={{ a3: image('sikku'), a4: image('zha'), a6: image('kurinji') }} />
-
-      <section className={`section ${styles.photos}`} aria-labelledby="photos-title">
-        <div className={styles.photosInner}>
-          <div className={styles.photosText}>
-            <h2 id="photos-title">Your photos, on paper</h2>
-            <p>
-              Polaroid-style prints from {formatRupees(rules.card)} each. Strips with four photos and a
-              caption for {formatRupees(rules.strip)} each. Or any photo as an A3, A4 or A6 poster.
-            </p>
-            <Link to="/customize" className={styles.photosButton}>
-              Print your photos
+        <div>
+          <div className={styles.heading}>
+            <h2 id="prints-title">From the shop</h2>
+            <Link to="/shop" className="text-link">
+              See all {total}
             </Link>
           </div>
-          <div className={styles.pinned} role="img" aria-label="Two Polaroid-style prints and a photo strip taped to the wall">
-            {(['cat', 'beach'] as const).map((photo, index) => (
-              <div key={photo} className={styles.card} style={{ '--tilt': `${index ? 3 : -4}deg` } as CSSProperties}>
-                <CardPrint photo={photo} />
-              </div>
-            ))}
-            <div className={styles.strip}>
-              <StripPrint photos={['friends', 'portrait', 'beach', 'cat']} caption="Batch of 2026" />
-            </div>
-          </div>
+          <PrintGrid products={first} prices={rules.poster} />
         </div>
       </section>
 
-      <section className={`section ${styles.order}`} aria-labelledby="order-title">
+      <section className={styles.wall} aria-labelledby="wall-title">
+        <WallScene wall={wall} prints={wallPrints} />
         <div>
+          <h2 id="wall-title">See the whole wall before you buy it</h2>
+          <p>
+            {wall.name}: {countSizes(slotSizes(wall))}, {formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size)},{' '}
+            {formatRupees(wallPrice)}. Drawn to scale above a 90 cm desk. Swap any poster and set the gap.
+          </p>
+          <Link to={`/wall/${wall.slug}`} className="button button-quiet">
+            Try this wall
+          </Link>
+        </div>
+      </section>
+
+      <RealSizes rules={rules} images={sizeSamples} photos={photos} />
+
+      <section className={styles.photos} aria-labelledby="photos-title">
+        <div className={styles.photoText}>
+          <h2 id="photos-title">Your own photos</h2>
+          <p>
+            Polaroid-style prints from {formatRupees(rules.card)} each, photo strips for {formatRupees(rules.strip)}, or
+            any photo as a poster.
+          </p>
+          <Link to="/customize" className="button button-quiet">
+            Print your photos
+          </Link>
+        </div>
+        <div className={styles.photoPrints} role="img" aria-label="Two Polaroid-style prints and a photo strip">
+          <div className={styles.card}><CardPrint photo={photos[1] ?? ''} /></div>
+          <div className={styles.strip}><StripPrint photos={photos} caption="Batch of 2026" /></div>
+          <div className={styles.card}><CardPrint photo={photos[2] ?? ''} /></div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="order-title">
+        <div className={styles.order}>
           <h2 id="order-title">Order on WhatsApp</h2>
           <ol className={styles.steps}>
             <li>
               <h3>Fill your bag</h3>
-              <p>A single print, a ready wall or your own photos. No login.</p>
+              <p>No login needed.</p>
             </li>
             <li>
               <h3>Send the order</h3>
-              <p>We save it and open WhatsApp with the message already written.</p>
+              <p>We open WhatsApp with the message already written.</p>
             </li>
             <li>
               <h3>Pay after we confirm</h3>
-              <p>We check your order, then send a UPI request with the final amount.</p>
-            </li>
-            <li>
-              <h3>Hang it up</h3>
-              <p>Every wall comes with a numbered guide that shows where each print goes.</p>
+              <p>You get a UPI request with the final amount.</p>
             </li>
           </ol>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="stall-title">
-        <div className={styles.collect}>
-          <div>
-            <h2 id="stall-title">Pick up at our stall</h2>
-            <p>Pickup is free, for an order of any size.</p>
-            {stall.address ? (
-              <address>
-                {stall.address}
-                {stall.hours && <><br />{stall.hours}</>}
-              </address>
-            ) : (
-              <p className={styles.pending}>We will add the address and opening hours before we open.</p>
-            )}
-          </div>
-          <div>
-            <h2>Or get it delivered</h2>
-            <dl className={styles.facts}>
-              <div><dt>Where</dt><dd>Tamil Nadu only, for now</dd></div>
-              <div><dt>Delivery</dt><dd>{formatRupees(rules.delivery.charge)}</dd></div>
-              <div><dt>Free from</dt><dd>{formatRupees(rules.delivery.freeFrom)}</dd></div>
-              <div><dt>Smallest order</dt><dd>{formatRupees(rules.delivery.minimumOrder)}</dd></div>
-            </dl>
-          </div>
+          <dl className={styles.facts}>
+            <div>
+              <dt>Delivery</dt>
+              <dd>
+                Tamil Nadu only for now. {formatRupees(rules.delivery.charge)}, free from{' '}
+                {formatRupees(rules.delivery.freeFrom)}. Orders start at {formatRupees(rules.delivery.minimumOrder)}.
+              </dd>
+            </div>
+            <div>
+              <dt>Stall pickup</dt>
+              <dd>
+                Free, for an order of any size.{' '}
+                {stall.address ?? 'We will add the address and opening hours before we open.'}
+                {stall.hours && ` ${stall.hours}`}
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
     </main>

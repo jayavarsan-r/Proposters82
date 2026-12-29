@@ -23,15 +23,15 @@ export const meta: Route.MetaFunction = () => [{ title: 'Page not found | Pro Po
 export default function NotFound({ loaderData: { stage } }: Route.ComponentProps) {
   return (
     <main className="section">
-      <h1 style={{ fontSize: 'clamp(56px, 9vw, 112px)', lineHeight: 0.95 }}>
+      <h1>
         {stage ? 'Not built yet.' : 'This page does not exist.'}
       </h1>
-      <p style={{ marginBlock: 16 }}>
+      <p style={{ marginBlock: '16px 24px' }}>
         {stage
           ? `This page arrives in Stage ${stage} of the build.`
           : 'The link may be old or mistyped.'}
       </p>
-      <Link to="/" className="tape-button">
+      <Link to="/" className="button">
         Go to the home page
       </Link>
     </main>

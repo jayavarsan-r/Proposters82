@@ -1,7 +1,11 @@
 import { rupees } from '../../domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
-import { shareImage } from './catalogue';
+
+const shareImages = import.meta.glob<string>('/assets/wall-previews/*.jpg', { eager: true, query: '?url', import: 'default' });
+
+/** Made by `npm run share-pictures`. Null for a wall that is newer than the last run. */
+const shareImage = (slug: string): string | null => shareImages[`/assets/wall-previews/${slug}.jpg`] ?? null;
 
 /** Starting prices and rules from the contract, section 4. */
 export const demoRules: ShopRules = {
@@ -22,7 +26,7 @@ export const demoWalls: WallTemplate[] = [
     rows: [['a4', 'a3', 'a4']],
     defaultGap: 4000,
     setSaving: rupees(8),
-    defaultDesigns: ['apex', 'lights-out', 'slipstream'],
+    defaultDesigns: ['with-great-responsibility', 'porsche-racing', 'cr7'],
     shareImage: shareImage('pit-lane'),
   },
   {
@@ -35,7 +39,7 @@ export const demoWalls: WallTemplate[] = [
     ],
     defaultGap: 4000,
     setSaving: 0,
-    defaultDesigns: ['zha', 'sikku', 'marina-545', 'vaazhai', 'davara', 'kurinji'],
+    defaultDesigns: ['spider-man-freefall', 'loki-yellow', 'thor-storm', 'hulk', 'joker', 'worthy'],
     shareImage: shareImage('mini-grid'),
   },
   {
@@ -45,7 +49,7 @@ export const demoWalls: WallTemplate[] = [
     rows: [['a3', 'a3']],
     defaultGap: 4000,
     setSaving: 0,
-    defaultDesigns: ['summa', 'polaam'],
+    defaultDesigns: ['white-shirt', 'smoke'],
     shareImage: shareImage('double-feature'),
   },
 ];

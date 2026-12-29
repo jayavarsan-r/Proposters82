@@ -1,0 +1,2 @@
+.scene { width: 100%; background: var(--wall); }
+.print { filter: drop-shadow(0 6px 9px rgb(0 0 0 / 0.18)); }

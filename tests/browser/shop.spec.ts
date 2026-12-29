@@ -10,28 +10,28 @@ const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on W
 
 test('searches in English and Tamil, and keeps the search in the address', async ({ page }) => {
   await page.goto('/shop');
-  await expect(prints(page)).toHaveCount(12);
-  await field(page).pressSequentially('vazhai');
+  await expect(prints(page)).toHaveCount(151);
+  await field(page).pressSequentially('luffy');
   await expect(prints(page)).toHaveCount(1);
-  await expect(prints(page)).toContainText('Vaazhai');
-  await expect(page).toHaveURL(/\/shop\/?\?q=vazhai$/);
-  await field(page).fill('கோலம்');
-  await expect(prints(page)).toContainText('Sikku');
+  await expect(prints(page)).toContainText('Straw Hat');
+  await expect(page).toHaveURL(/\/shop\/?\?q=luffy$/);
+  await field(page).fill('வேல்');
+  await expect(prints(page)).toContainText('Vel');
   await page.reload();
-  await expect(field(page)).toHaveValue('கோலம்');
+  await expect(field(page)).toHaveValue('வேல்');
   await expect(prints(page)).toHaveCount(1);
 });
 
 test('filters by collection and size together', async ({ page }) => {
   await page.goto('/shop');
   await page.getByRole('radio', { name: 'A6' }).check();
-  await expect(page.getByRole('status')).toHaveText('10 prints in A6');
+  await expect(page.getByRole('status')).toHaveText('101 posters in A6');
   await expect(prints(page).first()).toContainText('A6 ₹20');
-  await page.getByRole('link', { name: 'Tamil Lettering' }).click();
-  await expect(page).toHaveURL('/collections/tamil-lettering?size=a6');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tamil Lettering');
+  await page.getByRole('link', { name: 'Anime & games' }).click();
+  await expect(page).toHaveURL('/collections/anime?size=a6');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anime & games');
   await expect(page.getByRole('radio', { name: 'A6' })).toBeChecked();
-  await expect(prints(page)).toHaveCount(2);
+  await expect(prints(page)).toHaveCount(3);
   await prints(page).first().click();
   await expect(page.getByRole('radio', { name: /^A6/ })).toBeChecked();
 });
@@ -40,28 +40,29 @@ test('Back returns to the same search and the same place in the list', async ({ 
   await page.goto('/shop');
   await page.getByRole('radio', { name: 'A4' }).check();
   const last = prints(page).last();
-  await last.scrollIntoViewIfNeeded();
-  const before = await page.evaluate(() => scrollY);
-  expect(before).toBeGreaterThan(300);
+  // Playwright may scroll a little before it taps, so the page notes where it was at the tap.
+  await page.evaluate(() => addEventListener('click', () => sessionStorage.setItem('at-tap', String(scrollY)), true));
   await last.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kurinji');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stop Overthinking');
   await page.goBack();
   await expect(page.getByRole('radio', { name: 'A4' })).toBeChecked();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before - 5);
+  const atTap = await page.evaluate(() => Number(sessionStorage.getItem('at-tap')));
+  expect(atTap).toBeGreaterThan(300);
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(Math.round(atTap));
 });
 
 test('the Shop link clears a search that is only in the address', async ({ page }) => {
   await page.goto('/shop');
-  await field(page).fill('mayil');
+  await field(page).fill('kratos');
   await expect(prints(page)).toHaveCount(1);
   await page.getByRole('navigation', { name: 'Shop sections' }).getByRole('link', { name: 'Shop' }).click();
   await expect(field(page)).toHaveValue('');
-  await expect(prints(page)).toHaveCount(12);
+  await expect(prints(page)).toHaveCount(151);
 });
 
 test('typing a wall code opens that wall', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Search prints' }).click();
+  await page.getByRole('link', { name: 'Search posters' }).click();
   await expect(field(page)).toBeFocused();
   await field(page).fill('minigrid');
   await expect(page.getByRole('link', { name: /Mini Grid wall/ })).toBeVisible();
@@ -70,25 +71,26 @@ test('typing a wall code opens that wall', async ({ page }) => {
 });
 
 test('an empty search offers a way out', async ({ page }) => {
-  await page.goto('/collections/nature?q=apex');
-  await expect(page.getByText('There is 1 match outside Nature.')).toBeVisible();
+  await page.goto('/collections/anime?q=messi');
+  await expect(page.getByText('There is 1 match outside Anime & games.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
-  await page.getByRole('link', { name: 'Search all prints' }).click();
-  await expect(prints(page)).toContainText('Apex');
-  await field(page).fill('superhero');
+  await page.getByRole('link', { name: 'Search all posters' }).click();
+  await expect(prints(page)).toContainText('Lionel');
+  await field(page).fill('zebra');
   await expect(page.getByRole('link', { name: 'Ask us to make it' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear filters' }).click();
-  await expect(prints(page)).toHaveCount(12);
+  await expect(prints(page)).toHaveCount(151);
 });
 
 test('orders a single print', async ({ page }) => {
-  await page.goto('/product/mayil');
+  await page.goto('/product/discipline');
+  await page.getByRole('radio', { name: /^A6/ }).check();
   await page.getByRole('radio', { name: /^A3/ }).check();
   await expect(page.getByText('29.7 × 42 cm').first()).toBeVisible();
-  await expect(page).toHaveURL(/\/product\/mayil\?size=a3$/);
+  await expect(page).toHaveURL(/\/product\/discipline\?size=a3$/);
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('status')).toContainText('Mayil, A3 in your bag.');
+  await expect(page.getByRole('status')).toContainText('Discipline, A3 in your bag.');
   await page.getByRole('link', { name: 'Go to bag' }).click();
 
   // One A3 is under the delivery minimum, and the page says by how much.
@@ -103,20 +105,20 @@ test('orders a single print', async ({ page }) => {
 });
 
 test('counts A6 prints towards the minimum across designs', async ({ page }) => {
-  await fillBag(page, [{ id: 'a', kind: 'poster', design: 'zha', size: 'a6', quantity: 4 }]);
-  await page.goto('/product/mayil?size=a6');
-  await expect(page.getByText('A6 prints start at 6 pieces. Mix any designs.')).toBeVisible();
+  await fillBag(page, [{ id: 'a', kind: 'poster', design: 'hulk', size: 'a6', quantity: 4 }]);
+  await page.goto('/product/discipline?size=a6');
+  await expect(page.getByText('A6 posters start at 6 pieces. Mix any designs.')).toBeVisible();
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await expect(page.getByRole('status')).toContainText('1 more A6 to go, any design.');
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('status')).toHaveText('2 × Mayil, A6 in your bag.');
+  await expect(page.getByRole('status')).toHaveText('2 × Discipline, A6 in your bag.');
 });
 
 test('tries a print on a wall, in the size that was chosen', async ({ page }) => {
-  await page.goto('/product/mayil?size=a3');
+  await page.goto('/product/discipline?size=a3');
   await page.getByRole('link', { name: 'Try on my wall' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pit Lane');
-  await expect(page.getByRole('button', { name: 'Swap the centre print: Mayil, A3, ₹99' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Swap the centre print: Discipline, A3, ₹99' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('lists the three walls with their contract sizes and prices', async ({ page }) => {
@@ -150,16 +152,16 @@ test('opens a wall from its Reel code and explains a wrong one', async ({ page }
 
 test('Mini Grid names its prints, and offers only designs sold in A6', async ({ page }) => {
   await page.goto('/wall/mini-grid');
-  await page.getByRole('button', { name: /^Swap the bottom right print: Kurinji, A6/ }).click();
-  await expect(page.getByRole('button', { name: 'Lights Out', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Mayil', exact: true }).click();
+  await page.getByRole('button', { name: /^Swap the bottom right print: Worthy, A6/ }).click();
+  await expect(page.getByRole('button', { name: 'Kratos', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Itachi', exact: true }).click();
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
   await expect(page.getByText('Add ₹79 more for delivery, or choose stall pickup.')).toBeVisible();
 });
 
 test('shared links have their own title and picture', async ({ page, request, baseURL }) => {
   for (const [path, title] of [
-    ['/product/mayil', 'Mayil மயில் poster'],
+    ['/product/kratos', 'Kratos poster'],
     ['/wall/double-feature', 'Double Feature poster wall, 63.4 × 42 cm'],
   ] as const) {
     await page.goto(path);

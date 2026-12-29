@@ -13,10 +13,10 @@ export function Furniture() {
         <path d={`M804 ${top}l-10-86h92l-10 86z`} />
         <path d={`M838 ${top - 86}C780 ${top - 120} 776 ${top - 190} 790 ${top - 214}C826 ${top - 196} 842 ${top - 150} 840 ${top - 92}C842 ${top - 160} 862 ${top - 220} 900 ${top - 232}C908 ${top - 180} 890 ${top - 116} 846 ${top - 86}z`} />
       </g>
-      <g fill="var(--ink)">
-        <rect x="50" y={top} width={ROOM.deskWidth} height="22" />
-        <rect x="80" y={top + 22} width="20" height="60" />
-        <rect x="900" y={top + 22} width="20" height="60" />
+      <g fill="var(--desk)">
+        <rect x="50" y={top} width={ROOM.deskWidth} height="20" rx="3" />
+        <rect x="80" y={top + 20} width="20" height="60" />
+        <rect x="900" y={top + 20} width="20" height="60" />
       </g>
     </>
   );

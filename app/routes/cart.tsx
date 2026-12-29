@@ -62,7 +62,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   if (!hydrated) {
     return (
       <main className="section">
-        <h1 className={styles.title}>Your bag</h1>
+        <h1>Your bag</h1>
         <p>Opening your bag…</p>
       </main>
     );
@@ -70,14 +70,14 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   if (items.length === 0) {
     return (
       <main className="section">
-        <h1 className={styles.title}>Your bag is empty</h1>
+        <h1>Your bag is empty</h1>
         <p className={styles.emptyText}>Start with a ready wall and make it yours.</p>
-        <Link to="/wall/pit-lane" className="tape-button">
+        <Link to="/wall/pit-lane" className="button">
           Open Pit Lane
         </Link>
         <p>
           <Link to="/shop" className="text-link">
-            Or pick single prints
+            Or pick single posters
           </Link>
         </p>
       </main>
@@ -132,7 +132,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   return (
     <main className={styles.page}>
       <div className={styles.bag}>
-        <h1 className={styles.title}>Your bag</h1>
+        <h1>Your bag</h1>
         <ul className={styles.groups}>
           {groups.map((group) => {
             const { id } = group.item;
@@ -162,7 +162,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           ))}
         </ul>
         <Link to="/shop" className={`text-link ${styles.more}`}>
-          Add more prints
+          Add more posters
         </Link>
       </div>
 
@@ -240,7 +240,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         <p>
           <span>Total</span> {formatRupees(quote.knownTotal)}
         </p>
-        <button type="submit" form="order" className="tape-button" disabled={sending || gone.length > 0}>
+        <button type="submit" form="order" className="button" disabled={sending || gone.length > 0}>
           {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
         </button>
       </div>
@@ -265,7 +265,7 @@ function PosterItemRow({
   return (
     <li className={styles.group}>
       <div className={styles.single} data-size={size}>
-        <img src={product.image} alt="" />
+        <img src={product.imageSmall} alt="" />
       </div>
       <div>
         <h2>

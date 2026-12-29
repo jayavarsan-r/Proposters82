@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from '~/config/env';
 import { demoShopData } from '~/data/demo';
@@ -6,13 +5,12 @@ import { visibleCollections } from '~/domain/catalogue';
 import { slotSizes } from '~/domain/walls';
 
 describe('demo data', () => {
-  it('has 12 designs, each with its own SKU and lettering drawn as shapes', async () => {
+  it('has every design once, with its own address and code', async () => {
     const products = await demoShopData.products();
-    expect(products).toHaveLength(12);
-    expect(new Set(products.map(({ sku }) => sku)).size).toBe(12);
-    for (const { slug } of products) {
-      expect(readFileSync(`assets/demo-posters/${slug}.svg`, 'utf8')).not.toContain('<text');
-    }
+    expect(products.length).toBeGreaterThan(100);
+    expect(new Set(products.map(({ slug }) => slug)).size).toBe(products.length);
+    expect(new Set(products.map(({ sku }) => sku)).size).toBe(products.length);
+    for (const { slug } of products) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
   it('fills every wall slot with a design that comes in that size', async () => {

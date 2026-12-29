@@ -84,7 +84,7 @@ describe('wall link', () => {
   const read = (search: string) => readWallLink(search, pitLane, products);
 
   it('reads back what it wrote', () => {
-    const wall = { designs: ['mayil', 'zha', 'apex'], gap: 6000 as const, selected: 2 };
+    const wall = { designs: ['kratos', 'smoke', 'dhanush'], gap: 6000 as const, selected: 2 };
     const link = wallLink('pit-lane', wall, 'abc');
     expect(read(new URL(link, 'https://x.test').search)).toEqual({ ...wall, missing: 0, editing: 'abc' });
   });
@@ -97,15 +97,15 @@ describe('wall link', () => {
   });
 
   it('replaces a design that is no longer sold, and counts it', () => {
-    expect(read('?prints=mayil.retired.apex')).toMatchObject({
-      designs: ['mayil', 'lights-out', 'apex'],
+    expect(read('?prints=kratos.retired.dhanush')).toMatchObject({
+      designs: ['kratos', 'porsche-racing', 'dhanush'],
       missing: 1,
     });
   });
 });
 
 describe('bag', () => {
-  const item: BagItem = { id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['apex', 'zha', 'mayil'] };
+  const item: BagItem = { id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['dhanush', 'smoke', 'kratos'] };
 
   it('refuses saved data it does not recognise', () => {
     expect(bagSchema.safeParse([item]).success).toBe(true);
@@ -113,7 +113,7 @@ describe('bag', () => {
   });
 
   it('sets aside walls and designs that are gone', () => {
-    const items = [item, { ...item, designs: ['apex', 'gone', 'mayil'] }, { ...item, wall: 'gone' }];
+    const items = [item, { ...item, designs: ['dhanush', 'gone', 'kratos'] }, { ...item, wall: 'gone' }];
     const { groups, gone } = readBag(items, demoWalls, products);
     expect(groups.map((group) => (group.kind === 'wall' ? group.prints.map(({ slug }) => slug) : null))).toEqual([item.designs]);
     expect(gone).toHaveLength(2);
@@ -122,7 +122,7 @@ describe('bag', () => {
 
 describe('preparing an order on the server', () => {
   const request = {
-    items: [{ id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['apex', 'zha', 'mayil'] }],
+    items: [{ id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['dhanush', 'smoke', 'kratos'] }],
     handover: 'delivery',
     firstName: 'Kavya',
     pin: '600 001',
@@ -170,7 +170,7 @@ describe('preparing an order on the server', () => {
       status: 'refused',
       message: 'Add ₹79 more for delivery, or choose stall pickup.',
     });
-    expect(await prepare({ items: [{ ...request.items[0], designs: ['apex', 'gone', 'mayil'] }] })).toMatchObject({ status: 'refused' });
+    expect(await prepare({ items: [{ ...request.items[0], designs: ['dhanush', 'gone', 'kratos'] }] })).toMatchObject({ status: 'refused' });
     expect(await prepare({ items: [] })).toMatchObject({ status: 'refused' });
     expect(await prepareOrder('nonsense', demoShopData)).toMatchObject({ status: 'refused' });
   });

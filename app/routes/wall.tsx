@@ -75,12 +75,12 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
         initial={link}
         onChange={remember}
         heading={wall.name}
-        lead={`${countSizes(slotSizes(wall))}, drawn to scale above a 90 cm desk. Tap a print, then pick a new design.`}
+        lead={`${countSizes(slotSizes(wall))}, drawn to scale above a 90\u00a0cm desk. Tap a poster, then pick a new one.`}
       >
         {(now) => (
           <>
             <WallBuyRow price={price.total}>
-              <button type="button" className="tape-button" onClick={() => putInBag(now)}>
+              <button type="button" className="button" onClick={() => putInBag(now)}>
                 {editing ? 'Save changes' : 'Add wall to bag'}
               </button>
             </WallBuyRow>

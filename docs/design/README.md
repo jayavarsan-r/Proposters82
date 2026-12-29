@@ -1,52 +1,48 @@
-# The look: Blue tape
+# The look: white wall
 
-You paint the wall, tape prints to it and measure. The site is that wall.
+A quiet white shop. The posters are loud, so nothing else is. This replaced "Blue tape" on
+30 December 2026.
 
 `home`, `shop`, `product`, `walls` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png`
 (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
-1. **The first screen works.** Tap a print, pick a design, change the gap or the paint.
-2. **True scale.** Everything on a wall shares one scale, next to a real object: a 90 cm desk, a phone.
-   On a print's page the print stays large and the phone beside it changes size instead.
-3. **Blue painter's tape is the brand.** It holds up prints and it is the main button. The blue is
-   the same on every wall colour, and is used for nothing decorative.
-4. **The measurement is the big type.** Its letters get wider as the wall gets wider.
+1. **The posters are the only colour.** The site itself is white, grey and black.
+2. **True scale.** Along the top of the home page an A3 really is twice as wide as an A6. Walls hang
+   above a 90 cm desk, and a poster's page shows it beside a phone.
+3. **One black button per screen.** Everything beside it is outlined or a plain link.
 
 ## Colours
 
 | Name | Hex | Use |
 | --- | --- | --- |
-| Tape | `#1A3FE8` | Main button, tape, current tab, the photo section |
-| Ink | `#10142B` | Text, lines, furniture |
-| Paper | `#FFFFFF` | Panels and forms |
-| Rose Milk | `#FFC2D4` | Default wall |
-| Pista | `#CBE6A3` | Wall |
-| Marina | `#A8D8F0` | Wall |
-| Manjal | `#FFD45E` | Wall |
-| Whitewash | `#EEF0F2` | Wall |
+| Ink | `#111111` | Text, main button, chosen option |
+| Paper | `#FFFFFF` | Pages |
+| Surface | `#F4F4F2` | Picture areas and bands |
+| Muted | `#62625E` | Prices in lists, help text |
+| Rule | `#E3E3DF` | Hairlines |
+| Edge | `#8D8D88` | Borders of fields and choices |
 
-Furniture is drawn in a darker tone of the wall, so it never competes with a print.
+Wall colours, only inside wall pictures: White, Sand, Clay, Sage, Mist. See `app/styles/tokens.css`.
 
 ## Type
 
-Anek Tamil for both scripts. Headings: weight 800, 75% width. Wordmark: weight 800, 125% width.
-Body: 17 px, never under 16 px.
+Instrument Sans. Headings: weight 500, tight spacing. Body: 17 px, never under 16 px.
+Anek Tamil supplies Tamil letters and the ₹ sign, which Instrument Sans does not have.
 
 ## Layout
 
-- Phone: the wall on top, controls in reach of the thumb below, tabs at the bottom.
-- Laptop: controls in a 440 px white panel, the painted wall fills the rest.
-- Prints keep square corners and a small paper shadow, and are never cropped or framed.
+- Phone: tabs at the bottom, main button always in view on product, wall and bag pages.
+- Laptop: the picture on the left, the choices on the right.
+- Posters have square corners and no frame. In lists a hairline marks the edge of white posters.
 
 ## Movement
 
-- First visit: prints land on the wall 90 ms apart, 280 ms each. Once.
-- A swapped print slides in within 200 ms. The gap and the measurement move together in 200 ms.
-- With reduced motion, nothing moves.
+Small and only as an answer: a poster grows 3% under the mouse, a swapped print fades in. With
+reduced motion, nothing moves.
 
 ## Never
 
-Gradients, glass, glowing shadows, emoji as icons, stock photos, fake reviews, countdowns, popups,
-sliding banners.
+Tape, stickers, cartoons, bright backgrounds, gradients, emoji as icons, stock photos, fake reviews,
+countdowns, popups, sliding banners.

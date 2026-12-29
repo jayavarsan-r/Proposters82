@@ -28,32 +28,26 @@ describe('search', () => {
   });
 
   it.each([
-    ['Mayil', 'mayil'],
-    ['மயில்', 'mayil'],
-    ['சும்மா', 'summa'],
-    ['chumma', 'summa'],
-    ['vaazhai', 'vaazhai'],
-    ['vazhai', 'vaazhai'],
-    ['valai', 'vaazhai'],
-    ['pollam', 'polaam'],
-    ['KOLLAM', 'sikku'],
-    ['கோலம்', 'sikku'],
-    ['neela', 'kurinji'],
-    ['PP-011', 'mayil'],
-    ['pp011', 'mayil'],
-    ['let’s go', 'polaam'],
-    ['marina 5.45', 'marina-545'],
-    ['nature peacock', 'mayil'],
+    ['Kratos', 'kratos'],
+    ['வேல்', 'vel'],
+    ['messi', 'lionel'],
+    ['LUFFY', 'straw-hat'],
+    ['one piece', 'straw-hat'],
+    ['spiderman leap', 'spider-man-leap'],
+    ['cricket hitman', 'hitman'],
+    ['96', '96'],
+    ['PP-A4-35', 'dhanush'],
+    ['ppa435', 'dhanush'],
   ])('finds %s', (typed, slug) => {
     expect(search(typed).prints).toEqual([slug]);
   });
 
   it('puts title matches first and needs every word', () => {
-    expect(search('race').prints).toEqual(['lights-out', 'apex', 'slipstream']);
-    expect(search('tamil lettering').prints).toEqual(['zha', 'summa', 'polaam']);
-    expect(search('peacock coffee').prints).toEqual([]);
-    expect(search('yellow').prints).toContain('apex');
-    expect(search('superhero')).toEqual({ prints: [], walls: [] });
+    expect(search('joker').prints).toEqual(['joker', 'knight-and-joker', 'joker-close']);
+    expect(search('anime').prints).toEqual(['discipline', 'kratos', 'itachi', 'straw-hat']);
+    expect(search('messi ronaldo').prints).toEqual([]);
+    expect(search('yellow').prints).toContain('boss');
+    expect(search('zebra')).toEqual({ prints: [], walls: [] });
   });
 
   it('finds walls by name and by code', () => {
@@ -70,8 +64,8 @@ describe('search', () => {
 describe('shop link', () => {
   it('reads back what it wrote, in Tamil too', () => {
     const filters = { query: 'கோலம் & loops', size: 'a6' as const };
-    const link = new URL(shopLink(filters, 'nature'), 'https://x.test');
-    expect(link.pathname).toBe('/collections/nature');
+    const link = new URL(shopLink(filters, 'cinema'), 'https://x.test');
+    expect(link.pathname).toBe('/collections/cinema');
     expect(readShopLink(link.search)).toEqual(filters);
   });
 
@@ -90,12 +84,15 @@ describe('try on my wall', () => {
   };
 
   it.each([
-    ['mayil', 'a4', 'pit-lane', ['mayil', 'lights-out', 'slipstream'], 0],
-    ['mayil', 'a3', 'pit-lane', ['apex', 'mayil', 'slipstream'], 1],
-    ['slipstream', 'a4', 'pit-lane', ['apex', 'lights-out', 'slipstream'], 2],
-    ['slipstream', 'a3', 'pit-lane', ['apex', 'slipstream', 'lights-out'], 1],
+    ['kratos', 'a4', 'pit-lane', ['kratos', 'porsche-racing', 'cr7'], 0],
+    ['smoke', 'a3', 'pit-lane', ['with-great-responsibility', 'smoke', 'cr7'], 1],
+    ['cr7', 'a4', 'pit-lane', ['with-great-responsibility', 'porsche-racing', 'cr7'], 2],
   ] as const)('hangs %s in %s', (design, size, slug, designs, selected) => {
     expect(open(design, size)).toMatchObject({ wall: { slug }, designs, selected, missing: 0 });
+  });
+
+  it('lets two prints change places when the design already hangs in another size', () => {
+    expect(tryOnWallLink('cr7', 'a3', demoWalls)).toContain('prints=with-great-responsibility.cr7.porsche-racing');
   });
 
   it('uses Mini Grid for A6, and never hangs a design twice or in a size it is not sold in', () => {
@@ -116,13 +113,13 @@ describe('single prints in the bag', () => {
   const { addPoster, setQuantity } = useBag.getState();
 
   it('raises the quantity for the same design and size', () => {
-    addPoster('mayil', 'a4');
-    addPoster('mayil', 'a4');
-    addPoster('mayil', 'a3');
+    addPoster('kratos', 'a4');
+    addPoster('kratos', 'a4');
+    addPoster('kratos', 'a3');
     const { items } = useBag.getState();
     expect(items).toMatchObject([
-      { design: 'mayil', size: 'a4', quantity: 2 },
-      { design: 'mayil', size: 'a3', quantity: 1 },
+      { design: 'kratos', size: 'a4', quantity: 2 },
+      { design: 'kratos', size: 'a3', quantity: 1 },
     ]);
     expect(countBag(items)).toBe(3);
     setQuantity(items[0]!.id, 1000);
@@ -131,8 +128,8 @@ describe('single prints in the bag', () => {
   });
 
   it('sets aside a design that is not sold in that size', () => {
-    const poster = { id: 'a', kind: 'poster' as const, design: 'lights-out', quantity: 1 };
-    const { groups, gone } = readBag([{ ...poster, size: 'a4' }, { ...poster, size: 'a6' }], demoWalls, demoProducts);
+    const poster = { id: 'a', kind: 'poster' as const, design: 'porsche-racing', quantity: 1 };
+    const { groups, gone } = readBag([{ ...poster, size: 'a3' }, { ...poster, size: 'a6' }], demoWalls, demoProducts);
     expect(groups).toHaveLength(1);
     expect(gone).toHaveLength(1);
   });
@@ -154,7 +151,7 @@ describe('single prints in the bag', () => {
     const order = (quantity: number, shownTotal: number) =>
       prepareOrder(
         {
-          items: [{ id: 'a', kind: 'poster', design: 'mayil', size: 'a6', quantity }],
+          items: [{ id: 'a', kind: 'poster', design: 'hulk', size: 'a6', quantity }],
           handover: 'pickup',
           firstName: 'Kavya',
           pin: '',

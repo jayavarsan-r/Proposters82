@@ -20,7 +20,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const titles = products.filter((product) => product.collection === collection.slug).map(({ title }) => title);
   return pageMeta({
     title: `${collection.name} posters`,
-    description: `${titles.slice(0, 5).join(', ')}. Original ${collection.name} designs, printed in Tamil Nadu in A3, A4 and A6.`,
+    description: `${titles.slice(0, 5).join(', ')}. ${collection.name} posters, printed in Tamil Nadu in A3, A4 and A6.`,
     siteUrl: findSiteUrl(matches),
   });
 };

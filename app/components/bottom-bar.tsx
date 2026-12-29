@@ -4,8 +4,8 @@ import { BagIcon, PhotoIcon, ShopIcon, WallIcon } from './icons';
 
 const TABS = [
   { to: '/shop', label: 'Shop', Icon: ShopIcon },
-  { to: '/wall', label: 'Wall', Icon: WallIcon },
-  { to: '/customize', label: 'Custom', Icon: PhotoIcon },
+  { to: '/wall', label: 'Walls', Icon: WallIcon },
+  { to: '/customize', label: 'Photos', Icon: PhotoIcon },
   { to: '/cart', label: 'Bag', Icon: BagIcon },
 ];
 

@@ -1,36 +1,36 @@
+@import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource-variable/anek-tamil/standard.css';
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: var(--bottom-bar); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--header); scroll-padding-bottom: var(--bottom-bar); }
 
 body {
   margin: 0;
   padding-bottom: var(--bottom-bar);
   background: var(--paper);
   color: var(--ink);
-  font: 400 17px/1.45 var(--font);
+  font: 400 17px/1.5 var(--font);
+  letter-spacing: -0.005em;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 fieldset { border: 0; min-width: 0; }
 img, svg { display: block; }
-button, input { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; }
-a { color: inherit; text-underline-offset: 0.25em; }
+a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 
-h1, h2 {
-  font-weight: 800;
-  font-stretch: 75%;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-h2 { font-size: clamp(48px, 7vw, 96px); line-height: 0.95; }
+h1, h2 { font-weight: 500; letter-spacing: -0.04em; text-wrap: balance; }
+h1 { font-size: clamp(38px, 4.6vw, 68px); line-height: 1.02; }
+h2 { font-size: clamp(30px, 3.4vw, 50px); line-height: 1.06; }
+h3 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; }
 
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .visually-hidden {
   position: absolute;
@@ -41,40 +41,37 @@ h2 { font-size: clamp(48px, 7vw, 96px); line-height: 0.95; }
   white-space: nowrap;
 }
 
-.section { padding: clamp(56px, 8vw, 112px) var(--margin); }
+.section { padding: clamp(56px, 7.5vw, 120px) var(--margin); }
 .section > * { max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
 
 /* A plain note that something is missing or only a demo */
-.notice { padding: 12px 14px; border: 1.5px dashed currentColor; font-size: 17px; }
+.notice { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
 
-/* The main action is a strip of tape. The torn shape sits behind, so the focus ring stays whole. */
-.tape-button {
-  position: relative;
-  isolation: isolate;
+/* The one main action on a screen */
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 58px;
+  min-height: 54px;
   padding: 0 28px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
   color: #fff;
-  font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
+  text-align: center;
   text-decoration: none;
+  transition: background 150ms;
 }
-.tape-button::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--tape);
-  clip-path: var(--torn);
-}
-button.tape-button { border: 0; background: none; }
-.tape-button:disabled { cursor: progress; }
-.tape-button:disabled::before { background: var(--muted); }
-.tape-button:hover:not(:disabled)::before { background: var(--tape-dark); }
+.button:hover:not(:disabled) { background: #3a3a38; }
+.button:disabled { background: var(--muted); border-color: var(--muted); cursor: default; }
 
-.text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+/* Everything beside it */
+.button-quiet { background: none; color: var(--ink); border-color: var(--edge); }
+.button-quiet:hover:not(:disabled) { background: none; border-color: var(--ink); }
+
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.text-link:hover { text-decoration-thickness: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

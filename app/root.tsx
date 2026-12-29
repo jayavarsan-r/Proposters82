@@ -9,7 +9,7 @@ import {
   useLocation,
   useRouteLoaderData,
 } from 'react-router';
-import latinFont from '@fontsource-variable/anek-tamil/files/anek-tamil-latin-standard-normal.woff2?url';
+import latinFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import type { Route } from './+types/root';
 import { BottomBar } from './components/bottom-bar';
 import { SiteFooter } from './components/site-footer';
@@ -66,7 +66,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <main className="section">
       <h1>{missing ? 'This page does not exist.' : 'Something broke on our side.'}</h1>
-      <p>
+      <p style={{ marginTop: 16 }}>
         {missing ? 'The link may be old. ' : 'Reload the page to try again. '}
         <a href="/">Go to the home page</a>
       </p>

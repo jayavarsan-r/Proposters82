@@ -17,12 +17,12 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await page.goto('/wall/pit-lane');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pit Lane');
   await leftPrint(page).click();
-  await design(page, 'Mayil').click();
+  await design(page, 'Kratos').click();
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
 
   await expect(page).toHaveURL('/cart');
   await expect(page.getByRole('link', { name: 'Bag 1' })).toBeVisible();
-  await expect(page.getByText('Mayil, A4')).toBeVisible();
+  await expect(page.getByText('Kratos, A4')).toBeVisible();
   await expect(page.getByText('Add ₹100 more for free delivery.')).toBeVisible();
   await fillForm(page);
   await orderButton(page).click();
@@ -38,30 +38,26 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Change my order' }).click();
-  await expect(page.getByText('Mayil, A4')).toBeVisible();
+  await expect(page.getByText('Kratos, A4')).toBeVisible();
 });
 
-test('carries a wall changed on the home page into the studio', async ({ page }) => {
+test('the home page opens the wall it shows', async ({ page }) => {
   await page.goto('/');
-  await leftPrint(page).click();
-  await design(page, 'Kurinji').click();
-  await page.getByRole('link', { name: 'Build this wall' }).click();
+  await page.getByRole('link', { name: 'Try this wall' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pit Lane');
-  await expect(leftPrint(page)).toHaveAccessibleName(/Kurinji/);
-  await expect(leftPrint(page)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('keeps the wall after a reload and after going back from the bag', async ({ page }) => {
   await page.goto('/wall/pit-lane');
   await leftPrint(page).click();
-  await design(page, 'Mayil').click();
-  await expect(page).toHaveURL(/prints=mayil\.lights-out\.slipstream&gap=4&selected=1$/);
+  await design(page, 'Kratos').click();
+  await expect(page).toHaveURL(/prints=kratos\.porsche-racing\.cr7&gap=4&selected=1$/);
   await page.reload();
-  await expect(leftPrint(page)).toHaveAccessibleName(/Mayil/);
+  await expect(leftPrint(page)).toHaveAccessibleName(/Kratos/);
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
   await expect(page).toHaveURL('/cart');
   await page.goBack();
-  await expect(leftPrint(page)).toHaveAccessibleName(/Mayil/);
+  await expect(leftPrint(page)).toHaveAccessibleName(/Kratos/);
 });
 
 test('editing changes the same wall in the bag', async ({ page }) => {
@@ -69,13 +65,13 @@ test('editing changes the same wall in the bag', async ({ page }) => {
   await page.goto('/cart');
   await page.getByRole('link', { name: 'Edit Pit Lane wall' }).click();
   await leftPrint(page).click();
-  await design(page, 'Kurinji').click();
+  await design(page, 'Dhanush').click();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL('/cart');
-  await expect(page.getByText('Kurinji, A4')).toBeVisible();
+  await expect(page.getByText('Dhanush, A4')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Bag 1' })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Kurinji, A4')).toBeVisible();
+  await expect(page.getByText('Dhanush, A4')).toBeVisible();
   await page.getByRole('button', { name: 'Remove Pit Lane wall' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your bag is empty');
 });
@@ -149,10 +145,10 @@ test('two quick taps make one order', async ({ page }) => {
 });
 
 test('says when a design is no longer sold', async ({ page }) => {
-  await page.goto('/wall/pit-lane?prints=retired.lights-out.slipstream');
+  await page.goto('/wall/pit-lane?prints=retired.porsche-racing.cr7');
   await expect(page.getByRole('alert')).toHaveText('One print in this link is no longer sold. We put the original back.');
-  await expect(leftPrint(page)).toHaveAccessibleName(/Apex/);
-  await fillBag(page, [savedWall, { ...savedWall, id: 'two', designs: ['gone', 'lights-out', 'apex'] }]);
+  await expect(leftPrint(page)).toHaveAccessibleName(/With Great Responsibility/);
+  await fillBag(page, [savedWall, { ...savedWall, id: 'two', designs: ['gone', 'porsche-racing', 'dhanush'] }]);
   await page.goto('/cart');
   await expect(page.getByText('no longer sold')).toBeVisible();
   await expect(orderButton(page)).toBeDisabled();

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Product } from '~/domain/catalogue';
 import { checkFit } from '~/domain/fit';
 import { formatRupees } from '~/domain/money';
@@ -14,8 +14,6 @@ import styles from './wall-editor.module.css';
 const VIEW = { width: mm(ROOM.width), height: mm(ROOM.height) };
 /** Every wall ends at the same height above the desk, however tall it is. */
 const PRINTS_END = mm(465);
-/** Below this width the number does not fit between the ends of its own line, so it goes under. */
-const NARROW = mm(500);
 
 const acrossView = (value: number) => `${(value / VIEW.width) * 100}%`;
 const downView = (value: number) => `${(value / VIEW.height) * 100}%`;
@@ -76,7 +74,6 @@ export function WallEditor({
   );
   const setLeft = (VIEW.width - layout.size.width) / 2;
   const setTop = PRINTS_END - layout.size.height;
-  const narrow = layout.size.width < NARROW;
 
   function change(part: Partial<WallState>) {
     const next = { ...state, ...part };
@@ -94,11 +91,6 @@ export function WallEditor({
     const { width } = layoutWall(wall.rows, next).size;
     setAnnouncement(`The wall is now ${formatCm(width)} cm wide.`);
   }
-
-  // The number gets wider as the wall does: 75% type at the smallest gap, 125% at the largest.
-  const narrowest = layoutWall(wall.rows, GAPS[0]).size.width;
-  const widest = layoutWall(wall.rows, GAPS[GAPS.length - 1]!).size.width;
-  const stretch = 75 + ((layout.size.width - narrowest) / (widest - narrowest)) * 50;
 
   return (
     <section className={styles.hero} aria-labelledby="wall-title">
@@ -123,15 +115,12 @@ export function WallEditor({
                 aria-pressed={slot === selected}
                 aria-label={`Swap the ${positionName(wall, slot)} print: ${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(prices[print.size])}`}
                 onClick={() => change({ selected: slot })}
-                style={
-                  {
-                    '--slot': slot,
+                style={{
                     left: acrossView(setLeft + print.x),
                     top: downView(setTop + print.y),
                     width: acrossView(print.width),
                     height: downView(print.height),
-                  } as CSSProperties
-                }
+                }}
               >
                 <img
                   key={product.slug}
@@ -145,19 +134,18 @@ export function WallEditor({
           })}
           <div
             className={styles.ruler}
-            data-narrow={narrow || undefined}
             style={{
               left: acrossView(setLeft),
               width: acrossView(layout.size.width),
-              top: downView(PRINTS_END + mm(narrow ? 28 : 66)),
+              top: downView(PRINTS_END + mm(48)),
             }}
           >
-            <p className={styles.measure} style={{ fontStretch: `${stretch}%` }}>
+            <p className={styles.measure}>
               {formatCm(layout.size.width)} cm
             </p>
           </div>
           {fit.fits && (
-            <p className={styles.fit} style={{ top: downView(mm(606)) }}>
+            <p className={styles.fit} style={{ top: downView(mm(560)) }}>
               Fits, {formatCm(fit.freeEachSide)} cm free each side
             </p>
           )}
@@ -173,7 +161,7 @@ export function WallEditor({
             {choices.map((product) => (
               <li key={product.slug}>
                 <button type="button" onClick={() => swapIn(product)} aria-label={product.title} title={product.title}>
-                  <img src={product.image} alt="" />
+                  <img src={product.imageSmall} alt="" loading="lazy" width="210" height="297" />
                 </button>
               </li>
             ))}

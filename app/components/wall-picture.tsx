@@ -16,7 +16,7 @@ export function WallPicture({ wall, gap, prints }: WallPictureProps) {
   return (
     <svg className={styles.picture} viewBox={`${-margin} ${(size.height - width * 0.75) / 2} ${width} ${width * 0.75}`} aria-hidden="true">
       {places.map((place, slot) => (
-        <image key={slot} href={prints[slot]?.image} x={place.x} y={place.y} width={place.width} height={place.height} />
+        <image key={slot} href={prints[slot]?.imageSmall} x={place.x} y={place.y} width={place.width} height={place.height} />
       ))}
     </svg>
   );

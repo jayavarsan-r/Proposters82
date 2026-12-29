@@ -1,19 +1,19 @@
 import type { Page } from '@playwright/test';
 
-/** Pit Lane with Mayil on the left, as the site keeps it on the phone. */
+/** Pit Lane with Kratos on the left, as the site keeps it on the phone. */
 export const savedWall = {
   id: 'one',
   kind: 'wall',
   wall: 'pit-lane',
   gap: 4000,
-  designs: ['mayil', 'lights-out', 'slipstream'],
+  designs: ['kratos', 'porsche-racing', 'cr7'],
 };
 
 /** One single print in each size. */
 export const savedPosters = [
-  { id: 'a', kind: 'poster', design: 'zha', size: 'a3', quantity: 1 },
-  { id: 'b', kind: 'poster', design: 'davara', size: 'a4', quantity: 2 },
-  { id: 'c', kind: 'poster', design: 'kurinji', size: 'a6', quantity: 4 },
+  { id: 'a', kind: 'poster', design: 'smoke', size: 'a3', quantity: 1 },
+  { id: 'b', kind: 'poster', design: 'dhanush', size: 'a4', quantity: 2 },
+  { id: 'c', kind: 'poster', design: 'straw-hat', size: 'a6', quantity: 4 },
 ];
 
 /** Puts walls in the bag before the page opens, unless the page has saved a bag of its own. */

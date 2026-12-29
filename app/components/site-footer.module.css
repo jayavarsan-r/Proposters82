@@ -1,5 +1,5 @@
-.footer { padding: 40px var(--margin); background: var(--ink); color: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
-.footer :focus-visible { outline-color: #fff; }
-.name { font-size: 24px; font-weight: 800; font-stretch: 125%; }
-.footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-left: -4px; }
-.footer a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 4px; }
+.footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 40px; padding: 40px var(--margin); border-top: 1px solid var(--rule); }
+.name { font-size: 20px; font-weight: 600; letter-spacing: -0.035em; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--muted); text-decoration: none; }
+.footer a:hover { color: var(--ink); text-decoration: underline; }

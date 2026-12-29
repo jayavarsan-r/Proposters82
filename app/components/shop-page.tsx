@@ -55,7 +55,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   const count = [
     found.walls.length > 0 && amount(found.walls.length, 'wall'),
     (shown.length > 0 || found.walls.length === 0) &&
-      amount(shown.length, 'print') + (size ? ` in ${POSTER_LABEL[size]}` : ''),
+      amount(shown.length, 'poster') + (size ? ` in ${POSTER_LABEL[size]}` : ''),
   ].filter(Boolean);
 
   /** Keeps the address up to date without a new page, so Back leaves the shop in one step. */
@@ -76,11 +76,11 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   return (
     <main className={styles.page}>
       <div className={styles.top}>
-        <h1>{collection?.name ?? 'All prints'}</h1>
+        <h1>{collection?.name ?? 'All posters'}</h1>
         <search>
           <form action="/shop" onSubmit={submit} className={styles.search}>
             <label htmlFor="q" className="visually-hidden">
-              Search prints, or type a wall code
+              Search posters, or type a wall code
             </label>
             <SearchIcon />
             <input
@@ -91,7 +91,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
               enterKeyHint="search"
               autoComplete="off"
               maxLength={80}
-              placeholder="Print, theme or wall code"
+              placeholder="Poster, theme or wall code"
               value={query}
               onChange={(event) => change({ query: event.target.value })}
             />
@@ -108,7 +108,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
           ))}
         </nav>
         <fieldset className={styles.sizes}>
-          <legend className="visually-hidden">Print size</legend>
+          <legend className="visually-hidden">Poster size</legend>
           {([null, 'a3', 'a4', 'a6'] as (PosterSize | null)[]).map((option) => (
             <label key={option}>
               <input type="radio" name="size" checked={size === option} onChange={() => change({ size: option })} />
@@ -149,11 +149,11 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
           </p>
           <div>
             {collection && sold.length > 0 && (
-              <Link to={shopLink(filters)} className={styles.plain}>
-                Search all prints
+              <Link to={shopLink(filters)} className="button button-quiet">
+                Search all posters
               </Link>
             )}
-            <Link to="/shop" className={styles.plain}>
+            <Link to="/shop" className="button button-quiet">
               Clear filters
             </Link>
             <Link to="/customize" className="text-link">
