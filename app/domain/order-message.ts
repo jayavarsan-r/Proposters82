@@ -36,6 +36,25 @@ function describe(line: BagLine): string {
   }
 }
 
+/** Three A4 designs are three lines in the bag, but read better as "3 A4 prints". */
+function mergeSame(lines: readonly BagLine[]): BagLine[] {
+  const merged: BagLine[] = [];
+  for (const line of lines) {
+    const at = merged.findIndex(
+      (other) =>
+        (line.kind === 'poster' && other.kind === 'poster' && line.size === other.size) ||
+        (line.kind === 'wall' && other.kind === 'wall' && line.template.slug === other.template.slug),
+    );
+    const same = merged[at];
+    if (same && same.kind !== 'designRequest' && line.kind !== 'designRequest') {
+      merged[at] = { ...same, quantity: same.quantity + line.quantity };
+    } else {
+      merged.push(line);
+    }
+  }
+  return merged;
+}
+
 function countPieces(lines: readonly BagLine[]): string[] {
   const total = { walls: 0, prints: 0, photos: 0, strips: 0, calendars: 0, designs: 0 };
   for (const line of lines) {
@@ -69,7 +88,8 @@ function describeAmount({ quote, handover }: OrderMessage): string {
 
 /** The text the customer sends. It never holds a full address, a photo link or a name. */
 export function writeOrderMessage(order: OrderMessage): string {
-  const { reference, lines, handover, pin } = order;
+  const { reference, handover, pin } = order;
+  const lines = mergeSame(order.lines);
   if (handover === 'delivery' && !pin) throw new Error('A delivery order needs a PIN code');
   const wanted = lines.length > MOST_NAMED_LINES ? countPieces(lines) : lines.map(describe);
   return [

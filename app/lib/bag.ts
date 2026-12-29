@@ -3,28 +3,50 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Product } from '~/domain/catalogue';
 import type { BagLine } from '~/domain/pricing';
+import type { PosterSize } from '~/domain/sizes';
 import { GAPS, slotSizes, type WallTemplate } from '~/domain/walls';
 
+/** The most of one print in one size. Bigger orders are better agreed on WhatsApp. */
+export const MOST_OF_ONE = 99;
+
+const id = z.string().min(1).max(40);
+const slug = z.string().max(80);
+
 /** What the bag remembers. There is no price here, so a changed one can never be missed. */
-export const bagItemSchema = z.object({
-  id: z.string().min(1).max(40),
+const wallItemSchema = z.object({
+  id,
   kind: z.literal('wall'),
-  wall: z.string().max(80),
+  wall: slug,
   gap: z.literal([...GAPS]),
-  designs: z.array(z.string().max(80)).min(1).max(40),
+  designs: z.array(slug).min(1).max(40),
 });
+const posterItemSchema = z.object({
+  id,
+  kind: z.literal('poster'),
+  design: slug,
+  size: z.enum(['a3', 'a4', 'a6']),
+  quantity: z.int().min(1).max(MOST_OF_ONE),
+});
+export const bagItemSchema = z.discriminatedUnion('kind', [wallItemSchema, posterItemSchema]);
 export const bagSchema = z.array(bagItemSchema).max(50);
 
 export type BagItem = z.infer<typeof bagItemSchema>;
-type NewItem = Omit<BagItem, 'id'>;
+export type WallItem = z.infer<typeof wallItemSchema>;
+export type PosterItem = z.infer<typeof posterItemSchema>;
+type NewWall = Omit<WallItem, 'id'>;
 
 interface Bag {
   items: BagItem[];
-  add: (item: NewItem) => void;
+  add: (item: NewWall) => void;
+  /** Adds one print. The same design in the same size becomes a higher quantity. */
+  addPoster: (design: string, size: PosterSize) => void;
+  setQuantity: (id: string, quantity: number) => void;
   /** Keeps the item's place in the bag. Adds it if it was removed meanwhile. */
-  replace: (id: string, item: NewItem) => void;
+  replace: (id: string, item: NewWall) => void;
   remove: (id: string) => void;
 }
+
+const limit = (quantity: number) => Math.min(MOST_OF_ONE, Math.max(1, quantity));
 
 /** crypto.randomUUID needs HTTPS, which a phone on the shop's Wi-Fi test address does not have. */
 const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('');
@@ -34,6 +56,24 @@ export const useBag = create<Bag>()(
     (set) => ({
       items: [],
       add: (item) => set(({ items }) => ({ items: [...items, { ...item, id: newId() }] })),
+      addPoster: (design, size) =>
+        set(({ items }) => {
+          const same = (item: BagItem): item is PosterItem =>
+            item.kind === 'poster' && item.design === design && item.size === size;
+          return {
+            items: items.some(same)
+              ? items.map((item) =>
+                  same(item) ? { ...item, quantity: limit(item.quantity + 1) } : item,
+                )
+              : [...items, { id: newId(), kind: 'poster', design, size, quantity: 1 }],
+          };
+        }),
+      setQuantity: (id, quantity) =>
+        set(({ items }) => ({
+          items: items.map((item) =>
+            item.id === id && item.kind === 'poster' ? { ...item, quantity: limit(quantity) } : item,
+          ),
+        })),
       replace: (id, item) =>
         set(({ items }) => ({
           items: items.some((old) => old.id === id)
@@ -54,12 +94,23 @@ export const useBag = create<Bag>()(
   ),
 );
 
-export interface BagGroup {
-  item: BagItem;
+export const countBag = (items: readonly BagItem[]) =>
+  items.reduce((total, item) => total + (item.kind === 'poster' ? item.quantity : 1), 0);
+
+export interface WallGroup {
+  kind: 'wall';
+  item: WallItem;
   template: WallTemplate;
   prints: Product[];
   line: BagLine;
 }
+export interface PosterGroup {
+  kind: 'poster';
+  item: PosterItem;
+  product: Product;
+  line: BagLine;
+}
+export type BagGroup = WallGroup | PosterGroup;
 
 /** Matches the bag to the catalogue. A wall or design that has gone puts the item in `gone`. */
 export function readBag(
@@ -69,17 +120,30 @@ export function readBag(
 ): { groups: BagGroup[]; gone: BagItem[] } {
   const groups: BagGroup[] = [];
   const gone: BagItem[] = [];
+  const findPrint = (design: string | undefined, size: PosterSize) =>
+    products.find((product) => product.slug === design && product.sizes.includes(size));
+
   for (const item of items) {
-    const template = walls.find(({ slug }) => slug === item.wall);
+    if (item.kind === 'poster') {
+      const { size, quantity } = item;
+      const product = findPrint(item.design, size);
+      if (product) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity } });
+      else gone.push(item);
+      continue;
+    }
+    const template = walls.find((wall) => wall.slug === item.wall);
     const sizes = template ? slotSizes(template) : [];
-    const prints = sizes.flatMap(
-      (size, slot) =>
-        products.find(({ slug, sizes: sold }) => slug === item.designs[slot] && sold.includes(size)) ?? [],
-    );
+    const prints = sizes.flatMap((size, slot) => findPrint(item.designs[slot], size) ?? []);
     if (!template || prints.length !== sizes.length || item.designs.length !== sizes.length) {
       gone.push(item);
     } else {
-      groups.push({ item, template, prints, line: { kind: 'wall', template, sizes, quantity: 1 } });
+      groups.push({
+        kind: 'wall',
+        item,
+        template,
+        prints,
+        line: { kind: 'wall', template, sizes, quantity: 1 },
+      });
     }
   }
   return { groups, gone };

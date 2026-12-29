@@ -1,4 +1,5 @@
 import type { Product } from '~/domain/catalogue';
+import type { PosterSize } from '~/domain/sizes';
 import { GAPS, slotSizes, type Gap, type WallTemplate } from '~/domain/walls';
 
 export interface WallState {
@@ -23,6 +24,26 @@ export function wallLink(slug: string, wall: WallState, editing?: string): strin
 export function startingWall(wall: WallTemplate): WallState {
   const largest = slotSizes(wall).findIndex((size) => size === 'a3');
   return { designs: wall.defaultDesigns, gap: wall.defaultGap, selected: Math.max(0, largest) };
+}
+
+/** The first ready wall with a place for this print, with the print in it. Null when none has one. */
+export function tryOnWallLink(
+  design: string,
+  size: PosterSize,
+  walls: readonly WallTemplate[],
+): string | null {
+  const wall = walls.find((template) => slotSizes(template).includes(size));
+  if (!wall) return null;
+  const sizes = slotSizes(wall);
+  const start = startingWall(wall);
+  const already = start.designs.findIndex((slug, slot) => slug === design && sizes[slot] === size);
+  if (already >= 0) return wallLink(wall.slug, { ...start, selected: already });
+  const slot = sizes.indexOf(size);
+  // When the design already hangs in another size, the two change places. No design hangs twice.
+  const designs = start.designs.map((slug, other) =>
+    other === slot ? design : slug === design ? start.designs[slot]! : slug,
+  );
+  return wallLink(wall.slug, { ...start, designs, selected: slot });
 }
 
 /**

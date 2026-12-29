@@ -28,7 +28,7 @@ export async function prepareOrder(input: unknown, shop: ShopData): Promise<Orde
   if (gone.length > 0) {
     return {
       status: 'refused',
-      message: 'A design in your bag is no longer sold. Remove that wall or edit it, then try again.',
+      message: 'Something in your bag is no longer sold. Remove it, then try again.',
     };
   }
 
