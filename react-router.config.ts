@@ -1,8 +1,22 @@
 import type { Config } from '@react-router/dev/config';
+import { demoCollections, demoProducts } from './app/data/demo/catalogue';
+import { demoWalls } from './app/data/demo/shop';
 import { vercelPresets } from './deploy/vercel/presets';
+
+const paths = (folder: string, items: readonly { slug: string }[]) =>
+  items.map(({ slug }) => `/${folder}/${slug}`);
 
 export default {
   ssr: true,
-  prerender: ['/', '/wall/pit-lane', '/cart', '/order-sent'],
+  prerender: [
+    '/',
+    '/shop',
+    ...paths('collections', demoCollections),
+    ...paths('product', demoProducts),
+    '/wall',
+    ...paths('wall', demoWalls),
+    '/cart',
+    '/order-sent',
+  ],
   presets: vercelPresets(),
 } satisfies Config;

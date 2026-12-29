@@ -3,9 +3,7 @@ import type { Route } from './+types/not-found';
 
 /** Pages the home page already links to, with the stage that builds each one. */
 const COMING: Record<string, number> = {
-  shop: 3,
-  collections: 3,
-  product: 3,
+  'wall/empty': 4,
   customize: 5,
   admin: 7,
   shipping: 8,
@@ -14,9 +12,10 @@ const COMING: Record<string, number> = {
   contact: 8,
 };
 
-export function loader({ params }: Route.LoaderArgs) {
-  const [section = ''] = (params['*'] ?? '').split('/');
-  return data({ stage: Object.hasOwn(COMING, section) ? COMING[section]! : null }, { status: 404 });
+export function loader({ request }: Route.LoaderArgs) {
+  const path = new URL(request.url).pathname.replace(/^\/|\/$/g, '');
+  const known = [path, path.split('/')[0]!].find((name) => Object.hasOwn(COMING, name));
+  return data({ stage: known ? COMING[known]! : null }, { status: 404 });
 }
 
 export const meta: Route.MetaFunction = () => [{ title: 'Page not found | Pro Posters' }];

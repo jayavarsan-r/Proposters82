@@ -1,14 +1,15 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { WallPicture } from '~/components/wall-picture';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
-import { priceWall, quoteBag, type Handover } from '~/domain/pricing';
-import { POSTER_LABEL } from '~/domain/sizes';
+import { priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
+import { FINISHED, POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { layoutWall, slotSizes } from '~/domain/walls';
-import { readBag, useBag, type BagGroup } from '~/lib/bag';
+import { MOST_OF_ONE, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
 import { useLastOrder } from '~/lib/last-order';
+import { productLink } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
 import { startingWall, wallLink } from '~/lib/wall-link';
 import { describeBlocker, type OrderRequest, type OrderResult } from '~/orders/order';
@@ -38,7 +39,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const { walls, products, rules } = loaderData;
   const hydrated = useHydrated();
   const navigate = useNavigate();
-  const { items, remove } = useBag();
+  const { items, remove, setQuantity } = useBag();
   const [handover, setHandover] = useState<Handover>('delivery');
   const [firstName, setFirstName] = useState('');
   const [pin, setPin] = useState('');
@@ -48,6 +49,15 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const nameField = useRef<HTMLInputElement>(null);
   const pinField = useRef<HTMLInputElement>(null);
   const problem = useRef<HTMLParagraphElement>(null);
+
+  // Takes the customer to the message. An effect runs after React has drawn it, so it is there.
+  useEffect(() => {
+    if (answer?.result.status === 'fieldErrors') {
+      (answer.result.errors.firstName ? nameField : pinField).current?.focus();
+    } else if (answer) {
+      problem.current?.focus();
+    }
+  }, [answer]);
 
   if (!hydrated) {
     return (
@@ -65,6 +75,11 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         <Link to="/wall/pit-lane" className="tape-button">
           Open Pit Lane
         </Link>
+        <p>
+          <Link to="/shop" className="text-link">
+            Or pick single prints
+          </Link>
+        </p>
       </main>
     );
   }
@@ -112,11 +127,6 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
       return;
     }
     setAnswer({ about, result: next });
-    // After the message is on screen, take the customer to it.
-    requestAnimationFrame(() => {
-      if (next.status === 'fieldErrors') (next.errors.firstName ? nameField : pinField).current?.focus();
-      else problem.current?.focus();
-    });
   }
 
   return (
@@ -124,13 +134,26 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
       <div className={styles.bag}>
         <h1 className={styles.title}>Your bag</h1>
         <ul className={styles.groups}>
-          {groups.map((group) => (
-            <WallRow key={group.item.id} group={group} price={priceWall(group.template, slotSizes(group.template), rules).total} onRemove={() => remove(group.item.id)} />
-          ))}
+          {groups.map((group) => {
+            const { id } = group.item;
+            return group.kind === 'wall' ? (
+              <WallItemRow key={id} group={group} rules={rules} onRemove={() => remove(id)} />
+            ) : (
+              <PosterItemRow
+                key={id}
+                group={group}
+                rules={rules}
+                onRemove={() => remove(id)}
+                onQuantity={(quantity) => setQuantity(id, quantity)}
+              />
+            );
+          })}
           {gone.map((item) => (
             <li key={item.id} className={styles.gone}>
               <p>
-                <strong>This wall has a design that is no longer sold.</strong> Remove it to go on.
+                <strong>
+                  {item.kind === 'wall' ? 'This wall has a design that is' : 'This print is'} no longer sold.
+                </strong> Remove it to go on.
               </p>
               <button type="button" className={styles.remove} onClick={() => remove(item.id)}>
                 Remove
@@ -138,9 +161,12 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ul>
+        <Link to="/shop" className={`text-link ${styles.more}`}>
+          Add more prints
+        </Link>
       </div>
 
-      <form className={styles.form} onSubmit={send} noValidate>
+      <form id="order" className={styles.form} onSubmit={send} noValidate>
         <fieldset className={styles.handover}>
           <legend>How should we get it to you?</legend>
           {([['delivery', 'Deliver it'], ['pickup', 'I’ll pick it up']] as const).map(([value, label]) => (
@@ -207,20 +233,66 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           ) : null}
         </div>
 
-        <div className={styles.finish}>
-          <p>
-            <span>Total</span> {formatRupees(quote.knownTotal)}
-          </p>
-          <button type="submit" className="tape-button" disabled={sending || gone.length > 0}>
-            {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
-          </button>
-        </div>
       </form>
+
+      {/* Outside the form, so on a phone it stays in reach along the whole bag */}
+      <div className={styles.finish}>
+        <p>
+          <span>Total</span> {formatRupees(quote.knownTotal)}
+        </p>
+        <button type="submit" form="order" className="tape-button" disabled={sending || gone.length > 0}>
+          {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
+        </button>
+      </div>
     </main>
   );
 }
 
-function WallRow({ group, price, onRemove }: { group: BagGroup; price: number; onRemove: () => void }) {
+interface RowProps<Group> {
+  group: Group;
+  rules: ShopRules;
+  onRemove: () => void;
+}
+
+function PosterItemRow({
+  group: { item, product },
+  rules,
+  onRemove,
+  onQuantity,
+}: RowProps<PosterGroup> & { onQuantity: (quantity: number) => void }) {
+  const { size, quantity } = item;
+  const name = `${product.title}, ${POSTER_LABEL[size]}`;
+  return (
+    <li className={styles.group}>
+      <div className={styles.single} data-size={size}>
+        <img src={product.image} alt="" />
+      </div>
+      <div>
+        <h2>
+          <Link to={productLink(product.slug, size)}>{name}</Link>
+        </h2>
+        <p>{formatSizeCm(FINISHED[size])}</p>
+        <div className={styles.actions}>
+          <div className={styles.stepper} role="group" aria-label={`How many of ${name}`}>
+            <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => onQuantity(quantity - 1)}>
+              −
+            </button>
+            <output>{quantity}</output>
+            <button type="button" aria-label="One more" disabled={quantity >= MOST_OF_ONE} onClick={() => onQuantity(quantity + 1)}>
+              +
+            </button>
+          </div>
+          <button type="button" className={styles.remove} onClick={onRemove}>
+            Remove<span className="visually-hidden"> {name}</span>
+          </button>
+        </div>
+      </div>
+      <p className={styles.price}>{formatRupees(rules.poster[size] * quantity)}</p>
+    </li>
+  );
+}
+
+function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
   const { item, template, prints } = group;
   const sizes = slotSizes(template);
   const editLink = wallLink(
@@ -250,7 +322,7 @@ function WallRow({ group, price, onRemove }: { group: BagGroup; price: number; o
           </button>
         </div>
       </div>
-      <p className={styles.price}>{formatRupees(price)}</p>
+      <p className={styles.price}>{formatRupees(priceWall(template, sizes, rules).total)}</p>
     </li>
   );
 }

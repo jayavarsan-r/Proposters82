@@ -7,20 +7,34 @@ import { formatCm, mm } from '~/domain/units';
 import { GAPS, layoutWall, type Gap, type WallTemplate } from '~/domain/walls';
 import { PAINTS, setPaint, usePaint } from '~/lib/paint';
 import type { WallState } from '~/lib/wall-link';
+import { Furniture, ROOM } from './furniture';
 import styles from './wall-editor.module.css';
 
 /** The piece of room on show. Everything inside it is drawn to this one scale. */
-const VIEW = { width: mm(1000), height: mm(920) };
-const TOP_OF_PRINTS = mm(45);
-const DESK = { width: mm(900), top: mm(860) };
+const VIEW = { width: mm(ROOM.width), height: mm(ROOM.height) };
+/** Every wall ends at the same height above the desk, however tall it is. */
+const PRINTS_END = mm(465);
+/** Below this width the number does not fit between the ends of its own line, so it goes under. */
+const NARROW = mm(500);
 
 const acrossView = (value: number) => `${(value / VIEW.width) * 100}%`;
 const downView = (value: number) => `${(value / VIEW.height) * 100}%`;
 
-/** Which print people mean, in words. Three in a row have names, any other wall has numbers. */
+const COLUMNS: Record<number, string[]> = { 2: ['left', 'right'], 3: ['left', 'centre', 'right'] };
+const ROWS: Record<number, string[]> = { 1: [''], 2: ['top', 'bottom'] };
+
+/** Which print people mean, in words: "left", "top centre". Unusual walls count: "number 5". */
 function positionName(wall: WallTemplate, slot: number): string {
-  const [row, ...more] = wall.rows;
-  if (row?.length === 3 && more.length === 0) return ['left', 'centre', 'right'][slot]!;
+  let before = 0;
+  for (const [index, row] of wall.rows.entries()) {
+    if (slot < before + row.length) {
+      const vertical = ROWS[wall.rows.length]?.[index];
+      const across = COLUMNS[row.length]?.[slot - before];
+      if (vertical !== undefined && across) return `${vertical} ${across}`.trim();
+      break;
+    }
+    before += row.length;
+  }
   return `number ${slot + 1}`;
 }
 
@@ -53,7 +67,7 @@ export function WallEditor({
   const paint = usePaint();
 
   const layout = layoutWall(wall.rows, gap);
-  const fit = checkFit(layout.size, { width: DESK.width });
+  const fit = checkFit(layout.size, { width: mm(ROOM.deskWidth) });
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   const design = (slot: number) => bySlug.get(designs[slot] ?? '');
   const selectedSize = layout.prints[selected]?.size ?? 'a4';
@@ -61,6 +75,8 @@ export function WallEditor({
     ({ slug, sizes }) => !designs.includes(slug) && sizes.includes(selectedSize),
   );
   const setLeft = (VIEW.width - layout.size.width) / 2;
+  const setTop = PRINTS_END - layout.size.height;
+  const narrow = layout.size.width < NARROW;
 
   function change(part: Partial<WallState>) {
     const next = { ...state, ...part };
@@ -93,7 +109,9 @@ export function WallEditor({
 
       <div className={styles.room}>
         <div className={styles.scene} style={{ aspectRatio: `${VIEW.width} / ${VIEW.height}` }}>
-          <Furniture />
+          <svg className={styles.furniture} viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} aria-hidden="true">
+            <Furniture />
+          </svg>
           {layout.prints.map((print, slot) => {
             const product = design(slot);
             if (!product) return null;
@@ -109,7 +127,7 @@ export function WallEditor({
                   {
                     '--slot': slot,
                     left: acrossView(setLeft + print.x),
-                    top: downView(TOP_OF_PRINTS + print.y),
+                    top: downView(setTop + print.y),
                     width: acrossView(print.width),
                     height: downView(print.height),
                   } as CSSProperties
@@ -127,10 +145,11 @@ export function WallEditor({
           })}
           <div
             className={styles.ruler}
+            data-narrow={narrow || undefined}
             style={{
               left: acrossView(setLeft),
               width: acrossView(layout.size.width),
-              top: downView(TOP_OF_PRINTS + layout.size.height + mm(66)),
+              top: downView(PRINTS_END + mm(narrow ? 28 : 66)),
             }}
           >
             <p className={styles.measure} style={{ fontStretch: `${stretch}%` }}>
@@ -196,26 +215,5 @@ export function WallEditor({
         {announcement}
       </p>
     </section>
-  );
-}
-
-/** A desk 90 cm wide with everyday things on it, in millimetres. */
-function Furniture() {
-  const top = DESK.top / 100;
-  return (
-    <svg className={styles.furniture} viewBox={`0 0 ${VIEW.width / 100} ${VIEW.height / 100}`} aria-hidden="true">
-      <g fill="var(--shade)">
-        <path d={`M340 ${top - 12}v-176q0-12 12-12h276q12 0 12 12v176z`} />
-        <path d={`M296 ${top - 12}h388v5q0 7-7 7H303q-7 0-7-7z`} />
-        <path d={`M100 ${top}v-24h150v24zM112 ${top - 24}v-20h128v20zM96 ${top - 44}v-26h140v26z`} />
-        <path d={`M804 ${top}l-10-86h92l-10 86z`} />
-        <path d={`M838 ${top - 86}C780 ${top - 120} 776 ${top - 190} 790 ${top - 214}C826 ${top - 196} 842 ${top - 150} 840 ${top - 92}C842 ${top - 160} 862 ${top - 220} 900 ${top - 232}C908 ${top - 180} 890 ${top - 116} 846 ${top - 86}z`} />
-      </g>
-      <g fill="var(--ink)">
-        <rect x="50" y={top} width="900" height="22" />
-        <rect x="80" y={top + 22} width="20" height="60" />
-        <rect x="900" y={top + 22} width="20" height="60" />
-      </g>
-    </svg>
   );
 }

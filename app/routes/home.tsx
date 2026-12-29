@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CardPrint, StripPrint } from '~/components/photo-print';
+import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
 import { WallBuyRow } from '~/components/wall-buy-row';
 import { WallEditor } from '~/components/wall-editor';
@@ -8,6 +9,7 @@ import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { slotSizes } from '~/domain/walls';
+import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { startingWall, wallLink } from '~/lib/wall-link';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
@@ -26,14 +28,14 @@ export async function loader() {
   return { wall, price: priceWall(wall, slotSizes(wall), rules).total, products, rules, stall };
 }
 
-export const meta: Route.MetaFunction = () => [
-  { title: 'Pro Posters | Poster walls that fit, printed in Tamil Nadu' },
-  {
-    name: 'description',
-    content:
+export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
+  pageMeta({
+    title: 'Poster walls that fit, printed in Tamil Nadu',
+    description:
       'Open a ready poster wall, swap any print, see if it fits above your desk, and order on WhatsApp. Original designs, printed in Tamil Nadu.',
-  },
-];
+    image: loaderData?.wall.shareImage,
+    siteUrl: findSiteUrl(matches),
+  });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { wall, price, products, rules, stall } = loaderData;
@@ -76,21 +78,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             See all {products.length} prints
           </Link>
         </div>
-        <ul className={styles.grid}>
-          {newPrints.map((product) => (
-            <li key={product.slug}>
-              <Link to={`/product/${product.slug}`}>
-                <img src={product.image} alt={product.description} loading="lazy" width="210" height="297" />
-                <span className={styles.title}>
-                  {product.title} {product.titleTamil && <span lang="ta">{product.titleTamil}</span>}
-                </span>
-                <span>
-                  A4 {formatRupees(rules.poster.a4)}, A3 {formatRupees(rules.poster.a3)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <PrintGrid products={newPrints} prices={rules.poster} />
       </section>
 
       <RealSizes rules={rules} images={{ a3: image('sikku'), a4: image('zha'), a6: image('kurinji') }} />

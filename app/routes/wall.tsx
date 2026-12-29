@@ -4,10 +4,10 @@ import { WallEditor } from '~/components/wall-editor';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
-import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
-import { layoutWall, slotSizes } from '~/domain/walls';
+import { countSizes, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
+import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { useHydrated } from '~/lib/use-hydrated';
 import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
 import type { Route } from './+types/wall';
@@ -24,27 +24,17 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { wall, products, prices: rules.poster, price: priceWall(wall, slotSizes(wall), rules) };
 }
 
-export const meta: Route.MetaFunction = ({ loaderData }) => {
+export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
   const { wall, price } = loaderData;
   const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
-  return [
-    { title: `${wall.name} poster wall, ${size} | Pro Posters` },
-    {
-      name: 'description',
-      content: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(price.total)}. Swap any print and see if it fits.`,
-    },
-  ];
-};
-
-/** "1 A3 and 2 A4 prints" */
-function countSizes(sizes: readonly PosterSize[]): string {
-  const parts = (['a3', 'a4', 'a6'] as const).flatMap((size) => {
-    const count = sizes.filter((other) => other === size).length;
-    return count ? `${count} ${POSTER_LABEL[size]}` : [];
+  return pageMeta({
+    title: `${wall.name} poster wall, ${size}`,
+    description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(price.total)}. Swap any print and see if it fits.`,
+    image: wall.shareImage,
+    siteUrl: findSiteUrl(matches),
   });
-  return `${parts.join(' and ')} print${sizes.length === 1 ? '' : 's'}`;
-}
+};
 
 export default function WallPage({ loaderData }: Route.ComponentProps) {
   const { wall, products, prices, price } = loaderData;

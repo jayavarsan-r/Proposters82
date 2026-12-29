@@ -27,6 +27,9 @@ export function loader() {
   return { demo: env.APP_MODE === 'demo', siteUrl: env.SITE_URL };
 }
 
+/** Nothing here changes while someone browses, so searching and filtering need no new request. */
+export const shouldRevalidate = () => false;
+
 export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
   const demo = useRouteLoaderData<typeof loader>('root')?.demo ?? true;

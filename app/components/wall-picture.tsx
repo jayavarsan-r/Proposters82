@@ -8,7 +8,7 @@ interface WallPictureProps {
   prints: readonly Product[];
 }
 
-/** A small true-to-scale picture of a wall. Decorative: the text beside it says what it is. */
+/** One wall, as large as fits, with its prints to scale with each other. Decorative: the text beside it says what it is. */
 export function WallPicture({ wall, gap, prints }: WallPictureProps) {
   const { size, prints: places } = layoutWall(wall.rows, gap);
   const margin = size.width * 0.09;

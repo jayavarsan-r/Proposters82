@@ -43,6 +43,8 @@
   white-space: nowrap;
   transform: translate(-50%, -42%);
 }
+/* A small wall has no room for the number on its line, so it goes under it */
+.ruler[data-narrow] .measure { transform: translate(-50%, 14%); }
 .fit { position: absolute; inset-inline: 0; font-size: 16px; line-height: 1.2; font-weight: 600; text-align: center; }
 
 .panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px var(--margin) 10px; background: var(--paper); }
