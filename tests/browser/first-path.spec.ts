@@ -183,6 +183,4 @@ test('bag and order pages stay out of search engines, and an unknown wall is a 4
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
   }
   expect((await page.goto('/wall/no-such-wall'))?.status()).toBe(404);
-  await page.goto('/wall');
-  await expect(page).toHaveURL(/\/wall\/pit-lane\/?$/);
 });

@@ -52,14 +52,14 @@ test('repaints the wall and remembers the colour before the page draws', async (
   await expect(page.getByRole('radio', { name: 'Marina' })).toBeChecked();
 });
 
-test('every wall colour keeps enough contrast', async ({ page }) => {
-  await page.goto('/');
-  for (const paint of ['Pista', 'Marina', 'Manjal', 'Whitewash']) {
+for (const paint of ['Pista', 'Marina', 'Manjal', 'Whitewash']) {
+  test(`${paint} keeps enough contrast`, async ({ page }) => {
+    await page.goto('/');
     await page.getByRole('radio', { name: paint }).check();
     const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-    expect(violations, paint).toEqual([]);
-  }
-});
+    expect(violations).toEqual([]);
+  });
+}
 
 test('the prints land once, and never with reduced motion', async ({ page }) => {
   const animation = () => print(page, 'left').evaluate((el) => getComputedStyle(el).animationName);
@@ -80,7 +80,7 @@ test('demo mode is labelled and stays out of search engines', async ({ page }) =
 });
 
 test('says which pages are not built yet', async ({ page }) => {
-  expect((await page.goto('/shop'))?.status()).toBe(404);
+  expect((await page.goto('/customize'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not built yet.');
   expect((await page.goto('/no-such-page'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist.');

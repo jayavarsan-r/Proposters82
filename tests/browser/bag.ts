@@ -9,6 +9,13 @@ export const savedWall = {
   designs: ['mayil', 'lights-out', 'slipstream'],
 };
 
+/** One single print in each size. */
+export const savedPosters = [
+  { id: 'a', kind: 'poster', design: 'zha', size: 'a3', quantity: 1 },
+  { id: 'b', kind: 'poster', design: 'davara', size: 'a4', quantity: 2 },
+  { id: 'c', kind: 'poster', design: 'kurinji', size: 'a6', quantity: 4 },
+];
+
 /** Puts walls in the bag before the page opens, unless the page has saved a bag of its own. */
 export const fillBag = (page: Page, items: object[] = [savedWall]) =>
   page.addInitScript((saved) => {

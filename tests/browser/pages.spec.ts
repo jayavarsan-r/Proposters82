@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { fillBag, saveOrder } from './bag';
+import { fillBag, savedPosters, savedWall, saveOrder } from './bag';
 
 const SIZES = [
   { width: 360, height: 800 },
@@ -10,12 +10,21 @@ const SIZES = [
   { width: 1440, height: 900 },
 ];
 
-const PAGES: { path: string; button: string; ready?: (page: Page) => Promise<unknown> }[] = [
+const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<unknown> }[] = [
   { path: '/', button: 'Build this wall' },
   { path: '/wall/pit-lane', button: 'Add wall to bag' },
+  { path: '/wall/mini-grid', button: 'Add wall to bag' },
+  { path: '/wall/double-feature', button: 'Add wall to bag' },
+  { path: '/product/mayil', button: 'Add to bag' },
+  { path: '/shop' },
+  { path: '/wall' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
   { path: '/order-sent', button: 'Copy message', ready: (page) => saveOrder(page) },
 ];
+
+/** Pages that show what is on this phone draw their main button a moment later. */
+const waitUntilReady = (page: Page, button?: string) =>
+  expect(button ? page.locator('.tape-button', { hasText: button }) : page.locator('h1')).toBeVisible();
 
 for (const { path, button, ready } of PAGES) {
   test.describe(path, () => {
@@ -27,32 +36,23 @@ for (const { path, button, ready } of PAGES) {
       test.describe(`at ${viewport.width} px`, () => {
         test.use({ viewport });
 
-        test('shows the main button without scrolling and never scrolls sideways', async ({ page }) => {
+        test('main button in view, nothing sideways, no small text or touch targets', async ({ page }) => {
           await page.goto(path);
-          const main = page.locator('.tape-button', { hasText: button });
-          await expect(main).toBeInViewport({ ratio: 1 });
-          const box = (await main.boundingBox())!;
-          const bar = page.getByRole('navigation', { name: 'Shop sections' });
-          if (await bar.isVisible()) {
-            expect(box.y + box.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
+          await waitUntilReady(page, button);
+          if (button) {
+            const main = page.locator('.tape-button', { hasText: button });
+            await expect(main).toBeInViewport({ ratio: 1 });
+            const box = (await main.boundingBox())!;
+            const bar = page.getByRole('navigation', { name: 'Shop sections' });
+            if (await bar.isVisible()) {
+              expect(box.y + box.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
+            }
           }
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
           expect(overflow).toBe(0);
-        });
 
-        test('has no automatic accessibility failures', async ({ page }) => {
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await page.goto(path);
-          await expect(page.locator('.tape-button', { hasText: button })).toBeVisible();
-          const { violations } = await new AxeBuilder({ page }).analyze();
-          expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
-        });
-
-        test('has no text under 16 px and no small touch targets', async ({ page }) => {
-          await page.goto(path);
-          await expect(page.locator('.tape-button', { hasText: button })).toBeVisible();
           const small = await page.evaluate(() => {
             const visible = (element: Element) => {
               const { width, height } = element.getBoundingClientRect();
@@ -73,6 +73,14 @@ for (const { path, button, ready } of PAGES) {
           });
           expect(small).toEqual([]);
         });
+
+        test('has no automatic accessibility failures', async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.goto(path);
+          await waitUntilReady(page, button);
+          const { violations } = await new AxeBuilder({ page }).analyze();
+          expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+        });
       });
     }
 
@@ -85,3 +93,21 @@ for (const { path, button, ready } of PAGES) {
     });
   });
 }
+
+test('a full bag stays in its columns on a phone and a laptop', async ({ page }) => {
+  await fillBag(page, [savedWall, ...savedPosters]);
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/cart');
+    await expect(page.getByRole('button', { name: 'Order on WhatsApp' })).toBeInViewport({ ratio: 1 });
+    const pictures = page.locator('main li img');
+    await expect(pictures).toHaveCount(savedPosters.length);
+    for (const picture of await pictures.all()) {
+      const box = (await picture.boundingBox())!;
+      const frame = (await picture.locator('..').boundingBox())!;
+      expect(box.height).toBeLessThan(frame.height);
+      expect(box.width / box.height).toBeCloseTo(210 / 297, 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
