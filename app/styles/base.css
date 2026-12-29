@@ -1,0 +1,75 @@
+@import '@fontsource-variable/anek-tamil/standard.css';
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: var(--bottom-bar); }
+
+body {
+  margin: 0;
+  padding-bottom: var(--bottom-bar);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.45 var(--font);
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+img, svg { display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: 0.25em; }
+
+h1, h2 {
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h2 { font-size: clamp(48px, 7vw, 96px); line-height: 0.95; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.section { padding: clamp(56px, 8vw, 112px) var(--margin); }
+.section > * { max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
+
+/* The main action is a strip of tape. The torn shape sits behind, so the focus ring stays whole. */
+.tape-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0 28px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tape-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tape);
+  clip-path: var(--torn);
+}
+.tape-button:hover::before { background: var(--tape-dark); }
+
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react';
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useRouteLoaderData,
+} from 'react-router';
+import latinFont from '@fontsource-variable/anek-tamil/files/anek-tamil-latin-standard-normal.woff2?url';
+import type { Route } from './+types/root';
+import { BottomBar } from './components/bottom-bar';
+import { SiteFooter } from './components/site-footer';
+import { SiteHeader } from './components/site-header';
+import { env } from './config/env.server';
+import { DEFAULT_PAINT, paintScript } from './lib/paint';
+import './styles/base.css';
+
+export const links: Route.LinksFunction = () => [
+  { rel: 'preload', href: latinFont, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+];
+
+export function loader() {
+  return { demo: env.APP_MODE === 'demo', siteUrl: env.SITE_URL };
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
+  const demo = useRouteLoaderData<typeof loader>('root')?.demo ?? true;
+  return (
+    <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        {demo && <meta name="robots" content="noindex, nofollow" />}
+        <script dangerouslySetInnerHTML={{ __html: paintScript }} />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        <SiteHeader demo={demo} />
+        {children}
+        <SiteFooter />
+        <BottomBar />
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const missing = isRouteErrorResponse(error) && error.status === 404;
+  return (
+    <main className="section">
+      <h1>{missing ? 'This page does not exist.' : 'Something broke on our side.'}</h1>
+      <p>
+        {missing ? 'The link may be old. ' : 'Reload the page to try again. '}
+        <a href="/">Go to the home page</a>
+      </p>
+    </main>
+  );
+}

@@ -1,0 +1,39 @@
+:root {
+  /* Constant on every wall colour */
+  --tape: #1a3fe8;
+  --tape-dark: #1230b8;
+  --ink: #10142b;
+  --paper: #ffffff;
+  --muted: #4a5070;
+  --rule: #d9dbe6;
+
+  /* The painted wall: --shade is for furniture, drawn tone on tone */
+  --wall: #ffc2d4;
+  --shade: #f29bb5;
+
+  --font: 'Anek Tamil Variable', system-ui, sans-serif;
+  --margin: 16px;
+  --content: 1440px;
+  --radius: 10px;
+  --bottom-bar: 0px;
+  --paper-shadow: 0 1px 1px rgb(16 20 43 / 0.28), 0 6px 14px rgb(16 20 43 / 0.16);
+
+  /* A strip of painter's tape, torn at both ends */
+  --torn: polygon(
+    0 0, 100% 0, calc(100% - 4px) 12.5%, 100% 25%, calc(100% - 4px) 37.5%, 100% 50%,
+    calc(100% - 4px) 62.5%, 100% 75%, calc(100% - 4px) 87.5%, 100% 100%, 0 100%, 4px 87.5%,
+    0 75%, 4px 62.5%, 0 50%, 4px 37.5%, 0 25%, 4px 12.5%
+  );
+}
+
+:root[data-paint='pista'] { --wall: #cbe6a3; --shade: #a5c777; }
+:root[data-paint='marina'] { --wall: #a8d8f0; --shade: #7cb8d9; }
+:root[data-paint='manjal'] { --wall: #ffd45e; --shade: #e8b12c; }
+:root[data-paint='whitewash'] { --wall: #eef0f2; --shade: #cdd2da; }
+
+@media (max-width: 767px) {
+  :root { --bottom-bar: calc(64px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  :root { --margin: 40px; }
+}
