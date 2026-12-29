@@ -1,5 +1,5 @@
 import type { Paise } from './money';
-import { FINISHED, type PosterSize } from './sizes';
+import { FINISHED, POSTER_LABEL, type PosterSize } from './sizes';
 import type { Hmm, Size } from './units';
 
 export const GAPS = [2000, 4000, 6000] as const satisfies readonly Hmm[];
@@ -17,6 +17,8 @@ export interface WallTemplate {
   setSaving: Paise;
   /** Product slugs in slot order. */
   defaultDesigns: readonly string[];
+  /** A 1200 × 630 JPG for link previews. */
+  shareImage: string | null;
 }
 
 export interface PlacedPrint {
@@ -61,3 +63,12 @@ export function layoutWall(rows: WallTemplate['rows'], gap: Gap): WallLayout {
 }
 
 export const slotSizes = (template: WallTemplate): PosterSize[] => template.rows.flat();
+
+/** "1 A3 and 2 A4 prints" */
+export function countSizes(sizes: readonly PosterSize[]): string {
+  const parts = (['a3', 'a4', 'a6'] as const).flatMap((size) => {
+    const count = sizes.filter((other) => other === size).length;
+    return count ? `${count} ${POSTER_LABEL[size]}` : [];
+  });
+  return `${parts.join(' and ')} print${sizes.length === 1 ? '' : 's'}`;
+}

@@ -1,0 +1,86 @@
+import type { Collection, Product } from './catalogue';
+import type { WallTemplate } from './walls';
+
+/** Lower case, without accents or apostrophes. Tamil vowel signs stay. */
+const plain = (text: string) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').normalize('NFC').toLowerCase();
+
+const splitWords = (text: string) => plain(text).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
+/** "PP-003", "pp 003" and "PP003" are the same code. */
+const compact = (text: string) => splitWords(text).join('');
+
+/**
+ * Tamil words have many English spellings: vaazhai, vazhai, valai. This brings them to one form.
+ * It is only for comparing, never for showing.
+ */
+const foldSpelling = (word: string) =>
+  word
+    .replace(/zh/g, 'l')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/([bdgkpt])h/g, '$1')
+    .replace(/^ch/, 's')
+    .replace(/w/g, 'v')
+    .replace(/(.)\1+/g, '$1');
+
+const foldedWords = (texts: readonly string[]) => texts.flatMap(splitWords).map(foldSpelling);
+
+export interface CatalogueMatches {
+  /** Best match first. In the shop's own order when nothing was typed. */
+  products: Product[];
+  walls: WallTemplate[];
+}
+
+interface Catalogue {
+  products: readonly Product[];
+  collections: readonly Collection[];
+  walls: readonly WallTemplate[];
+}
+
+/** Every word typed has to match something, so more words always narrow the list. */
+export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueMatches {
+  const asked = splitWords(query).map(foldSpelling);
+  if (asked.length === 0) return { products: [...catalogue.products], walls: [] };
+  const code = compact(query);
+
+  const score = (product: Product): number => {
+    if (code.length >= 4 && compact(product.sku).startsWith(code)) return 100;
+    const collection = catalogue.collections.find(({ slug }) => slug === product.collection)?.name ?? '';
+    const title = foldedWords([product.title, product.titleTamil ?? '']);
+    const about = foldedWords([...product.searchWords, collection, product.slug, ...product.sizes]);
+    const picture = foldedWords([product.description]);
+    let total = 0;
+    for (const word of asked) {
+      const starts = (other: string) => other.startsWith(word);
+      const contains = (other: string) => word.length >= 3 && other.includes(word);
+      if (title.some(starts)) total += 4;
+      else if (about.some(starts)) total += 3;
+      else if ([...title, ...about].some(contains)) total += 2;
+      else if (picture.some(starts)) total += 1;
+      else return 0;
+    }
+    return total;
+  };
+
+  return {
+    products: catalogue.products
+      .map((product) => ({ product, points: score(product) }))
+      .filter(({ points }) => points > 0)
+      .sort((a, b) => b.points - a.points)
+      .map(({ product }) => product),
+    walls: catalogue.walls.filter((wall) => {
+      const words = foldedWords([wall.name, wall.code]);
+      return asked.every((word) => words.some((other) => other.startsWith(word)));
+    }),
+  };
+}
+
+/** The wall whose code was typed in full, in any case and with any spaces or dashes. */
+export function findWallByCode(
+  typed: string,
+  walls: readonly WallTemplate[],
+): WallTemplate | undefined {
+  const code = compact(typed);
+  return code === '' ? undefined : walls.find((wall) => compact(wall.code) === code);
+}

@@ -17,6 +17,8 @@ export interface Product {
   description: string;
   searchWords: readonly string[];
   image: string;
+  /** A 1200 × 630 JPG for link previews. WhatsApp does not show SVG. */
+  shareImage: string | null;
 }
 
 export function visibleCollections(
