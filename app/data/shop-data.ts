@@ -1,0 +1,20 @@
+import type { Collection, Product } from '~/domain/catalogue';
+import type { FindPinState } from '~/domain/delivery';
+import type { ShopRules } from '~/domain/pricing';
+import type { WallTemplate } from '~/domain/walls';
+
+export interface StallDetails {
+  /** Null until the owner fills it in. The page then says so instead of showing made-up details. */
+  address: string | null;
+  hours: string | null;
+}
+
+/** Everything the shop reads. Demo data and Supabase both sit behind this. */
+export interface ShopData {
+  collections(): Promise<Collection[]>;
+  products(): Promise<Product[]>;
+  walls(): Promise<WallTemplate[]>;
+  rules(): Promise<ShopRules>;
+  stall(): Promise<StallDetails>;
+  findPinState(): Promise<FindPinState>;
+}
