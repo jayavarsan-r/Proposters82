@@ -1,3 +1,5 @@
+import type { PhotoSize } from './crop';
+
 /** The photo rules from the contract, section 9. */
 export const MOST_PHOTOS = 24;
 export const LARGEST_PHOTO = 10 * 1024 * 1024;
@@ -32,4 +34,27 @@ export function describePhotoProblem(problem: PhotoProblem | 'broken' | 'tooMany
     case 'tooMany':
       return `${name} was left out. One order takes ${MOST_PHOTOS} photos.`;
   }
+}
+
+/**
+ * The size of a JPEG, read from its first bytes. Null when this is no JPEG, or when it hides its size
+ * behind a lot of other data. The browser writes every photo again before it sends it, so ours do not.
+ */
+export function readJpegSize(head: Uint8Array): PhotoSize | null {
+  if (head[0] !== 0xff || head[1] !== 0xd8) return null;
+  let at = 2;
+  while (at + 9 <= head.length) {
+    if (head[at] !== 0xff) return null;
+    const marker = head[at + 1]!;
+    const length = head[at + 2]! * 256 + head[at + 3]!;
+    // C0 to CF start a picture, except for three that are tables
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      const height = head[at + 5]! * 256 + head[at + 6]!;
+      const width = head[at + 7]! * 256 + head[at + 8]!;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (length < 2) return null;
+    at += 2 + length;
+  }
+  return null;
 }

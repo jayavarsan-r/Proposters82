@@ -12,6 +12,8 @@ export interface OrderMessage {
   pin?: string;
   /** How many prints are bigger than their file was made for. */
   enlarged?: number;
+  /** The customer sends the photos in the chat. */
+  photosLater?: boolean;
 }
 
 /** More lines than this and the message only counts pieces. The saved order has the details. */
@@ -94,7 +96,7 @@ function describeAmount({ quote, handover }: OrderMessage): string {
 
 /** The text the customer sends. It never holds a full address, a photo link or a name. */
 export function writeOrderMessage(order: OrderMessage): string {
-  const { reference, handover, pin, enlarged = 0 } = order;
+  const { reference, handover, pin, enlarged = 0, photosLater = false } = order;
   const lines = mergeSame(order.lines);
   if (handover === 'delivery' && !pin) throw new Error('A delivery order needs a PIN code');
   const wanted = lines.length > MOST_NAMED_LINES ? countPieces(lines) : lines.map(describe);
@@ -103,6 +105,7 @@ export function writeOrderMessage(order: OrderMessage): string {
     describeAmount(order),
     ...(handover === 'delivery' ? [`Delivery PIN ${pin}.`] : []),
     ...(enlarged > 0 ? [`${count(enlarged, 'print')} ${enlarged === 1 ? 'is' : 'are'} enlarged from a smaller design, please check.`] : []),
+    ...(photosLater ? ['I will send my photos here.'] : []),
     'Could you confirm the final amount and date?',
   ].join(' ');
 }

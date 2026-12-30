@@ -18,5 +18,6 @@ export default [
   route('cart', 'routes/cart.tsx'),
   route('order-sent', 'routes/order-sent.tsx'),
   route('api/orders', 'routes/api.orders.ts'),
+  route('api/orders/finish', 'routes/api.orders.finish.ts'),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;
