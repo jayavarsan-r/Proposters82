@@ -72,7 +72,7 @@ Choices that are hard to change later.
 - **Reason:** codes can be normal words. Someone typing "double" may want something else, and a page
   that changes while they type is a surprise.
 
-## 12. "Try on my wall" uses a ready wall
+## 12. "Try it on a wall" uses a ready wall (the choice of wall is now the smallest that has the size)
 
 - **Choice:** the print goes into the first ready wall with a place of that size: Pit Lane for A3 and
   A4, Mini Grid for A6.
@@ -88,7 +88,7 @@ Choices that are hard to change later.
 - **Choice:** Lights Out and Summa come in A3 and A4 only.
 - **Reason:** it shows that sizes differ per design, and that swapping never offers a wrong size.
 
-## 15. New look: white wall (30 December 2026)
+## 15. New look: white wall (30 December 2026, replaced by 23)
 
 - **Choice:** a plain white shop with black type. The home page shows posters, themes and prices, and
   links to the wall editor instead of starting with it.
@@ -131,7 +131,7 @@ Choices that are hard to change later.
   (`setSaving`).
 - **Themes:** one is offered only when it has enough designs in the right sizes, each used once.
 
-## 20. A free wall is its own list of prints
+## 20. A free wall is its own list of prints ("Arrange freely" is gone, see 24)
 
 - **Choice:** "Arrange freely" copies a ready wall into prints with their own place. Ready walls keep
   working out their places. Drafts, shared links and the bag all use the same form.
@@ -151,3 +151,60 @@ Choices that are hard to change later.
 
 - **Choice:** a `wa.me/?text=` link. The customer picks the chat, their own or a friend's.
 - **Reason:** the shop's number is not known, and this message is not for the shop.
+
+## 23. New look: dark hall, white shop (30 December 2026)
+
+- **Choice:** near-black, off-white and one orange, a turning hall of posters as the hero, and real rooms.
+  See `docs/design/README.md`.
+- **Reason:** the owner found the white look plain and sent four lively sites as examples. He also asked
+  for another palette, and for a hero that does not belong to Vijay alone.
+- **Room photos:** four free ones from Unsplash, which allows use in a shop. The owner agreed to stock
+  photos. A photo that the owner takes of his own prints would be better, and can replace any of them in
+  `app/lib/rooms.ts` once its wall is measured.
+
+## 24. Walls arrange themselves
+
+- **Choice:** `tidyWalls()` puts any set of prints into even rows. It runs after every add, remove and
+  resize. Placing a print by hand turns it off for that wall, and "Tidy up" turns it on again.
+- **Links:** `tidy=1` marks a wall that arranges itself, and `_fixed` a space the customer measured.
+  Older links have neither and open as they were saved.
+- **Space:** a space nobody measured grows with the posters. A measured one never does: the studio says
+  that there is no room.
+
+## 25. A design sells in more sizes than it was supplied in
+
+- **Choice:** every design sells in its own size and all smaller ones, and in a bigger one when the file
+  has at least 140 dots per inch there (`sizesToSell()`). Today that is A6 to A4, for 175 designs. None
+  is sharp enough to grow to A3.
+- **Reason:** the owner wants an A6 design to be orderable as A4. 140 dpi is soft up close and fine at
+  arm's length.
+- **Safety:** the poster page, the bag and the WhatsApp message all say when a print is enlarged, so the
+  shop can check the file before it prints.
+- **Not enlarged:** the 16 Vijay pictures that came through WhatsApp. They are sold in A6 only.
+
+## 26. Combo packs are ready walls with `pack: true`
+
+- **Choice:** twelve packs use the same form, prices and studio as walls. A pack can be ordered in one
+  size for all.
+- **Saving:** `setSaving` survives a design swap and extra posters. It ends when a size changes or a
+  poster is taken off.
+- **Open:** the savings are a starting point. The owner confirms them in `app/data/demo/shop.ts`.
+
+## 27. The second batch of designs
+
+- **Choice:** the shop lists 297 designs. About 80 of the new files were repeats of one that was already
+  there. Each is sold once, and every file in `design/` is untouched.
+- **Collections:** Avengers, Spider-Man, Dhoni & Kohli and others joined. A design's first collection is
+  its main one, and the narrower one goes first.
+- **Left out:** `a3c-14` (its text names the leader of an organisation that is banned in India), `a4b-1`
+  (carries another photographer's © mark) and `a6b-015` (a party leader with a party symbol). The owner
+  decides.
+- **Wide designs:** 21 are landscape. They are sold one by one and do not hang on walls yet.
+
+## 28. The menu and the photos section
+
+- **Choice:** the root loader sends every page the name, count and first poster of each collection, so the
+  menu opens at once. It never reloads while someone browses.
+- **Photos:** eight free ones from Unsplash stand in for the customer's own (`assets/photos/README.md`).
+  Film stars there suggested that the shop prints pictures it does not own.
+- **Open:** "Print your photos" leads to the "Not built yet" page until Stage 5.

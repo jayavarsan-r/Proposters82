@@ -2,13 +2,14 @@
 
 Online store and owner portal for a small print shop in Tamil Nadu. `MASTER-PROMPT.md` is the full
 contract, **except for its look** (sections 5 and 6, and the pictures it lists). The owner replaced
-that, last on 30 December 2026. The look now lives in `docs/design/README.md`: clean and white, with
-one big picture of a poster wall first.
+that, last on 30 December 2026. The look now lives in `docs/design/README.md`: near-black, off-white and
+one orange, a turning hall of posters first, and posters shown in real rooms.
 
 ## Current stage
 
-**Stage 4, full Wall Studio**, on branch `stage-4-studio` (cut from `redesign-minimal`), waiting for the
-owner's review. Next is Stage 5, photos. One stage at a time, one branch each. The owner merges.
+**Stage 4, second round**: new look, walls that arrange themselves, combo packs and 297 designs, on branch
+`fresh-look` (cut from `stage-4-studio`), waiting for the owner's review. Next is Stage 5, photos. One
+stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -18,8 +19,9 @@ owner's review. Next is Stage 5, photos. One stage at a time, one branch each. T
 | `npm run dev:phone` | The same, open to phones on this Wi-Fi |
 | `npm run build:demo` then `npm run start:demo` | The real build, http://localhost:3000 |
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit tests |
-| `npm run import-designs` | Web copies of new files in `design/` (Mac). Add the line in `designs.ts` first |
-| `npm run share-pictures` | Link previews of the ready walls, after one changes |
+| `npm run import-designs` | Web copies of new files in `design/` (needs Python and Pillow). Add the line in `designs.ts` first |
+| `python3 scripts/make-site-pictures.py rooms <folder>` | Room photos, from the originals in that folder. Also `people <folder>` and `strip` (footer) |
+| `npm run share-pictures` | Link previews of the ready walls and packs, after one changes |
 | `npm run test:browser` | Playwright, against the last `build:demo`. Restart `start:demo` after a build |
 
 ## Rules
@@ -30,11 +32,19 @@ owner's review. Next is Stage 5, photos. One stage at a time, one branch each. T
 - Wall positions are worked out by `layoutWall()`, never stored or typed in by hand. `fillWall()` puts
   one theme on a wall. After adding a wall, run `npm run share-pictures`.
 - Pages read data only through `ShopData` (`app/data/`). Nothing falls back from live to demo.
-- A star (Vijay) is a collection with a `star` wall picture. To add one: `demoCollections` in
-  `app/data/demo/catalogue.ts`, and the slug on each design in `designs.ts`. Never guess who is on a
-  poster: go by its text or ask the owner.
-- A free wall is a list of prints (`FreePrint`), measured from the top left of its space. All its rules
-  are in `app/domain/arrange.ts`. `layoutOf()` and `sizesOf()` answer for ready and free walls alike.
+- A design's first collection is its main one, and the narrower one goes first (`'avengers superheroes'`).
+  New ones go in `demoCollections` in `app/data/demo/catalogue.ts` and on each design in `designs.ts`.
+  Never guess who is on a poster: go by its text or ask the owner.
+- `sizesToSell()` decides the sizes of a design: its own, all smaller ones, and a bigger one only from
+  140 dpi. `enlarged` is said on the page, in the bag and in the order message.
+- A free wall is a list of prints (`FreePrint`), measured from the top left of its space. Its rules are in
+  `app/domain/arrange.ts`, and `tidyWalls()` in `tidy.ts` lines prints up by itself after every change,
+  until one is placed by hand. `layoutOf()` and `sizesOf()` answer for ready and free walls alike.
+- A combo pack is a ready wall with `pack: true` (`app/data/demo/shop.ts`, helpers in `app/lib/packs.ts`).
+- Rooms are photos with a measured wall (`app/lib/rooms.ts`), so prints on them are to scale. Sources and
+  licence are in `assets/rooms/README.md`. No phone beside A3, A4 or A6 posters.
+- `SAMPLE_PHOTOS` (`app/lib/photos.ts`) stand in for the customer's own photos. The menu's collections come
+  from the root loader, which is on every page, so keep it small.
 - The studio's address holds the whole wall (`app/lib/wall-link.ts`). Drafts and shared links are that
   address, so old ones must keep opening. It never holds photos or names.
 - The bag stores slugs, the gap and where free prints hang, never a price. `prepareOrder()` works out every price again on
@@ -43,7 +53,8 @@ owner's review. Next is Stage 5, photos. One stage at a time, one branch each. T
 - Pages are pre-rendered without the part after "?". Read that only after `useHydrated()`.
 - Never build a link to the shop's WhatsApp without its number: `whatsappLink()` throws. Sharing with
   oneself needs none and uses `whatsappShareLink()`.
-- `APP_MODE` and `SITE_URL` have no default. A build or start without them stops.
+- `APP_MODE` and `SITE_URL` have no default. A build or start without them stops. On Vercel both are in the
+  project's Environment Variables.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
 - `design/` holds the owner's original print files. Never change, delete, commit or upload them.
@@ -55,7 +66,9 @@ owner's review. Next is Stage 5, photos. One stage at a time, one branch each. T
 - The PIN list is nine sample codes. The official list must be imported before Stage 6.
 - Demo orders are not saved, and the page says so. Saving is Stage 6.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
-- The Vijay wall in the hero is a picture, not a set people can order. Its sizes and price are not known.
+- Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
+- 21 landscape designs are sold singly and do not hang on walls yet.
+- An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - "Use my photo" in the studio waits for Stage 5. Touch was only tested in an emulated phone.
 - Links to pages from later stages open a "Not built yet" page.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

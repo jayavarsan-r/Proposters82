@@ -1,58 +1,72 @@
-# The look: white wall
+# The look: dark hall, white shop
 
-A quiet white shop with one painted wall: the hero. The posters are loud, so nothing else is. This
-replaced "Blue tape" on 30 December 2026. The hero and the star pages came the same day, after the
-owner found the first white version too plain.
+A quiet off-white shop with near-black panels and one orange. The posters bring every other colour. It
+replaced "white wall" on 30 December 2026, after the owner found that one plain and asked for a modern
+site with life in it.
 
-`home`, `collections`, `star`, `shop`, `product`, `walls`, `wall`, `studio` and `bag`, each as
-`-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall` and
+`bag`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
-1. **One big picture first.** The home page opens with a star's whole wall of posters. The headline
-   stands on the empty steps at its top left. On a phone the words come first, then the wall.
-2. **The painted wall is the only colour of the site.** It is on the hero and on star pages, never
-   behind forms, lists or prices. The rest is white, grey and black.
-3. **Say what it is.** Headings name what is below them: Vijay posters, Shop by theme, More posters.
-4. **Walls look like a room.** A desk with a lamp, a screen and a plant, drawn in code, never a
-   photo. Pick a layout by its picture, price and number of posters.
-5. **True scale.** Walls hang above a 90 cm desk, and a poster's page shows it beside a phone.
-6. **One black button per screen.** Everything beside it is outlined or a plain link.
+1. **The hero is a round room full of posters.** It turns slowly and is lit by the posters themselves.
+   After every poster of a theme has gone by, the next theme comes. No theme owns the hero.
+2. **You can build a wall before you read about it.** The wall builder is right below the hero, in a photo
+   of a real room, and works with the studio's own rules.
+3. **Posters are shown on real walls, to scale.** Every room in `app/lib/rooms.ts` has a measured wall. A
+   poster's page shows it in three of them, in the chosen size.
+4. **Everything can be changed.** Add, remove, swap or resize a poster and the wall lines up again.
+5. **A picture that moves must say something.** The parcel drives to the house because delivery is free,
+   the chat shows how an order goes.
+6. **The shop's name is made of posters**, in the footer and nowhere else.
+7. **Your own photos leave the phone.** Small prints lie beside a phone at true size, posters hang in a
+   room. The photos are of ordinary days, never of film stars.
 
 ## Colours
 
 | Name | Hex | Use |
 | --- | --- | --- |
-| Ink | `#111111` | Text, main button, chosen option |
+| Ink | `#0D0D0E` | Text, dark panels, chosen option |
+| Accent | `#FF5A1F` | Main button, savings, one panel. Text on it is always ink |
+| Surface | `#F3F2F0` | Picture areas and light panels |
 | Paper | `#FFFFFF` | Pages |
-| Surface | `#F4F4F2` | Picture areas and bands |
-| Painted wall | `#78B2AC` | Hero and star pages, from the owner's own wall picture |
-| Muted | `#62625E` | Prices in lists, help text |
-| Rule | `#E3E3DF` | Hairlines |
-| Edge | `#8D8D88` | Borders of fields and choices |
+| Muted | `#5F5D5A` | Help text |
+| Rule | `#E3E1DE` | Hairlines |
+| Edge | `#8C8986` | Borders of fields and choices |
 
-Wall colours, only inside wall pictures: White, Sand, Clay, Sage, Mist. See `app/styles/tokens.css`.
+To change the accent, change one line in `app/styles/tokens.css`. Wall colours, only inside the studio's
+wall: White, Sand, Clay, Sage, Mist.
 
 ## Type
 
-Instrument Sans. Headings: weight 500, tight spacing. Body: 17 px, never under 16 px.
-Anek Tamil supplies Tamil letters and the ₹ sign, which Instrument Sans does not have.
+Instrument Sans. Headings: weight 700, narrow (78%), tight, large. Body: 17 px, never under 16 px. Anek
+Tamil supplies Tamil letters and the ₹ sign.
 
 ## Layout
 
-- Phone: tabs at the bottom, main button always in view on product, wall and bag pages.
+- Panels with round corners, a few pixels from the edge of the screen. The header floats above them.
+- Laptop: "Posters" in the header opens a menu with a picture of every collection, by mouse, touch or
+  keyboard. Phone: one button opens everything on a full dark screen.
+- The mark is three posters on a wall. Under the mouse they change places.
+- Phone: a dark bar at the bottom. The main button stays in reach on poster, wall and bag pages.
 - Laptop: the picture on the left, the choices on the right.
-- Wall page: layouts, the wall, one line that says how it fits, then three tabs: Posters, Wall, Save and
-  share. Nothing ever opens over the wall.
-- A dashed line shows where free posters can hang. Red is only for a place where one cannot.
-- Posters have square corners and no frame. In lists a hairline marks the edge of white posters.
+- One orange button per screen. Everything beside it is outlined or a plain link.
+- Posters on a wall have square corners and no frame. In lists their corners are slightly round.
 
 ## Movement
 
-Small and only as an answer: a poster grows 3% under the mouse, a swapped print fades in. With
-reduced motion, nothing moves.
+The hero, the four facts, the builder and the photos until someone touches them, and the footer name move
+by themselves.
+All of it stands still with reduced motion, and the hero has a stop button. Everything else moves only as
+an answer.
+
+## Photos
+
+From Unsplash, free for a shop to use. Sources are in `assets/rooms/README.md`. No people, no brand
+marks, and a free wall that can be measured. Photos of ordinary days are in `assets/photos/README.md`, with
+nobody to recognise.
 
 ## Never
 
-Tape, stickers, words over a poster, cartoons, bright backgrounds, gradients outside the room drawing, crossed-out prices, "most popular" badges, emoji as icons, stock photos, fake reviews,
-countdowns, popups, sliding banners.
+Tape, stickers, cartoons, pink, a phone beside an A3, A4 or A6 poster, crossed-out prices, "most
+popular" badges, emoji as icons, fake reviews, countdowns, popups.
