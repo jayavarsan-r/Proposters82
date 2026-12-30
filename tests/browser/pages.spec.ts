@@ -27,6 +27,11 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
   { path: '/collections/vijay', button: 'Build this wall' },
   { path: '/packs' },
   { path: '/wall' },
+  { path: '/customize' },
+  { path: '/customize/prints', button: 'Choose photos' },
+  { path: '/customize/strip', button: 'Choose 4 photos' },
+  { path: '/customize/poster', button: 'Choose a photo' },
+  { path: '/customize/design', button: 'Add to bag' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
   { path: '/order-sent', button: 'Copy message', ready: (page) => saveOrder(page) },
 ];

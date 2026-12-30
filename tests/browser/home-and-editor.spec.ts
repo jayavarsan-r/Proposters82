@@ -191,7 +191,7 @@ test('demo mode is labelled and stays out of search engines', async ({ page }) =
 });
 
 test('says which pages are not built yet', async ({ page }) => {
-  expect((await page.goto('/customize'))?.status()).toBe(404);
+  expect((await page.goto('/admin'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not built yet.');
   expect((await page.goto('/no-such-page'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist.');
