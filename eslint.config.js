@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['build', '.react-router', '.vercel', 'playwright-report', 'test-results'] },
+  { ignores: ['build', 'build-live*', '.react-router', '.vercel', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   jsxA11y.flatConfigs.recommended,
