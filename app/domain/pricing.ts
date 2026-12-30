@@ -57,17 +57,23 @@ export interface WallPrice {
   total: Paise;
 }
 
-/** The set saving survives a design swap, and goes when a size changes or a print is removed. */
+/**
+ * The set saving survives a design swap and extra posters. It goes when a size changes or a print is
+ * removed: then the set is not whole any more.
+ */
 export function priceWall(
   template: WallTemplate,
   sizes: readonly PosterSize[],
   rules: ShopRules,
 ): WallPrice {
   const separately = sizes.reduce((total, size) => total + rules.poster[size], 0);
-  const designed = slotSizes(template);
-  const unchanged =
-    designed.length === sizes.length && designed.every((size, slot) => size === sizes[slot]);
-  const saving = unchanged ? template.setSaving : 0;
+  const left = [...sizes];
+  const whole = slotSizes(template).every((size) => {
+    const at = left.indexOf(size);
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  });
+  const saving = whole ? template.setSaving : 0;
   return { separately, saving, total: separately - saving };
 }
 

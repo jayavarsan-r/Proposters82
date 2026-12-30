@@ -3,7 +3,7 @@ import { checkDeliveryPin } from '~/domain/delivery';
 import { whatsappLink, writeOrderMessage } from '~/domain/order-message';
 import { quoteBag } from '~/domain/pricing';
 import { createReference } from '~/domain/reference';
-import { readBag } from '~/lib/bag';
+import { countEnlarged, readBag } from '~/lib/bag';
 import { describeBlocker, orderRequestSchema, type OrderResult } from './order';
 
 /**
@@ -52,6 +52,7 @@ export async function prepareOrder(input: unknown, shop: ShopData): Promise<Orde
     lines,
     quote,
     handover,
+    enlarged: countEnlarged(groups),
     ...(pinCheck?.ok && { pin: pinCheck.pin }),
   });
   return {

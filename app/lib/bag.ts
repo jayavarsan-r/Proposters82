@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Product } from '~/domain/catalogue';
+import { hangs, isListed, type Product } from '~/domain/catalogue';
 import type { BagLine } from '~/domain/pricing';
 import type { PosterSize } from '~/domain/sizes';
 import { hangsWell, MOST_PRINTS, sizesOf } from '~/domain/arrange';
@@ -21,6 +21,7 @@ const spaceSchema = z.object({
   over: z.enum(Object.keys(SPACES) as [Over, ...Over[]]),
   width: z.int().refine(isSpaceLength),
   height: z.int().refine(isSpaceLength),
+  fixed: z.literal(true).optional(),
 });
 
 /** What the bag remembers. There is no price here, so a changed one can never be missed. */
@@ -33,6 +34,8 @@ const wallItemSchema = z.object({
   /** Where each print hangs, once the customer arranged them. In the order of `designs`. */
   free: z.array(freePrintSchema).max(MOST_PRINTS).optional(),
   space: spaceSchema.optional(),
+  /** The posters line up by themselves when this wall is edited again. */
+  tidy: z.literal(true).optional(),
 });
 const posterItemSchema = z.object({
   id,
@@ -141,7 +144,7 @@ export function readBag(
     if (item.kind === 'poster') {
       const { size, quantity } = item;
       const product = findPrint(item.design, size);
-      if (product) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity } });
+      if (product && isListed(product)) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity } });
       else gone.push(item);
       continue;
     }
@@ -152,7 +155,7 @@ export function readBag(
       !free ||
       (free.every(({ design }, slot) => design === item.designs[slot]) &&
         hangsWell(free, { width: LARGEST_SPACE, height: LARGEST_SPACE }));
-    const prints = sizes.flatMap((size, slot) => findPrint(item.designs[slot], size) ?? []);
+    const prints = sizes.flatMap((size, slot) => findPrint(item.designs[slot], size) ?? []).filter(hangs);
     if (!template || !sound || prints.length !== sizes.length || item.designs.length !== sizes.length) {
       gone.push(item);
     } else {
@@ -167,3 +170,13 @@ export function readBag(
   }
   return { groups, gone };
 }
+
+/** Prints that are bigger than their file was made for. The shop checks these before printing. */
+export const countEnlarged = (groups: readonly BagGroup[]): number =>
+  groups.reduce((total, group) => {
+    if (group.kind === 'poster') {
+      return total + (group.product.enlarged?.includes(group.item.size) ? group.item.quantity : 0);
+    }
+    const sizes = sizesOf(group.template, group.item.free);
+    return total + group.prints.filter((product, slot) => product.enlarged?.includes(sizes[slot]!)).length;
+  }, 0);

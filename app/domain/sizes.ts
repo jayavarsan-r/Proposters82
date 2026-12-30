@@ -18,7 +18,28 @@ export type PosterSize = 'a3' | 'a4' | 'a6';
 
 export const POSTER_LABEL: Record<PosterSize, string> = { a3: 'A3', a4: 'A4', a6: 'A6' };
 
+/** Biggest first. */
+export const POSTER_SIZES: readonly PosterSize[] = ['a3', 'a4', 'a6'];
+
 export const PRINT_DPI = 300;
+
+/**
+ * The fewest dots an inch for a size bigger than the design was made for. An A6 file at 300 DPI has 150
+ * on A4, which is more than the shop's own A4 files have. On A3 it has 106, and that is not offered.
+ */
+export const ENLARGE_DPI = 140;
+
+/** The sizes a design is sold in: the one it was made for, all smaller ones, and bigger if it is sharp enough. */
+export function sizesToSell(files: readonly { madeFor: PosterSize; pixels: number }[]): {
+  sizes: PosterSize[];
+  enlarged: PosterSize[];
+} {
+  const made = Math.min(...files.map(({ madeFor }) => POSTER_SIZES.indexOf(madeFor)));
+  const dpi = (size: PosterSize) =>
+    Math.max(...files.map(({ pixels }) => pixels)) / (FINISHED[size].width / 2540);
+  const enlarged = POSTER_SIZES.slice(0, made).filter((size) => dpi(size) >= ENLARGE_DPI);
+  return { sizes: [...enlarged, ...POSTER_SIZES.slice(made)], enlarged };
+}
 
 /**
  * Pixel sizes of the print files. These are the contract's figures, kept as a table instead of

@@ -5,8 +5,6 @@ export interface Collection {
   name: string;
   /** Other names people search for. */
   searchWords?: readonly string[];
-  /** A star has a page with a wall of their own at the top. The others are themes. */
-  star?: { wall: string; wallSmall: string; wallDescription: string };
 }
 
 export interface Product {
@@ -18,12 +16,18 @@ export interface Product {
   /** Slugs. The main one first. */
   collections: readonly string[];
   sizes: readonly PosterSize[];
+  /** The sizes above that are bigger than the design was made for. The shop checks these by eye. */
+  enlarged?: readonly PosterSize[];
   /** Describes the picture for people who cannot see it. */
   description: string;
   searchWords: readonly string[];
-  /** 750 px wide. */
+  /** A wide picture. It is sold on its own, because walls only hold upright paper for now. */
+  wide?: true;
+  /** One sheet of a bigger picture. It hangs on walls, and is never sold or listed alone. */
+  sheet?: true;
+  /** 750 px wide, or 1061 when the picture is wide. */
   image: string;
-  /** The same picture, 400 px wide, for lists. */
+  /** The same picture at about half that size, for lists. */
   imageSmall: string;
   /** A JPG for link previews. */
   shareImage: string | null;
@@ -35,3 +39,9 @@ export function visibleCollections(
 ): Collection[] {
   return collections.filter(({ slug }) => products.some((product) => product.collections.includes(slug)));
 }
+
+/** What people can browse and buy on its own. */
+export const isListed = (product: Product): boolean => !product.sheet;
+
+/** What can hang on a wall in the studio. */
+export const hangs = (product: Product): boolean => !product.wide;

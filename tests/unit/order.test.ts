@@ -12,6 +12,7 @@ import { readWallLink, startingWall, wallLink } from '~/lib/wall-link';
 import { prepareOrder } from '~/orders/prepare.server';
 
 const pitLane = demoWalls[0]!;
+const miniGridWall = demoWalls.find(({ slug }) => slug === 'mini-grid')!;
 const products = await demoShopData.products();
 const wallLine = (template = pitLane): BagLine => ({
   kind: 'wall',
@@ -67,7 +68,7 @@ describe('WhatsApp message', () => {
   it('only counts pieces in a long order', () => {
     const message = write([
       wallLine(),
-      wallLine(demoWalls[1]),
+      wallLine(miniGridWall),
       { kind: 'poster', size: 'a4', quantity: 2 },
       { kind: 'strip', quantity: 3 },
     ]);
@@ -126,6 +127,7 @@ describe('link of a free wall', () => {
     free,
     designs: ['kratos', 'smoke'],
     selected: 1,
+    tidy: false,
     space: { over: 'sofa' as const, width: 180000, height: 95050 },
   };
   const read = (query: string) => readWallLink(query, EMPTY_WALL, products);
@@ -230,7 +232,7 @@ describe('preparing an order on the server', () => {
   });
 
   it('refuses a small delivery, a retired design and a broken bag', async () => {
-    const designs = demoWalls[1]!.defaultDesigns;
+    const designs = miniGridWall.defaultDesigns;
     const miniGrid = { items: [{ ...request.items[0], wall: 'mini-grid', designs }], shownTotal: rupees(169) };
     expect(await prepare(miniGrid)).toEqual({
       status: 'refused',
