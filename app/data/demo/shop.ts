@@ -1,11 +1,7 @@
 import { rupees } from '../../domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
-
-const shareImages = import.meta.glob<string>('/assets/wall-previews/*.jpg', { eager: true, query: '?url', import: 'default' });
-
-/** Made by `npm run share-pictures`. Null for a wall that is newer than the last run. */
-const shareImage = (slug: string): string | null => shareImages[`/assets/wall-previews/${slug}.jpg`] ?? null;
+import { wallPreview } from '../pictures';
 
 /** Starting prices and rules from the contract, section 4. */
 export const demoRules: ShopRules = {
@@ -29,7 +25,7 @@ const readyWalls: WallTemplate[] = [
     defaultDesigns: [
       'with-great-responsibility', 'porsche-racing', 'cr7',
     ],
-    shareImage: shareImage('pit-lane'),
+    shareImage: wallPreview('pit-lane'),
   },
   {
     slug: 'thalapathy-wall',
@@ -49,7 +45,7 @@ const readyWalls: WallTemplate[] = [
       'arms-to-the-crowd', 'sea-of-lights', 'dont-speak-only-action', 'be-your-own-competitor',
       'in-the-spotlight', 'silence-is-more-powerful',
     ],
-    shareImage: shareImage('thalapathy-wall'),
+    shareImage: wallPreview('thalapathy-wall'),
     theme: 'vijay',
   },
   {
@@ -63,7 +59,7 @@ const readyWalls: WallTemplate[] = [
       'never-give-up', 'zoro-manga', 'straw-hat-inner-world', 'zoro-red-sun',
       'luffy-cut', 'king-of-the-pirates',
     ],
-    shareImage: shareImage('grand-line'),
+    shareImage: wallPreview('grand-line'),
     theme: 'anime',
   },
   {
@@ -77,7 +73,7 @@ const readyWalls: WallTemplate[] = [
       'gojo-ink', 'demon-slayer-corps', 'naruto-nine-tails', 'zenitsu',
       'tanjiro', 'hokage', 'rengoku',
     ],
-    shareImage: shareImage('shonen'),
+    shareImage: wallPreview('shonen'),
     theme: 'anime',
   },
   {
@@ -92,7 +88,7 @@ const readyWalls: WallTemplate[] = [
       'virat-chain', 'good-enough', 'virat-kohli-goat', 'goat-in-red',
       'raised-bat',
     ],
-    shareImage: shareImage('king-kohli'),
+    shareImage: wallPreview('king-kohli'),
     theme: 'dhoni-kohli',
   },
   {
@@ -107,7 +103,7 @@ const readyWalls: WallTemplate[] = [
       'the-goat', 'dhoni-07', 'ms-dhoni-7-smile', 'one-sun-one-moon',
       'nee-singam-dha', 'do-it', 'boss',
     ],
-    shareImage: shareImage('thala-seven'),
+    shareImage: wallPreview('thala-seven'),
     theme: 'dhoni-kohli',
   },
   {
@@ -122,7 +118,7 @@ const readyWalls: WallTemplate[] = [
       'spider-man-selfie', 'iron-man-gold-dust', 'bring-the-thunder', 'men-are-brave',
       'the-duality-of-tony', 'spider-man-night-city', 'doctor-doom',
     ],
-    shareImage: shareImage('multiverse'),
+    shareImage: wallPreview('multiverse'),
     theme: 'superheroes',
   },
   {
@@ -137,7 +133,7 @@ const readyWalls: WallTemplate[] = [
       'isai', 'night-listening', 'red-playlist', 'the-maestro-red',
       'music-is-medicine',
     ],
-    shareImage: shareImage('isai'),
+    shareImage: wallPreview('isai'),
     theme: 'music',
   },
   {
@@ -152,7 +148,7 @@ const readyWalls: WallTemplate[] = [
       'red-lenses', 'i-am-the-danger', 'wanna-cook', 'yellow-suits',
       'winter-is-coming', 'mother-of-dragons', 'dare-to-be-different', 'thats-him',
     ],
-    shareImage: shareImage('late-show'),
+    shareImage: wallPreview('late-show'),
     theme: 'hollywood',
   },
   {
@@ -166,7 +162,7 @@ const readyWalls: WallTemplate[] = [
       'siuuu', 'lionel-messi-two-eras', 'ronaldo-7', 'cr7',
       'lionel',
     ],
-    shareImage: shareImage('two-goats'),
+    shareImage: wallPreview('two-goats'),
     theme: 'football',
   },
   {
@@ -180,7 +176,7 @@ const readyWalls: WallTemplate[] = [
       'spider-man-freefall', 'loki-yellow', 'thor-storm', 'hulk',
       'joker', 'worthy',
     ],
-    shareImage: shareImage('mini-grid'),
+    shareImage: wallPreview('mini-grid'),
     theme: 'superheroes',
   },
   {
@@ -193,7 +189,7 @@ const readyWalls: WallTemplate[] = [
     defaultDesigns: [
       'white-shirt', 'smoke',
     ],
-    shareImage: shareImage('double-feature'),
+    shareImage: wallPreview('double-feature'),
     theme: 'cinema',
   },
   {
@@ -213,7 +209,7 @@ const readyWalls: WallTemplate[] = [
       'red-shades', 'thalapathy-collage', 'five-faces', 'signing-off-heart',
       'heart-hands',
     ],
-    shareImage: shareImage('star-wall'),
+    shareImage: wallPreview('star-wall'),
     theme: 'vijay',
   },
   {
@@ -234,7 +230,7 @@ const readyWalls: WallTemplate[] = [
       'avengers', 'iron-man-embers', 'spider-man-skyline', 'thor-inked',
       'loki-emerald', 'the-point',
     ],
-    shareImage: shareImage('house-full'),
+    shareImage: wallPreview('house-full'),
     theme: 'superheroes',
   },
   {
@@ -251,7 +247,7 @@ const readyWalls: WallTemplate[] = [
       'believe', 'kings-in-red', 'my-forever-captain', 'number-33',
       'helmet-off', '07-and-08', 'one-sun-one-moon', 'believe-in-gods-plan',
     ],
-    shareImage: shareImage('big-grid'),
+    shareImage: wallPreview('big-grid'),
     theme: 'cricket',
   },
 ];
@@ -272,7 +268,7 @@ const packs: WallTemplate[] = [
       'the-big-picture-1', 'the-big-picture-4', 'the-big-picture-2', 'the-big-picture-5',
       'the-big-picture-3', 'the-big-picture-6',
     ],
-    shareImage: shareImage('the-big-picture'),
+    shareImage: wallPreview('the-big-picture'),
     theme: 'vijay',
     pack: true,
   },
@@ -286,7 +282,7 @@ const packs: WallTemplate[] = [
     defaultDesigns: [
       'zoro-pirate-hunter', 'one-piece-the-crew', 'never-quit', 'luffy-out-of-the-page',
     ],
-    shareImage: shareImage('straw-hats'),
+    shareImage: wallPreview('straw-hats'),
     theme: 'anime',
     pack: true,
   },
@@ -301,7 +297,7 @@ const packs: WallTemplate[] = [
       'hitman-blue', 'hitman-45-red', 'forever-captain', 'ro-captain-45',
       'hitman', 'goat-on-the-throne',
     ],
-    shareImage: shareImage('hitman-45'),
+    shareImage: wallPreview('hitman-45'),
     theme: 'cricket',
     pack: true,
   },
@@ -316,7 +312,7 @@ const packs: WallTemplate[] = [
       'spider-man-on-the-wing', 'spider-man-selfie', 'spider-man-upside-down', 'spider-man-night-city',
       'spider-man-freefall', 'spider-man-leap', 'lost-in-the-music', 'spider-man-unmasked',
     ],
-    shareImage: shareImage('web-head'),
+    shareImage: wallPreview('web-head'),
     theme: 'spider-man',
     pack: true,
   },
@@ -330,7 +326,7 @@ const packs: WallTemplate[] = [
     defaultDesigns: [
       'tanjiro', 'demon-slayer-corps', 'zenitsu',
     ],
-    shareImage: shareImage('slayers'),
+    shareImage: wallPreview('slayers'),
     theme: 'anime',
     pack: true,
   },
@@ -345,7 +341,7 @@ const packs: WallTemplate[] = [
       'yuvan', 'listen-to-anirudh', 'isai-puyal', 'red-playlist',
       'the-maestro-red', 'maestro',
     ],
-    shareImage: shareImage('side-a'),
+    shareImage: wallPreview('side-a'),
     theme: 'music',
     pack: true,
   },
@@ -359,7 +355,7 @@ const packs: WallTemplate[] = [
     defaultDesigns: [
       'porsche-racing', 'porsche-gt3', 'race-suit',
     ],
-    shareImage: shareImage('full-throttle'),
+    shareImage: wallPreview('full-throttle'),
     theme: 'motorsport',
     pack: true,
   },
@@ -373,7 +369,7 @@ const packs: WallTemplate[] = [
     defaultDesigns: [
       'loki-unchained', 'loki-enthroned', 'loki-engraved',
     ],
-    shareImage: shareImage('trickster'),
+    shareImage: wallPreview('trickster'),
     theme: 'superheroes',
     pack: true,
   },
@@ -387,7 +383,7 @@ const packs: WallTemplate[] = [
     defaultDesigns: [
       'satoru-gojo', 'discipline', 'gojo-ink',
     ],
-    shareImage: shareImage('limitless'),
+    shareImage: wallPreview('limitless'),
     theme: 'anime',
     pack: true,
   },
@@ -402,7 +398,7 @@ const packs: WallTemplate[] = [
       'slow-ride', 'gt-650-red', 'ducati-panigale-v4', 'knee-down',
       'marc-marquez', 'gt-650',
     ],
-    shareImage: shareImage('two-wheels'),
+    shareImage: wallPreview('two-wheels'),
     theme: 'motorsport',
     pack: true,
   },
@@ -417,7 +413,7 @@ const packs: WallTemplate[] = [
       'lord-murugan', 'ganesha', 'vel', 'appane-muruga',
       'lord-muruga-comic', 'gods-plan',
     ],
-    shareImage: shareImage('blessings'),
+    shareImage: wallPreview('blessings'),
     theme: 'devotional',
     pack: true,
   },
@@ -432,7 +428,7 @@ const packs: WallTemplate[] = [
       'get-up', 'comeback', 'why-not-me', 'get-better-every-day',
       'no-one-is-coming', 'take-the-risk',
     ],
-    shareImage: shareImage('grind'),
+    shareImage: wallPreview('grind'),
     theme: 'quotes',
     pack: true,
   },

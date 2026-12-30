@@ -8,6 +8,6 @@ export const demoShopData: ShopData = {
   walls: async () => demoWalls,
   rules: async () => demoRules,
   stall: async () => ({ address: null, hours: null }),
-  findPinState: async () => (pin) => demoPins[pin] ?? null,
+  findPinState: async (pin) => demoPins[pin] ?? null,
   whatsappNumber: async () => null,
 };
