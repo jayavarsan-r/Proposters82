@@ -4,8 +4,8 @@ A quiet off-white shop with near-black panels and one orange. The posters bring 
 replaced "white wall" on 30 December 2026, after the owner found that one plain and asked for a modern
 site with life in it.
 
-`home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall` and
-`bag`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
+`your-photos`, `cards`, `strip`, `poster`, `request` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
@@ -21,6 +21,8 @@ site with life in it.
 6. **The shop's name is made of posters**, in the footer and nowhere else.
 7. **Your own photos leave the phone.** Small prints lie beside a phone at true size, posters hang in a
    room. The photos are of ordinary days, never of film stars.
+8. **A photo editor is a dark table with the real print on it.** The light on the table is the customer's own
+   photo, blurred. The print has its true borders, and you drag the photo right on it.
 
 ## Colours
 

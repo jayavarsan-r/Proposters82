@@ -207,4 +207,48 @@ Choices that are hard to change later.
   menu opens at once. It never reloads while someone browses.
 - **Photos:** eight free ones from Unsplash stand in for the customer's own (`assets/photos/README.md`).
   Film stars there suggested that the shop prints pictures it does not own.
-- **Open:** "Print your photos" leads to the "Not built yet" page until Stage 5.
+- "Print your photos" led to the "Not built yet" page until Stage 5 (see 29).
+
+## 29. Customer photos live in the browser's own database until the order
+
+- **Choice:** IndexedDB `pp-photos` holds a redrawn copy of each photo: upright, at most 4961 px on the
+  long side, as JPEG. Drawing it again removes the place, the date and the phone model. Unfinished work and
+  the bag, in local storage, name photos by a random id only.
+- **Rejected:** local storage (the contract forbids it, and it holds about 5 MB), and sending photos to the
+  server early (they would leave the phone before the customer agrees).
+- **Where nothing can be kept** (some in-app and private windows), photos stay in memory and the page says
+  so, with the way to Chrome or Safari.
+- **Limits:** 24 photos on the phone at a time, 10 MB each. JPEG, PNG and WebP are told by their first
+  bytes, not by their name. HEIC gets its own help text.
+
+## 30. One crop rule, stored relative to the photo
+
+- **Choice:** a crop is `fill` or `fit`, a zoom in percent, and a middle in ten-thousandths of the photo.
+  `placePhoto()` turns it into the part of the photo and the place on the paper. The editor, the wall, the
+  bag and later the print file all use it.
+- **Reason:** no pixels are stored, so a small preview and the full photo give the same print.
+- **Sharpness** is worked out from the same result. Under 150 dots an inch the customer picks another photo,
+  a smaller size or "Print anyway".
+
+## 31. An own photo on a wall is a design with the address `photo-…`
+
+- **Choice:** cropping a photo as a poster makes a "cut" with a random id. Its slug is `photo-<id>`, or
+  `photo-wide-<id>` on its side. Walls, links, undo, the bag and the prices treat it like any design.
+- **Links:** a shared link says only that a photo hangs there. On another phone that place is empty and the
+  page explains why.
+- **Rejected:** a second kind of print beside designs. Every wall rule would have needed two versions.
+
+## 32. What the server does with photo prints so far
+
+- **Permission:** an order with photos is refused without the tick "These photos are mine, or I have
+  permission to print them." The deletion times stand next to it.
+- **Message:** it counts pieces and never holds a caption, a note, the text of a request or a photo link.
+- **Four photos for ₹49** are exactly four prints. The server refuses more.
+- **Not yet:** nothing is uploaded or deleted, because demo orders are not saved. Upload with progress and
+  retry, shrinking to 300 dots an inch and the 40 MB limit are Stage 6. The daily deletion is Stage 7.
+
+## 33. The calendar is built and hidden
+
+- `/customize/calendar` answers 404 and nothing links to it while `rules.calendar` is `null`. A price is all
+  it needs. It was checked with a test price in a copy of the project.
+- The week starts on Sunday, which is printed in red.

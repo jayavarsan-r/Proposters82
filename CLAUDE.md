@@ -7,9 +7,9 @@ one orange, a turning hall of posters first, and posters shown in real rooms.
 
 ## Current stage
 
-**Stage 4, second round**: new look, walls that arrange themselves, combo packs and 297 designs, on branch
-`fresh-look` (cut from `stage-4-studio`), waiting for the owner's review. Next is Stage 5, photos. One
-stage at a time, one branch each. The owner merges.
+**Stage 5, your photos**: Polaroid-style prints, strips, photo posters, design requests and a hidden
+calendar, on branch `stage-5-photos` (cut from `fresh-look`), waiting for the owner's review. Next is
+Stage 6, orders. One stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -43,7 +43,12 @@ stage at a time, one branch each. The owner merges.
 - A combo pack is a ready wall with `pack: true` (`app/data/demo/shop.ts`, helpers in `app/lib/packs.ts`).
 - Rooms are photos with a measured wall (`app/lib/rooms.ts`), so prints on them are to scale. Sources and
   licence are in `assets/rooms/README.md`. No phone beside A3, A4 or A6 posters.
-- `SAMPLE_PHOTOS` (`app/lib/photos.ts`) stand in for the customer's own photos. The menu's collections come
+- `placePhoto()` in `app/domain/crop.ts` is the only crop rule. Never crop with CSS or by hand.
+- Customer photos live in IndexedDB (`app/lib/photo-box.ts`). Local storage, links, messages and logs get
+  their random id at most. `app/lib/unfinished.ts` keeps the work in the editors, `photo-items.ts` its shapes.
+- An own photo on a wall is a design with the slug `photo-…` (`app/lib/own-photos.ts`). Look designs up with
+  `findDesign()`, so that these are found too.
+- `SAMPLE_PHOTOS` (`app/lib/photos.ts`) are examples on the pages, never a customer's. The menu's collections come
   from the root loader, which is on every page, so keep it small.
 - The studio's address holds the whole wall (`app/lib/wall-link.ts`). Drafts and shared links are that
   address, so old ones must keep opening. It never holds photos or names.
@@ -69,6 +74,9 @@ stage at a time, one branch each. The owner merges.
 - Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
-- "Use my photo" in the studio waits for Stage 5. Touch was only tested in an emulated phone.
+- Photos never leave the phone yet. Upload with progress and retry, shrinking to 300 dots an inch and the 40 MB
+  limit are Stage 6. Print files and the daily deletion are Stage 7.
+- The calendar has no price, so its page answers 404. Set `calendar` in `app/data/demo/shop.ts` to see it.
+- Touch, the photo picker and Instagram's browser were only tested in an emulated phone.
 - Links to pages from later stages open a "Not built yet" page.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.
