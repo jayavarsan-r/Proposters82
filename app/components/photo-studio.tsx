@@ -4,7 +4,7 @@ import { formatRupees } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { FINISHED } from '~/domain/sizes';
 import { formatSizeCm, mm, type Size } from '~/domain/units';
-import { PHONE, SAMPLE_PHOTOS, type SamplePhoto } from '~/lib/photos';
+import { PHONE, SAMPLE_PHOTOS, samplePicture, type SamplePhoto } from '~/lib/photos';
 import { WALL_ROOMS } from '~/lib/rooms';
 import { CheckIcon } from './icons';
 import { CardPrint, StripPrint } from './photo-print';
@@ -87,11 +87,13 @@ export function PhotoStudio({ rules }: { rules: ShopRules }) {
     };
   }, [touched]);
 
-  const choices: { kind: Kind; name: string; about: string; price: string }[] = [
-    { kind: 'card', name: 'Polaroid-style', about: `${formatSizeCm(FINISHED.card)}, ${least.card} or more`, price: formatRupees(rules.card) },
-    { kind: 'strip', name: 'Photo strip', about: `4 photos, ${formatSizeCm(FINISHED.stripWide)}, ${least.strip} or more`, price: formatRupees(rules.strip) },
-    { kind: 'poster', name: 'Poster', about: 'A6, A4 or A3', price: `from ${formatRupees(rules.poster.a6)}` },
+  const choices: { kind: Kind; name: string; about: string; price: string; page: string }[] = [
+    { kind: 'card', name: 'Polaroid-style', about: `${formatSizeCm(FINISHED.card)}, ${least.card} or more`, price: formatRupees(rules.card), page: 'prints' },
+    { kind: 'strip', name: 'Photo strip', about: `4 photos, ${formatSizeCm(FINISHED.stripWide)}, ${least.strip} or more`, price: formatRupees(rules.strip), page: 'strip' },
+    { kind: 'poster', name: 'Poster', about: 'A6, A4 or A3', price: `from ${formatRupees(rules.poster.a6)}`, page: 'poster' },
   ];
+
+  const open = choices.find((choice) => choice.kind === kind)!;
 
   return (
     <section ref={section} className={`panel ${styles.studio}`} data-tone="accent" aria-labelledby="photos-title">
@@ -117,8 +119,8 @@ export function PhotoStudio({ rules }: { rules: ShopRules }) {
             </label>
           ))}
         </fieldset>
-        <p className={styles.aboutChosen}>{choices.find((choice) => choice.kind === kind)!.about}</p>
-        <Link to="/customize" className="button">
+        <p className={styles.aboutChosen}>{open.about}</p>
+        <Link to={`/customize/${open.page}`} className="button">
           Print your photos
         </Link>
       </div>
@@ -134,13 +136,13 @@ export function PhotoStudio({ rules }: { rules: ShopRules }) {
             {kind === 'card' &&
               from(chosen - CARDS + 1 + SAMPLE_PHOTOS.length, CARDS).map(({ image, about }, index) => (
                 <div key={about} className={styles.print} data-place={`card-${CARDS - 1 - index}`} style={paper(FINISHED.card)}>
-                  <CardPrint photo={image} />
+                  <CardPrint picture={samplePicture(image)} />
                 </div>
               ))}
             {kind === 'strip' &&
               CAPTIONS.map((caption, index) => (
                 <div key={caption} className={styles.print} data-place={`strip-${index}`} style={paper(FINISHED.stripWide)}>
-                  <StripPrint photos={from(chosen + index * 2, 4).map(({ small }) => small)} caption={caption} />
+                  <StripPrint pictures={from(chosen + index * 2, 4).map(({ small }) => samplePicture(small))} caption={caption} />
                 </div>
               ))}
           </div>

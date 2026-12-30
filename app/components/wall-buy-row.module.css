@@ -1,5 +1,6 @@
 .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .row p { font-size: 38px; line-height: 1; font-weight: 700; font-stretch: 80%; letter-spacing: -0.035em; }
+.row p[data-words] { font-size: 24px; }
 .row > :last-child { flex: 1; max-width: 420px; }
 /* A tall wall fills a phone, so the price and the button stay at the bottom of the screen */
 @media (max-width: 1023px) {

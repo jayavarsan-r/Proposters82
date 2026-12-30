@@ -1,0 +1,23 @@
+.example { --most-h: 82cqh; --most-w: 30cqw; }
+.example[data-fan='0'] { z-index: 3; transform: translate(-50%, -50%) rotate(-2deg); }
+.example[data-fan='1'] { z-index: 2; transform: translate(-150%, -46%) rotate(-8deg); }
+.example[data-fan='2'] { z-index: 1; transform: translate(50%, -47%) rotate(6deg); }
+
+/* The strip, and the open photo larger beside it */
+.pair { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(16px, 5cqw, 64px); padding: 20px; }
+.strip { position: relative; flex: none; height: min(100%, 780px); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 44px rgb(0 0 0 / 0.42); }
+.strip svg { display: block; width: 100%; height: 100%; box-shadow: none; }
+.strip button { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); font-size: 22px; font-weight: 700; }
+.strip button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--accent); }
+.close { flex: 1; min-width: 0; max-width: min(620px, 96cqh); display: grid; gap: 8px; }
+.close p { font-weight: 650; }
+.close .tip { font-weight: 400; color: rgb(255 255 255 / 0.86); }
+.photo { position: relative; width: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 4px; background: rgb(255 255 255 / 0.14); text-align: center; }
+.photo svg { display: block; box-shadow: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .example { animation: land 700ms var(--spring) backwards; }
+  .example[data-fan='1'] { animation-delay: 90ms; }
+  .example[data-fan='2'] { animation-delay: 180ms; }
+}
+@keyframes land { from { opacity: 0; transform: translate(-50%, -20%) rotate(-10deg) scale(0.8); } }

@@ -19,6 +19,8 @@ export default {
     '/wall',
     ...paths('wall', demoWalls),
     '/wall/empty',
+    '/customize',
+    ...['prints', 'strip', 'poster', 'design'].map((page) => `/customize/${page}`),
     '/cart',
     '/order-sent',
   ],

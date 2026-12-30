@@ -1,0 +1,5 @@
+.stepper { display: inline-flex; align-items: center; border-radius: 99px; background: var(--surface); }
+.stepper button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; font-size: 20px; }
+.stepper button:hover:not(:disabled) { background: var(--rule); }
+.stepper button:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
+.stepper output { min-width: 26px; text-align: center; font-weight: 550; }

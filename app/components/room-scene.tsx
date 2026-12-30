@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react';
 import type { Hmm, Size } from '~/domain/units';
+import type { Picture } from '~/lib/own-photos';
 import type { Look, Room } from '~/lib/rooms';
+import { PosterPrint } from './photo-print';
 import styles from './room-scene.module.css';
 
 export interface RoomPrint {
   slug: string;
   image: string;
+  /** The customer's own photo with its crop. Then `image` is not used. */
+  picture?: Picture;
   /** Empty when the words beside the picture already say it. */
   alt: string;
   paper: Size;
@@ -44,7 +48,7 @@ export function RoomScene({ room, prints, look, small = false, className }: Room
           alt=""
           loading="lazy"
         />
-        {prints.map(({ slug, image, alt, paper, x, y }) => (
+        {prints.map(({ slug, image, picture, alt, paper, x, y }) => (
           <span
             key={slug}
             className={styles.print}
@@ -56,7 +60,7 @@ export function RoomScene({ room, prints, look, small = false, className }: Room
               height: share(paper.height, photo.height),
             }}
           >
-            <img src={image} alt={alt} loading="lazy" />
+            {picture ? <PosterPrint picture={picture} paper={paper} /> : <img src={image} alt={alt} loading="lazy" />}
           </span>
         ))}
       </div>

@@ -6,7 +6,7 @@
 /* Paper on a wall: a thin dark edge below, a soft shadow, and a little light from above */
 .print { position: absolute; box-shadow: 0 1px 2px rgb(20 12 6 / 0.45), 0 0.7cqw 1.5cqw rgb(20 12 6 / 0.36); }
 .print::after { content: ''; position: absolute; inset: 0; background: linear-gradient(165deg, rgb(255 255 255 / 0.13), transparent 42%, rgb(0 0 0 / 0.09)); }
-.print img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--light); }
+.print img, .print svg { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: none; filter: var(--light); }
 
 @media (prefers-reduced-motion: no-preference) {
   .wall { animation: appear 600ms ease; }

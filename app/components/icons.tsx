@@ -106,3 +106,8 @@ export const PackIcon = () => (
     <path d="M8 8.5h11v11H8zM5 15.5V5h10.5" />
   </Icon>
 );
+export const GripIcon = () => (
+  <Icon>
+    <path d="M5 9.500h14M5 14.500h14" />
+  </Icon>
+);

@@ -1,0 +1,12 @@
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+/* A sheet on the bench that fills up while they type */
+.sheet { --ratio: 0.707; position: absolute; left: 50%; top: 50%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 4cqh; width: min(76cqw, calc(82cqh * var(--ratio))); aspect-ratio: var(--ratio); padding: 5cqh; overflow: hidden; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 44px rgb(0 0 0 / 0.42); transform: translate(-50%, -50%) rotate(-1.2deg); transition: width 500ms var(--spring); }
+.sheet[data-shape='A whole wall'] { --ratio: 1.5; }
+.sheet[data-shape='Photo strip'] { --ratio: 0.42; }
+.pictures { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+.pictures img { flex: 1 1 40%; min-width: 0; height: 100%; max-height: 100%; object-fit: cover; }
+.pictures img:nth-last-child(n + 3), .pictures img:nth-last-child(n + 3) ~ img { height: calc(50% - 3px); }
+.pictures span { flex: 1; display: grid; place-items: center; border: 1.5px dashed var(--edge); color: var(--muted); text-align: center; }
+.words { font-size: clamp(22px, 6cqh, 62px); line-height: 0.95; font-weight: 750; font-stretch: 78%; letter-spacing: -0.03em; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.small { color: var(--muted); font-size: 16px; line-height: 1.3; }

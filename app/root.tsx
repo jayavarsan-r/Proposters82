@@ -54,7 +54,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>('root');
   const demo = data?.demo ?? true;
   // The editor needs the whole screen, so the tabs at the bottom step aside.
-  const editing = useLocation().pathname.startsWith('/wall/');
+  const editing = /^\/(wall|customize)\/./.test(useLocation().pathname);
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
       <head>
