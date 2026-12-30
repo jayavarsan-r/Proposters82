@@ -110,6 +110,11 @@ test('a new design is checked, published and told to the shop', async ({ page })
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('link', { name: 'See it in the shop' })).toBeVisible();
 
+  await page.getByLabel('A6 price in rupees').fill('25');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByLabel('A6 price in rupees')).toHaveValue('25');
+
   // The pages of the shop are made by a build, and one button asks for it
   const builds = async () => ((await (await fetch(`${STAND_IN}/stand-in/build`)).json()) as { builds: number }).builds;
   const before = await builds();
@@ -194,8 +199,8 @@ test('the daily job is refused without its secret, and deletes photos in time', 
   const run = async () => (await request.get('/api/daily', { headers: { Authorization: `Bearer ${SECRET}` } })).json();
   expect(await run()).toMatchObject({ photosDeleted: 0, problems: [], backup: expect.stringMatching(/^pro-posters-/) });
   await sql(`update public.orders set created_at = now() - interval '8 days'`);
-  expect(await run()).toEqual({ photosDeleted: 3, problems: [], backup: null });
-  expect(await run()).toEqual({ photosDeleted: 0, problems: [], backup: null });
+  expect(await run()).toMatchObject({ photosDeleted: 3, problems: [], backup: null });
+  expect(await run()).toMatchObject({ photosDeleted: 0, problems: [], backup: null });
   expect((await files()).filter((name) => photos.includes(name))).toEqual([]);
 
   await openPortal(page, `/admin/orders/${reference}`);

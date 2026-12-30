@@ -4,7 +4,7 @@ import styles from '~/components/portal/more.module.css';
 import { LeaveIcon, MoneyIcon, SettingsIcon } from '~/components/icons';
 import { env } from '~/config/env.server';
 import { STORE_FULL, STORE_NEARLY_FULL } from '~/domain/photo-upload';
-import { listBackups, saveBackup } from '~/owner/daily.server';
+import { askForBuild, listBackups, saveBackup } from '~/owner/daily.server';
 import { answer, ask, refuse } from '~/owner/portal.server';
 import { requireOwner } from '~/owner/session.server';
 import type { Route } from './+types/admin.more';
@@ -35,13 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (what === 'build') {
     if (env.APP_MODE !== 'live' || !env.REBUILD_URL) return refuse(owner, 'This shop has no REBUILD_URL yet. docs/live-setup.md says how to add it.');
-    try {
-      // Never told to the page or the log: whoever knows this address can start builds
-      const started = await fetch(env.REBUILD_URL, { method: 'POST', signal: AbortSignal.timeout(10_000) });
-      if (!started.ok) return refuse(owner, 'The host did not start the update. Try again in a few minutes.');
-    } catch {
-      return refuse(owner, 'The host did not answer. Try again in a few minutes.');
-    }
+    if (!(await askForBuild(env.REBUILD_URL))) return refuse(owner, 'The host did not start the update. Try again in a few minutes.');
     await owner.supabase.asOwner(owner.token, 'note_build');
     return answer(owner, null);
   }
@@ -97,7 +91,7 @@ export default function AdminMore({ loaderData: { lastJob, used, backups } }: Ro
 
         <section aria-labelledby="backup">
           <h2 id="backup">Backup</h2>
-          <p>Every order, design, wall and setting in one file. It holds your customers’ names, so keep it private. Photos are not in it.</p>
+          <p>Every order, design, wall and setting in one file. It holds your customers’ names and PIN codes, so keep it private. Photos are not in it.</p>
           <Form method="post" reloadDocument>
             <button type="submit" name="do" value="backup" className="button">Download backup</button>
           </Form>

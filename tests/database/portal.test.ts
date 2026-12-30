@@ -362,16 +362,20 @@ describe('the daily job', () => {
     }
   }, 60_000);
 
+  const later = new Date(Date.now() + 3_600_000).toISOString();
+  /** With a shop that was built after every change. */
+  const daily = (builtAt = later) => runDailyJob(shop.supabase, { builtAt, rebuildUrl: `${shop.standIn.url}/stand-in/build` });
+
   it('deletes the files, makes one backup, and does no harm when it runs again', async () => {
     const reference = await shop.order(request({ items: withFour, photos: FOUR, shownTotal: rupees(347) }));
     const before = shop.standIn.files.size;
     expect(before).toBeGreaterThan(0);
     await age('orders', 'created_at', 8);
-    const first = await runDailyJob(shop.supabase);
-    expect(first).toEqual({ photosDeleted: before, backup: expect.stringMatching(/^pro-posters-\d{4}-\d{2}-\d{2}\.json$/), problems: [] });
+    const first = await daily();
+    expect(first).toEqual({ photosDeleted: before, backup: expect.stringMatching(/^pro-posters-\d{4}-\d{2}-\d{2}\.json$/), built: false, problems: [] });
     expect([...shop.standIn.files.keys()]).toEqual([`backups/${first.backup}`]);
     expect((await read(reference)).events.map(({ event }) => event)).toContain('photosDeleted');
-    expect(await runDailyJob(shop.supabase)).toEqual({ photosDeleted: 0, backup: null, problems: [] });
+    expect(await daily()).toEqual({ photosDeleted: 0, backup: null, built: false, problems: [] });
     // The backup is no customer photo, and stays
     expect(shop.standIn.files.size).toBe(1);
   });
@@ -381,13 +385,25 @@ describe('the daily job', () => {
     await age('orders', 'created_at', 8);
     await shop.database.db.exec('alter function public.note_deleted(text[]) rename to note_deleted_away');
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const broken = await runDailyJob(shop.supabase);
+    const broken = await daily();
     quiet.mockRestore();
     await shop.database.db.exec('alter function public.note_deleted_away(text[]) rename to note_deleted');
     expect(broken).toMatchObject({ photosDeleted: 0, backup: expect.any(String), problems: ['Some photos could not be deleted.'] });
     expect(await portal('portal_state')).toMatchObject({ lastJob: { finished: true, problems: broken.problems } });
-    expect((await runDailyJob(shop.supabase)).problems).toEqual([]);
+    expect((await daily()).problems).toEqual([]);
     expect(await due()).toBe(0);
+  });
+
+  it('updates the shop when the owner changed it and did not ask', async () => {
+    expect(await daily('2020-01-01T00:00:00Z')).toMatchObject({ built: true, problems: [] });
+    const state = (await portal('portal_state')) as { shopChangedAt: string; buildAskedAt: string };
+    expect(state.buildAskedAt > state.shopChangedAt).toBe(true);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const alone = await runDailyJob(shop.supabase, { builtAt: '2020-01-01T00:00:00Z', rebuildUrl: 'http://127.0.0.1:9/secret-address' });
+    expect(alone).toMatchObject({ built: false, problems: ['The shop could not be updated.'] });
+    expect(JSON.stringify(quiet.mock.calls.map((call) => call.map(String)))).not.toContain('secret-address');
+    quiet.mockRestore();
+    expect(await runDailyJob(shop.supabase, { builtAt: '2020-01-01T00:00:00Z', rebuildUrl: undefined })).toMatchObject({ built: false, problems: [] });
   });
 
   it('keeps the last four weekly copies, and one from the button', async () => {

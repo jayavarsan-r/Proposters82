@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { data, Link, redirect, useFetcher } from 'react-router';
+import { data, Link, redirect, useFetcher, type FetcherWithComponents } from 'react-router';
 import { z } from 'zod';
 import { Act, Field } from '~/components/portal/act';
 import { CutPreview } from '~/components/portal/cut-preview';
@@ -60,8 +60,9 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function AdminDesign({ loaderData }: Route.ComponentProps) {
-  // Another version of the design is another form
-  return <DesignForm key={JSON.stringify(loaderData.design)} {...loaderData} />;
+  // Another version of the design is another form. What was said about the last one stays
+  const fetcher = useFetcher<Outcome>();
+  return <DesignForm key={JSON.stringify(loaderData.design)} fetcher={fetcher} {...loaderData} />;
 }
 
 interface DesignFormProps {
@@ -71,12 +72,12 @@ interface DesignFormProps {
   large: string | null;
   /** The address of the public store. */
   store: string;
+  fetcher: FetcherWithComponents<Outcome>;
 }
 
 const rupees = (text: string) => (/^\d{1,5}$/.test(text.trim()) && Number(text) > 0 ? Number(text) * 100 : null);
 
-function DesignForm({ design, collections, usual, large, store }: DesignFormProps) {
-  const fetcher = useFetcher<Outcome>();
+function DesignForm({ design, collections, usual, large, store, fetcher }: DesignFormProps) {
   const busy = fetcher.state !== 'idle';
   const [fields, setFields] = useState({
     title: design.title, titleTamil: design.titleTamil ?? '', sku: design.sku, description: design.description, words: design.searchWords.join(', '),

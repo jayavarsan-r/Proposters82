@@ -86,8 +86,13 @@ as $$
   with run as (insert into public.job_runs default values returning id)
   select jsonb_build_object('run', (select id from run),
     -- Every seven days, with half a day of play because the job has no exact hour
-    'backupDue', not exists (select 1 from public.job_runs where backup is not null and started_at > now() - interval '6 days 12 hours'))
+    'backupDue', not exists (select 1 from public.job_runs where backup is not null and started_at > now() - interval '6 days 12 hours'),
+    'shopChangedAt', (select shop_changed_at from public.settings))
 $$;
+-- The job started a build, because the owner changed something and did not ask for one
+create function public.note_build_by_job() returns void
+language sql security invoker set search_path = ''
+as $$ update public.settings set build_asked_at = now() where true $$;
 create function public.finish_job(p_run bigint, p_photos integer, p_backup text, p_problems text[]) returns void
 language sql security invoker set search_path = ''
 as $$
@@ -171,10 +176,10 @@ begin
 end
 $$;
 
-revoke execute on function public.photos_to_delete(integer), public.note_deleted(text[]), public.tidy_up(), public.start_job(),
+revoke execute on function public.photos_to_delete(integer), public.note_deleted(text[]), public.tidy_up(), public.start_job(), public.note_build_by_job(),
   public.finish_job(bigint, integer, text, text[]), public.backup_tables(), public.make_backup(), public.restore_backup(jsonb),
   public.portal_state() from public, anon, authenticated;
-grant execute on function public.photos_to_delete(integer), public.note_deleted(text[]), public.tidy_up(), public.start_job(),
+grant execute on function public.photos_to_delete(integer), public.note_deleted(text[]), public.tidy_up(), public.start_job(), public.note_build_by_job(),
   public.finish_job(bigint, integer, text, text[]), public.backup_tables(), public.make_backup(), public.restore_backup(jsonb)
   to service_role;
 grant execute on function public.portal_state() to authenticated;
