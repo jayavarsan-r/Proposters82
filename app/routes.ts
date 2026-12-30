@@ -27,6 +27,8 @@ export default [
       index('routes/admin.today.tsx'),
       route('orders', 'routes/admin.orders.tsx'),
       route('orders/:reference', 'routes/admin.order.tsx'),
+      route('print', 'routes/admin.print.tsx'),
+      route('files', 'routes/admin.files.tsx'),
     ]),
     route('photos', 'routes/admin.photos.ts'),
   ]),

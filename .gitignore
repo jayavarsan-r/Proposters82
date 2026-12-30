@@ -12,3 +12,5 @@ playwright-report/
 
 # Original print files: hundreds of MB. The shop uses the small copies in assets/posters.
 /design/
+# Made from them by `npm run print-files`
+/print-files/
