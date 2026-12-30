@@ -4,6 +4,9 @@ import { CardPrint } from '~/components/photo-print';
 import { PhotoItemRow } from '~/components/photo-item-row';
 import { Stepper } from '~/components/stepper';
 import { WallPicture } from '~/components/wall-picture';
+import { RobotCheck, type RobotCheckHandle } from '~/components/robot-check';
+import { UploadList } from '~/components/upload-list';
+import { env } from '~/config/env.server';
 import { shopData } from '~/data/index.server';
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
@@ -12,14 +15,17 @@ import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
 import { hasPhotos, photosFor, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
-import { useLastOrder } from '~/lib/last-order';
-import { paperOf } from '~/lib/own-photos';
+import { finishAttempt, keepLastOrder, useAttempt, useLastOrder } from '~/lib/checkout';
+import { cutOf, paperOf } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
+import { photoUses } from '~/lib/photo-uses';
+import { readyPhotos } from '~/lib/ready-photos';
 import { productLink } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
+import { useSendOrder, type SendResult, type Step } from '~/lib/use-send-order';
 import { SAMPLE_PHOTOS, samplePicture } from '~/lib/photos';
 import { startingWall, wallLink } from '~/lib/wall-link';
-import { describeBlocker, type OrderRequest, type OrderResult } from '~/orders/order';
+import { describeBlocker, type OrderRequest } from '~/orders/order';
 import type { Route } from './+types/cart';
 import styles from './cart.module.css';
 
@@ -29,7 +35,8 @@ export async function loader() {
     shopData.products(),
     shopData.rules(),
   ]);
-  return { walls, products, rules };
+  // Null in the demo, which sends no photos and saves nothing
+  return { walls, products, rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
 }
 
 export const meta: Route.MetaFunction = () => [
@@ -38,13 +45,20 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 const ENLARGED = 'Bigger than the original design. We check it before we print.';
-const NOT_SAVED = 'We could not reach the shop, so your order was not sent. Your bag is safe. Check your connection and try again.';
+const NOT_SAVED = 'We could not reach the shop, so your order was not saved. Your bag is safe. Check your connection and try again.';
 
 /** The server's answer, and the bag it was about. A later change to the bag makes it out of date. */
-type Answer = { about: string; result: OrderResult | { status: 'failed' } };
+type Answer = { about: string; result: SendResult['result'] };
+
+const BUSY: Record<Exclude<Step, 'idle'>, string> = {
+  preparing: 'Preparing your photos…',
+  checking: 'Checking your order…',
+  sending: 'Sending your photos…',
+  saving: 'Saving your order…',
+};
 
 export default function Cart({ loaderData }: Route.ComponentProps) {
-  const { walls, products, rules } = loaderData;
+  const { walls, products, rules, siteKey } = loaderData;
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const { items, remove, setQuantity } = useBag();
@@ -54,7 +68,10 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const [mayPrint, setMayPrint] = useState(false);
   const box = usePhotoBox();
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [sending, setSending] = useState(false);
+  const { step, sending, send, retry, cancel } = useSendOrder();
+  const { last } = useLastOrder();
+  const { replaces } = useAttempt();
+  const robot = useRef<RobotCheckHandle>(null);
   const inFlight = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
   const pinField = useRef<HTMLInputElement>(null);
@@ -83,7 +100,13 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     return (
       <main className="section">
         <h1>Your bag is empty</h1>
-        <p className={styles.emptyText}>Take a combo pack, or pick single posters.</p>
+        {last ? (
+          <p className={styles.emptyText}>
+            Your order {last.order.reference} is {last.order.saved ? 'saved' : 'ready'}. <Link to="/order-sent">See your message</Link>
+          </p>
+        ) : (
+          <p className={styles.emptyText}>Take a combo pack, or pick single posters.</p>
+        )}
         <div className={styles.emptyActions}>
           <Link to="/packs" className="button">
             See combo packs
@@ -107,14 +130,17 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const ownQuote = quoteBag(groups.map(({ line }) => line), handover, rules);
   const quote = changedQuote ?? ownQuote;
   const errors = result?.status === 'fieldErrors' ? result.errors : {};
+  const storeFull = result?.status === 'storeFull';
+  const busy = step !== 'idle';
   const problemText =
     result?.status === 'refused' ? result.message
+    : storeFull ? 'We have no room for more photos just now. Save your order, then send us the photos on WhatsApp.'
     : result?.status === 'failed' ? NOT_SAVED
     : [...(missing ? ['A photo in your bag is not on this phone any more.'] : []), ...quote.blockers.map(describeBlocker)].join(' ');
   const offerFour = quote.canAddPhotos && !items.some(({ kind }) => kind === 'addOn');
   const onlyQuote = quote.quoteNeeded && quote.knownTotal === 0;
 
-  async function send(event: FormEvent) {
+  async function order(event: FormEvent) {
     event.preventDefault();
     // A ref, because a second tap can arrive before the disabled button is on screen.
     if (inFlight.current) return;
@@ -123,35 +149,42 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
       return;
     }
     inFlight.current = true;
-    setSending(true);
-    const request: OrderRequest = { items, handover, firstName, pin, mayPrint, shownTotal: quote.knownTotal };
-    let next: Answer['result'];
-    try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-      if (!response.ok) throw new Error(String(response.status));
-      next = (await response.json()) as OrderResult;
-    } catch {
-      next = { status: 'failed' };
-    }
+    const designs = items.flatMap((item) => (item.kind === 'wall' ? item.designs : item.kind === 'poster' ? [item.design] : []));
+    const cuts = box.cuts.filter(({ id }) => designs.some((design) => cutOf(design) === id));
+    const request: OrderRequest = {
+      items, handover, firstName, pin, mayPrint, shownTotal: quote.knownTotal,
+      cuts: cuts.map(({ id, photo, crop, wide }) => ({ id, photo, crop, wide })),
+      photosLater: storeFull,
+    };
+    const sent = await send({
+      request,
+      photos: async () => (siteKey === null || storeFull ? [] : readyPhotos(box.photos, photoUses(groups, cuts, box.photos))),
+      robotToken: async () => (siteKey === null ? '' : robot.current!.take()),
+    });
     inFlight.current = false;
-    setSending(false);
-    if (next.status === 'ready') {
-      useLastOrder.setState({ order: next.order });
+    if (sent?.result.status === 'ready') {
+      finishAttempt(sent.result.order, sent.checkout);
       navigate('/order-sent');
-      return;
+    } else if (sent) {
+      setAnswer({ about, result: sent.result });
     }
-    setAnswer({ about, result: next });
   }
+  const stopSending = () => {
+    inFlight.current = false;
+    cancel();
+  };
 
   return (
     <main className={styles.page}>
       <div className={styles.bag}>
         <h1>Your bag</h1>
-        <ul className={styles.groups}>
+        {replaces && (
+          <p className={`notice ${styles.changing}`}>
+            You are changing order {replaces.reference}. The new order takes its place.{' '}
+            <button type="button" className={styles.remove} onClick={keepLastOrder}>Keep both orders</button>
+          </p>
+        )}
+        <ul className={styles.groups} inert={busy}>
           {groups.map((group) => {
             const { id } = group.item;
             const row = {
@@ -199,8 +232,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         </div>
       </div>
 
-      <form id="order" className={styles.form} onSubmit={send} noValidate>
-        <fieldset className={styles.handover}>
+      <form id="order" className={styles.form} onSubmit={order} noValidate>
+        <fieldset className={styles.handover} disabled={busy}>
           <legend>How should we get it to you?</legend>
           {([['delivery', 'Deliver it'], ['pickup', 'I’ll pick it up']] as const).map(([value, label]) => (
             <label key={value}>
@@ -210,7 +243,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           ))}
         </fieldset>
 
-        <div className={styles.fields}>
+        <fieldset className={styles.fields} disabled={busy}>
           <div>
             <label htmlFor="first-name">First name</label>
             <input
@@ -243,7 +276,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
               <p id="pin-help" className={styles.help}>We deliver in Tamil Nadu. You send the full address on WhatsApp.</p>
             </div>
           )}
-        </div>
+        </fieldset>
 
         {withPhotos && (
           <div className={styles.rights}>
@@ -252,6 +285,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
                 ref={rightsField}
                 type="checkbox"
                 checked={mayPrint}
+                disabled={busy}
                 onChange={(event) => setMayPrint(event.target.checked)}
                 aria-invalid={Boolean(errors.mayPrint) && !mayPrint}
                 aria-describedby={errors.mayPrint ? 'rights-error rights-help' : 'rights-help'}
@@ -286,7 +320,10 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             <p ref={problem} tabIndex={-1} className="notice">{problemText}</p>
           ) : null}
         </div>
-
+        {sending.length > 0 && (
+          <UploadList sending={sending} photos={box.photos} saving={step === 'saving'} onRetry={retry} onCancel={stopSending} />
+        )}
+        {siteKey !== null && <RobotCheck siteKey={siteKey} ref={robot} />}
       </form>
 
       {/* Outside the form, so on a phone it stays in reach along the whole bag */}
@@ -294,8 +331,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         <p>
           <span>{quote.quoteNeeded && !onlyQuote ? 'Total + quote' : 'Total'}</span> {onlyQuote ? 'Quote needed' : formatRupees(quote.knownTotal)}
         </p>
-        <button type="submit" form="order" className="button" disabled={sending || gone.length > 0}>
-          {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
+        <button type="submit" form="order" className="button" disabled={busy || gone.length > 0}>
+          {busy ? BUSY[step] : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : storeFull ? 'Save without photos' : 'Order on WhatsApp'}
         </button>
       </div>
     </main>

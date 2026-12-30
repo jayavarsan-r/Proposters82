@@ -9,7 +9,7 @@ export const MOST_OF_ONE = 99;
 
 const id = z.string().min(1).max(40);
 /** A photo in the photo box of this phone. The picture itself never leaves the box. */
-const photoId = z.string().regex(/^[a-z0-9]{1,40}$/);
+export const photoId = z.string().regex(/^[a-z0-9]{1,40}$/);
 const quantity = z.int().min(1).max(MOST_OF_ONE);
 const tenThousandth = z.int().min(0).max(10000);
 

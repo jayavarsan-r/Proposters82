@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useLastOrder } from '~/lib/last-order';
+import { changeLastOrder, useLastOrder } from '~/lib/checkout';
 import { useHydrated } from '~/lib/use-hydrated';
 import type { Route } from './+types/order-sent';
 import styles from './order-sent.module.css';
@@ -23,7 +23,7 @@ async function copyText(element: HTMLElement): Promise<boolean> {
 
 export default function OrderSent() {
   const hydrated = useHydrated();
-  const { order } = useLastOrder();
+  const order = useLastOrder().last?.order;
   const message = useRef<HTMLParagraphElement>(null);
   const [copied, setCopied] = useState<boolean | null>(null);
 
@@ -44,15 +44,20 @@ export default function OrderSent() {
   return (
     <main className={styles.page}>
       <div className={styles.inner}>
-        <h1>Your message is ready.</h1>
+        <h1>{order.saved ? 'Your order is saved.' : 'Your message is ready.'}</h1>
         <p className={styles.lead}>
           Reference <strong>{order.reference}</strong>
+          {order.saved && '. Now send us this message, so that we can confirm it. You pay nothing before that.'}
         </p>
         <p ref={message} className={styles.message}>{order.message}</p>
-        <p className="notice">
-          This is a demo. The order was not saved, and nothing was sent.
-          {!order.whatsappUrl && ' The WhatsApp button will show here once the shop adds its number.'}
-        </p>
+        {!order.saved ? (
+          <p className="notice">
+            This is a demo. The order was not saved, and nothing was sent.
+            {!order.whatsappUrl && ' The WhatsApp button will show here once the shop adds its number.'}
+          </p>
+        ) : !order.whatsappUrl ? (
+          <p className="notice">Copy the message and send it to us on Instagram. We have the order under its reference.</p>
+        ) : null}
         <div className={styles.actions}>
           {order.whatsappUrl && (
             <a href={order.whatsappUrl} className="button">Open WhatsApp</a>
@@ -64,7 +69,7 @@ export default function OrderSent() {
           >
             Copy message
           </button>
-          <Link to="/cart" className="text-link">Change my order</Link>
+          <Link to="/cart" className="text-link" onClick={changeLastOrder}>Change my order</Link>
         </div>
         <p role="status" className={styles.status}>
           {copied === true && 'Copied.'}

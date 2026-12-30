@@ -114,7 +114,7 @@ test('keeps the bag and says so when the shop cannot be reached', async ({ page 
   await fillForm(page);
   await page.route('**/api/orders', (route) => route.abort());
   await orderButton(page).click();
-  await expect(page.getByText('your order was not sent. Your bag is safe.')).toBeFocused();
+  await expect(page.getByText('your order was not saved. Your bag is safe.')).toBeFocused();
   await page.unroute('**/api/orders');
   await orderButton(page).click();
   await expect(page).toHaveURL('/order-sent');

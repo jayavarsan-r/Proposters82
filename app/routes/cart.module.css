@@ -2,6 +2,7 @@
 .emptyActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .bag { padding: 24px var(--margin) 0; }
+.changing { margin-top: 18px; }
 .groups { margin-top: 20px; border-top: 1px solid var(--rule); }
 .group { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 14px; padding: 20px 0 12px; border-bottom: 1px solid var(--rule); }
 /* The price stands beside the name, and the lines below have the whole width */
