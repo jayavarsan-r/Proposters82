@@ -45,7 +45,10 @@ export async function addPrints(page: Page) {
 export async function fillForm(page: Page, { pickup = false } = {}) {
   if (pickup) await page.getByRole('radio', { name: /pick it up/ }).check();
   await page.getByLabel('First name').fill('Kavya');
-  if (!pickup) await page.getByLabel('PIN code').fill('600001');
+  if (pickup) return;
+  await page.getByLabel('House number, street and area').fill('12 Sample Street, George Town');
+  await page.getByLabel('Town or city').fill('Chennai');
+  await page.getByLabel('PIN code').fill('600001');
 }
 export const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on WhatsApp' });
 export const saved = (page: Page) => expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is saved.', { timeout: 15_000 });

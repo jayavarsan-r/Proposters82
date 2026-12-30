@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { addPrints, fillForm, isWide, openPortal, orderButton, passRobotCheck, PHOTOS, saved, sql, STAND_IN, startClean } from './help';
 
 test.beforeEach(async ({ page }) => {

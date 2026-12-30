@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { fillBag } from '../browser/bag';
 import { fillForm, isWide, orderButton, passRobotCheck, saved, sql, STAND_IN, startClean } from './help';
 
@@ -33,6 +33,7 @@ test('an owner connects an app, sees orders, and needs the code again next time'
   await saved(page);
   const reference = (await page.getByText(/^Reference/).locator('strong').textContent())!;
 
+  await fetch(`${STAND_IN}/stand-in/forget-apps`);
   await signIn(page, 'owner@example.com', 'a wrong password');
   await expect(page.getByRole('alert')).toHaveText('The email or the password is not right.');
   await checkScreen(page);

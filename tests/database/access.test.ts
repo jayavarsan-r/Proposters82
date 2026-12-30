@@ -14,7 +14,7 @@ const OWNER_FUNCTIONS = {
   print_queue: '', publish_wall: '$1', read_design: '$1', read_expected_photo: '$1', read_order: `'PP-7K2M9Q'`,
   record_payment: `$1, $1, 'payment', 1, 'upi', '2026-12-30'`, save_collection: `null, 'New', '{}'`, save_design: '$2', save_print_files: '$2',
   save_print_run: `$1, '{}', $2`, save_settings: '$2', save_wall: `$1, 'NEW', $2`, set_design_status: `array[$1]::uuid[], 'draft'`,
-  today_board: '', use_photo: '$1, $1', void_payment: '$1', write_note: `$1, ''`,
+  today_board: '', use_photo: '$1, $1', void_payment: '$1', wall_report: '', write_note: `$1, ''`,
 } as const;
 
 const ANY_ID = '00000000-0000-4000-8000-000000000009';

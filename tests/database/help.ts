@@ -60,7 +60,7 @@ export const withFour = [pitLane, { id: 'b', kind: 'addOn' as const, cards: ['p1
 export const FOUR = ['p1', 'p2', 'p3', 'p4'].map((id) => photo(id));
 export const request = (changes: Partial<CheckoutRequest> = {}): CheckoutRequest => ({
   checkout: randomUUID(), replaces: null, items: [pitLane], cuts: [], photos: [], photosLater: false,
-  handover: 'delivery', firstName: 'Kavya', pin: '600001', mayPrint: true, shownTotal: rupees(298), robotToken: 'human', ...changes,
+  handover: 'delivery', firstName: 'Kavya', address: '12 Sample Street, George Town', town: 'Chennai', pin: '600001', mayPrint: true, shownTotal: rupees(298), robotToken: 'human', ...changes,
 });
 export const uploadsOf = (result: CheckoutResult) => {
   if (result.status !== 'upload') throw new Error(JSON.stringify(result));

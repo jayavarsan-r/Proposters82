@@ -67,7 +67,7 @@ describe('live orders', () => {
     if (result.status !== 'ready') throw new Error(result.status);
     expect(result.order).toMatchObject({ saved: true, whatsappUrl: expect.stringMatching(/^https:\/\/wa\.me\/919876543210\?text=/) });
     expect(await orders()).toMatchObject([{
-      reference: result.order.reference, stage: 'awaiting_message', payment: 'unpaid', first_name: 'Kavya', pin: '600001',
+      reference: result.order.reference, stage: 'awaiting_message', payment: 'unpaid', first_name: 'Kavya', pin: '600001', address: '12 Sample Street, George Town\nChennai',
       prints: 24900, delivery: 4900, total: 29800, quote_needed: false, photos: 'none', message: result.order.message,
     }]);
     expect(await rows('select slug, width, height, saving, price from public.order_walls')).toEqual([
@@ -229,7 +229,7 @@ describe('live orders', () => {
     const order = request();
     await rows(`insert into public.checkout_sessions (id, request) values ($1, '{}')`, [order.checkout]);
     const record = {
-      id: randomUUID(), reference: 'PP-7K2M9Q', handover: 'pickup', first_name: 'K', pin: null, prints: 0, delivery: 0, total: 0, quote_needed: false, photos: 'uploaded', message: 'Hi', walls: [],
+      id: randomUUID(), reference: 'PP-7K2M9Q', handover: 'pickup', first_name: 'K', pin: null, address: null, prints: 0, delivery: 0, total: 0, quote_needed: false, photos: 'uploaded', message: 'Hi', walls: [],
       items: [{ id: randomUUID(), place: 0, kind: 'strip', quantity: 1, wide: false, enlarged: false, title: 'Strip', price: 0 }],
       customizations: [] as object[],
     };

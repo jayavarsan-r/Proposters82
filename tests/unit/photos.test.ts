@@ -174,7 +174,7 @@ describe('photo prints in the bag', () => {
   const request: BagItem = { id: 'r', kind: 'request', format: 'A3 poster', style: 'Retro', text: 'Appa 60', colours: '', notes: 'For Kavya', photos: ['a'] };
   const pitLane: BagItem = { id: 'w', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['dhanush', 'smoke', 'kratos'] };
   const order = (items: BagItem[], total: number, more = {}) =>
-    prepareOrder({ items, handover: 'delivery', firstName: 'Kavya', pin: '600001', mayPrint: true, shownTotal: rupees(total), ...more }, demoShopData);
+    prepareOrder({ items, handover: 'delivery', firstName: 'Kavya', address: '12 Sample Street', town: 'Chennai', pin: '600001', mayPrint: true, shownTotal: rupees(total), ...more }, demoShopData);
   const message = async (items: BagItem[], total: number, more = {}) => {
     const result = await order(items, total, more);
     return result.status === 'ready' ? result.order.message : result;
@@ -220,7 +220,7 @@ describe('photo prints in the bag', () => {
     const calendar: BagItem = { id: 'k', kind: 'calendar', year: 2027, shots: Array.from({ length: 12 }, () => shot('a')), quantity: 1 };
     expect(await order([calendar], 0, { handover: 'pickup' })).toEqual({ status: 'refused', message: expect.stringContaining('not on sale') });
     const priced = { ...demoShopData, rules: async () => ({ ...demoRules, calendar: rupees(399) }) };
-    const sold = await prepareOrder({ items: [calendar], handover: 'delivery', firstName: 'K', pin: '600001', mayPrint: true, shownTotal: rupees(399) }, priced);
+    const sold = await prepareOrder({ items: [calendar], handover: 'delivery', firstName: 'K', address: '12 Sample Street', town: 'Chennai', pin: '600001', mayPrint: true, shownTotal: rupees(399) }, priced);
     expect(sold.status).toBe('ready');
   });
 

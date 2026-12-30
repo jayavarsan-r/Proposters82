@@ -27,6 +27,8 @@ const standIn = await startStandIn(database, { port: 54329, host: PHONE ? home :
 
 const env = {
   ...process.env,
+  // Loading the stand-in through Vite sets this to "development", and the build below would follow it
+  NODE_ENV: DEV ? 'development' : 'production',
   APP_MODE: 'live',
   SITE_URL: `http://${HOST}:${PORT}`,
   SUPABASE_URL: standIn.url,
@@ -92,7 +94,6 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   if (TRY) {
-    await fetch(`${standIn.url}/stand-in/sql`, { method: 'POST', body: JSON.stringify({ sql: `update public.settings set whatsapp_number = '910000000000'` }) });
     const { rows: [owner] } = await database.db.query('select user_id as sub from public.owners');
     console.log(`ok  ${await addSampleOrders(env.SITE_URL, database, { ...owner, aal: 'aal2' })} made-up orders`);
     console.log(`
@@ -100,7 +101,7 @@ The live shop:   ${env.SITE_URL}
 Owner portal:    ${env.SITE_URL}/admin
                  owner@example.com, password "only for the stand-in"
 PIN codes:       600001 and 641001 in Tamil Nadu, 605001 and 560001 outside it
-WhatsApp number: made up. Do not send the message.
+WhatsApp number: the shop's own. A message that you send arrives there.
 Ctrl+C stops it, and everything in it is gone.`);
     await new Promise((resolve) => ['SIGINT', 'SIGTERM'].forEach((signal) => process.once(signal, resolve)));
     exit = 0;

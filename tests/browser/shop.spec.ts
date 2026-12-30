@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { bagLink, fillBag } from './bag';
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -103,6 +103,8 @@ test('orders a single print', async ({ page }) => {
   await page.getByRole('button', { name: 'One more' }).click();
   await expect(bagLink(page, 3)).toBeVisible();
   await page.getByLabel('First name').fill('Kavya');
+  await page.getByLabel('House number, street and area').fill('12 Sample Street, George Town');
+  await page.getByLabel('Town or city').fill('Chennai');
   await page.getByLabel('PIN code').fill('600001');
   await orderButton(page).click();
   await expect(page.getByText(/I'd like 3 A3 prints, reference PP-\w{6}\. ₹346 with delivery\./)).toBeVisible();

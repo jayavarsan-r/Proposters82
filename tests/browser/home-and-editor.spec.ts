@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 
 const print = (page: Page, position: string) =>
   page.getByRole('button', { name: new RegExp(`^Swap the ${position} print`) });
@@ -47,8 +47,11 @@ test('repaints the wall and remembers the colour before the page draws', async (
   await expect(page.locator('html')).toHaveAttribute('data-paint', 'mist');
   await page.reload({ waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-paint', 'mist');
-  await page.getByRole('tab', { name: 'Wall' }).click();
-  await expect(page.getByRole('radio', { name: 'Mist' })).toBeChecked();
+  // The page is still loading here, and a tab answers only once its script is there
+  await expect(async () => {
+    await page.getByRole('tab', { name: 'Wall' }).click();
+    await expect(page.getByRole('radio', { name: 'Mist' })).toBeChecked({ timeout: 500 });
+  }).toPass();
 });
 
 for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
@@ -190,9 +193,7 @@ test('demo mode is labelled and stays out of search engines', async ({ page }) =
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
 });
 
-test('says which pages are not built yet', async ({ page }) => {
-  expect((await page.goto('/contact'))?.status()).toBe(404);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not built yet.');
+test('says when a page does not exist', async ({ page }) => {
   expect((await page.goto('/no-such-page'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist.');
 });

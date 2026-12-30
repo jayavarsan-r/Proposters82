@@ -33,6 +33,7 @@ const refuse = (status: number, code: string): Reply => ({ status, json: { code,
 export async function startStandIn({ db, as, call }: Database, { port = 0, host = '127.0.0.1' } = {}) {
   const files = new Map<string, { bytes: Buffer; type: string; cache: string }>();
   let builds = 0;
+  let down = false;
   const factors: Factor[] = [];
   const refreshTokens = new Map<string, { sub: string; aal: Claims['aal'] }>();
   const usedRobotTokens = new Set<string>();
@@ -202,8 +203,12 @@ export async function startStandIn({ db, as, call }: Database, { port = 0, host 
       factors.length = 0;
       return { json: true };
     }
+    // From now on nothing of the shop's answers, or it does again
+    if (pathname === '/stand-in/down') return { json: (down = searchParams.get('now') === 'yes') };
     if (pathname === '/stand-in/files') return { json: [...files.keys()] };
     if (pathname === '/stand-in/code') return { json: codeFor(searchParams.get('secret')!) };
+
+    if (down) return refuse(503, 'down');
 
     // The signed address is enough for an upload. Everything else needs a key.
     const key = request.headers.apikey;

@@ -60,7 +60,7 @@ export async function addSampleOrders(site: string, { db, call }: Database, owne
   for (const { order, age, stage, paid, printed } of SAMPLES) {
     const request: CheckoutRequest = {
       checkout: randomUUID(), replaces: null, cuts: [], photosLater: false, mayPrint: true, robotToken: 'XXXX.DUMMY.TOKEN.XXXX',
-      pin: order.handover === 'delivery' ? '600001' : '', photos: order.photosLater ? [] : photos.map(({ facts }) => facts), ...order,
+      ...(order.handover === 'delivery' ? { address: '12 Sample Street, George Town', town: 'Chennai', pin: '600001' } : { address: '', town: '', pin: '' }), photos: order.photosLater ? [] : photos.map(({ facts }) => facts), ...order,
     };
     let result = await post('/api/orders', request);
     if (result.status === 'upload') {

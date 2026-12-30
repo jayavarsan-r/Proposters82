@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { fillBag, savedWall } from './bag';
 
 const sample = (name: string) => ({
@@ -39,6 +39,8 @@ async function sidewaysJpeg(page: Page) {
 
 async function orderNow(page: Page) {
   await page.getByLabel('First name').fill('Kavya');
+  await page.getByLabel('House number, street and area').fill('12 Sample Street, George Town');
+  await page.getByLabel('Town or city').fill('Chennai');
   await page.getByLabel('PIN code').fill('600001');
   await page.getByRole('button', { name: 'Order on WhatsApp' }).click();
 }
@@ -271,7 +273,8 @@ test('a wall grows around an own photo', async ({ page }) => {
   await pick(page, sample('path'));
   await page.getByRole('radio', { name: 'A6' }).check({ force: true });
   await page.getByRole('button', { name: 'Build a wall around it' }).click();
-  await expect(page).toHaveURL(/\/wall\/empty\?free=a6_/);
+  // It cuts the poster out of the photo first, which takes a busy computer a while
+  await expect(page).toHaveURL(/\/wall\/empty\?free=a6_/, { timeout: 15_000 });
   await expect(page.locator('button[data-print^="photo-"]')).toHaveCount(1);
 });
 

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { fillBag, savedWall } from '../browser/bag';
-import { addPrints, fillForm, isWide, orderButton, passRobotCheck, saved, sql, STAND_IN, startClean } from './help';
+import { addPrints, fillForm, isWide, openPortal, orderButton, passRobotCheck, saved, sql, STAND_IN, startClean } from './help';
 
 test.beforeEach(async ({ page }) => {
   await startClean();
@@ -34,6 +34,12 @@ test('saves an order, and gives a link to WhatsApp', async ({ page }) => {
 
   await page.goto('/cart');
   await expect(page.getByText(`Your order ${reference} is saved.`)).toBeVisible();
+
+  // The address is for the parcel: with the order in the portal, and not in the message
+  expect(link.searchParams.get('text')).not.toMatch(/Kavya|Sample Street|Chennai/);
+  await openPortal(page, `/admin/orders/${reference}`);
+  await expect(page.locator('address')).toHaveText('Kavya\n12 Sample Street, George Town\nChennai\nTamil Nadu 600001', { useInnerText: true });
+  await expect(page.getByRole('button', { name: 'Copy address' })).toBeVisible();
 });
 
 test('never shows an empty bag on the way to a saved order', async ({ page }) => {

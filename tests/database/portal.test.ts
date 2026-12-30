@@ -33,6 +33,7 @@ beforeEach(async () => {
 
 interface Item { id: string; kind: string; photos: { id: string; file: { id: string } | null; deleted: boolean }[]; proofs: { id: string; version: number; approvedAt: string | null }[] }
 interface Order {
+  address: string | null;
   id: string; stage: string; payment: string; total: number; quote: number | null; closedAt: string | null; photoMissing: boolean; proofOpen: boolean; quoteMissing: boolean;
   items: Item[]; events: { who: string; event: string; details: Record<string, unknown> | null }[]; payments: { id: string; voided: boolean }[];
 }
@@ -274,6 +275,14 @@ describe('the shop in the portal', () => {
     await portal('save_settings', { p_settings: JSON.stringify({ rules: { card: 1500 }, sheetMargin: 400, templates: [{ slug: 'a3Short', on: false }] }) });
   });
 
+  it('gives the help pages the texts of the owner, and says which ones are missing', async () => {
+    const missing = async () => ((await shop.supabase.asServer('setup_state')) as { textsMissing: string[] }).textsMissing.sort();
+    expect(await missing()).toEqual(['grievance', 'returns', 'seller', 'shipping']);
+    await portal('save_settings', { p_settings: JSON.stringify({ policies: { returns: 'We print it again.', seller: '', privacy: 'We keep little.' } }) });
+    expect(await missing()).toEqual(['grievance', 'seller', 'shipping']);
+    expect(await live().policies()).toEqual({ returns: 'We print it again.', seller: '', privacy: 'We keep little.' });
+  });
+
   it('forgets the print file that a new picture replaced', async () => {
     const file = (madeFor: string, name: string) => ({ madeFor, name, bytes: 5, sha256: 'c'.repeat(64), width: 3508, height: 4961 });
     const one = design();
@@ -294,6 +303,39 @@ describe('the shop in the portal', () => {
     const { id, total } = await read(reference);
     await pay(id, total);
     expect(await portal('print_queue')).toMatchObject({ files: [{ slug: 'smoke', sha256: file.sha256 }] });
+  });
+});
+
+describe('what is counted', () => {
+  interface Report { totals: Record<string, number>; walls: { name: string; opened: number; added: number }[] }
+  const report = async () => (await portal('wall_report')) as Report;
+  const seen = (event: string, wall = '') => shop.supabase.asServer('count_event', { p_event: event, p_wall: wall });
+
+  it('adds up by day and wall, and keeps nothing about the visitor', async () => {
+    await seen('wallOpened', 'pit-lane');
+    await seen('wallOpened', 'pit-lane');
+    await seen('wallOpened', 'empty');
+    await seen('wallAdded', 'pit-lane');
+    await seen('whatsappOpened');
+    await seen('wallOpened', 'no-such-wall');
+    await expect(seen('nameTyped')).rejects.toThrow();
+    await shop.order(request());
+    expect(await report()).toEqual({
+      totals: { wallOpened: 3, firstEdit: 0, wallAdded: 1, orderSaved: 1, whatsappOpened: 1 },
+      walls: [{ name: 'Pit Lane', opened: 2, added: 1 }, { name: 'Empty wall', opened: 1, added: 0 }],
+    });
+    expect((await shop.rows('select * from public.event_counts order by event, wall')).map((row) => Object.keys(row))).toContainEqual(['day', 'event', 'wall', 'times']);
+  });
+  it('is not for visitors to cause or to read', async () => {
+    for (const role of ['anon', 'authenticated'] as const) {
+      await expect(shop.database.call(role, 'count_event', { p_event: 'wallOpened', p_wall: 'pit-lane' }, role === 'anon' ? undefined : owner)).rejects.toThrow('permission denied');
+    }
+  });
+  it('leaves out what is older than the days asked for, and is deleted after 400 days', async () => {
+    await shop.rows(`insert into public.event_counts values (current_date - 40, 'wallOpened', 'pit-lane', 50), (current_date - 402, 'wallOpened', 'pit-lane', 70)`);
+    expect((await report()).totals.wallOpened).toBe(3);
+    await shop.supabase.asServer('tidy_up');
+    expect(await shop.rows('select times from public.event_counts where times >= 50')).toEqual([{ times: 50 }]);
   });
 });
 
@@ -322,6 +364,30 @@ describe('the daily job', () => {
     const order = await read(reference);
     expect(order.events.filter(({ who }) => who === 'daily job')).toEqual([expect.objectContaining({ event: 'photosDeleted', details: { photos: 4 } })]);
     expect(order).toMatchObject({ photoMissing: true, items: expect.arrayContaining([expect.objectContaining({ kind: 'addOn', photos: expect.arrayContaining([expect.objectContaining({ file: null, deleted: true })]) })]) });
+  });
+
+  it('deletes addresses at the same times, and nothing else of the order', async () => {
+    const reference = await shop.order(request());
+    const { id, total } = await read(reference);
+    const addressAfter = async () => {
+      await shop.supabase.asServer('tidy_up');
+      return (await read(reference)).address;
+    };
+    await age('orders', 'created_at', 6.9);
+    expect(await addressAfter()).toBe('12 Sample Street, George Town\nChennai');
+    await pay(id, total);
+    await age('orders', 'created_at', 60);
+    expect(await addressAfter()).not.toBeNull();
+    await move(id, 'confirmed', 'cancelled', 'No answer');
+    expect(await addressAfter()).not.toBeNull();
+    await age('orders', 'closed_at', 14.1);
+    expect(await addressAfter()).toBeNull();
+    expect(await read(reference)).toMatchObject({ firstName: 'Kavya', pin: '600001', total });
+
+    const silent = await shop.order(request());
+    await age('orders', 'created_at', 7.2);
+    await shop.supabase.asServer('tidy_up');
+    expect((await read(silent)).address).toBeNull();
   });
 
   it('deletes the photos of an order that was never finished, and files nobody knows', async () => {
