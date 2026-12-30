@@ -1,0 +1,13 @@
+# Only for the Supabase command line tool. The hosted project's own settings are in its dashboard.
+project_id = "pro-posters"
+
+[db]
+major_version = 17
+
+[auth]
+# Nobody signs up here. Owners are added with `npm run add-owner`.
+enable_signup = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
