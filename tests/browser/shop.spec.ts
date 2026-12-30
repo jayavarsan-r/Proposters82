@@ -63,7 +63,9 @@ test('the Shop link clears a search that is only in the address', async ({ page 
 
 test('typing a wall code opens that wall', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Search posters' }).click();
+  // On a phone the search is in the menu
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('link', { name: 'Poster, theme or wall code' }).click();
   await expect(field(page)).toBeFocused();
   await field(page).fill('minigrid');
   await expect(page.getByRole('link', { name: /Mini Grid wall/ })).toBeVisible();

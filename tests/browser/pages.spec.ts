@@ -91,6 +91,8 @@ for (const { path, button, ready } of PAGES) {
         });
 
         test('has no automatic accessibility failures', async ({ page }) => {
+          // The shop lists every poster, which takes a while to check on a busy computer
+          test.slow(path === '/shop');
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await page.goto(path);
           await waitUntilReady(page, button);
