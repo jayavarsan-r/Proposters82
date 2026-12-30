@@ -310,3 +310,53 @@ Choices that are hard to change later.
 
 - The tables `payments`, `print_templates` and `print_sheets` come with the screens that use them, in Stage 7.
 - Limits checked on 30 December 2026: Supabase Free, Vercel Hobby and Turnstile are as the contract says.
+
+## 41. A design can have its own price, and a wall has versions
+
+- **Own price:** the usual price of a size is in the settings, and a design may have another one for each size.
+  `priceWall()` and the order server both use it. What a print costs the shop is in a table that visitors
+  cannot read.
+- **Versions:** publishing a wall adds a version and never changes an old one. A link or bag from before says
+  which version it was made with, or is taken for the first one. So a customer always gets the wall they saw.
+- **A ready wall is rows of paper sizes,** not free places. That keeps it right with every gap, in every shop
+  picture and for old links. A wall that was placed by hand is asked to be tidied up first.
+
+## 42. Print files stay on the owner's computer
+
+- **Choice:** the portal knows a file by its name, size and SHA-256. The planner asks for the folder, finds the
+  files by their fingerprint and makes the PDFs in the browser. Nothing is uploaded. A file with the right name
+  and another content is refused, so an old version is never printed by mistake.
+- **What is stored of a new design:** three web copies of 400, 800 and 1600 px, made in the browser. The free
+  plan has 1 GB for everything. Their names are random and never used twice, so they may be cached for a year.
+- **PDFs are written by our own code** (`app/lib/sheet-pdf.ts`), as the hanging guide is. A page is exactly
+  330.2 × 482.6 mm and asks the printer not to scale. Cut marks are outside the artwork.
+
+## 43. The check of the cut only warns
+
+- **Choice:** the browser looks at the last 4 mm of every side for a border or for small things on plain paper.
+  It flags 71 of the shop's 307 pictures. The ones looked at were mostly right.
+- It cannot read a picture, so the owner decides. A design that was never in the shop needs the tick "I looked
+  at the cut line" before it is published.
+
+## 44. The shop's pages change with a build
+
+- **Choice:** a change in the portal is saved at once and shown by "Update the shop", one press after any number
+  of changes. It calls the host's deploy hook (`REBUILD_URL`). If nobody presses it, the daily job does.
+- **Rejected:** a build for every saved change. Each one takes minutes, and the free plan counts them.
+- **Orders do not wait for it:** they always use the prices of that moment.
+
+## 45. The daily job
+
+- One address, `/api/daily`, called once a day by the host with `CRON_SECRET` in a header. Without it the answer
+  is 401. The secret is compared in constant time.
+- **Order of work:** first the files are deleted, then the record of them. When something fails in between, the
+  next run finds the same files again. Every step can be repeated, because the host may call twice.
+- **Failures** are written into `job_runs`, without anything about a customer, and shown on the first screen.
+- **Backup:** once a week, four copies in a private store, plus one from the button. It holds orders, designs,
+  walls and settings, not photos, logins or the list of PIN codes. `npm run restore-backup` puts one into an empty shop.
+
+## 46. The money report counts money, not orders
+
+- A payment counts on the day it came and a refund on the day it was given back. An unpaid order is never in it.
+- Printing counts by sheet, with the price the sheet had on the day it was printed. Packing and courier are on
+  the order and count in the month of its first payment.

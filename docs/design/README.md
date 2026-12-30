@@ -6,6 +6,7 @@ site with life in it.
 
 `home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
 `your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending` and `saved`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `portal-design`, `portal-wall`, `portal-settings` and `portal-money`.
 
 ## Ideas that must stay
 
@@ -54,6 +55,14 @@ Tamil supplies Tamil letters and the ₹ sign.
 - Laptop: the picture on the left, the choices on the right.
 - One orange button per screen. Everything beside it is outlined or a plain link.
 - Posters on a wall have square corners and no frame. In lists their corners are slightly round.
+
+### The portal
+
+- The same colours and type, without the hall and without movement: it is for work.
+- Phone: the dark bar has Today, Orders, Print, Shop and More. Laptop: the same menu in full, at the left.
+- The first screen has four numbers. The one to start with is orange.
+- An order shows its way as a row of small posters that fill up.
+- A page has one orange button, and it is always the next step. Rare and undoing steps are plain and lower down.
 
 ## Movement
 
