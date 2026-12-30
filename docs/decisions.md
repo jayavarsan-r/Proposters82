@@ -252,3 +252,61 @@ Choices that are hard to change later.
 - `/customize/calendar` answers 404 and nothing links to it while `rules.calendar` is `null`. A price is all
   it needs. It was checked with a test price in a copy of the project.
 - The week starts on Sunday, which is printed in red.
+
+## 34. The live shop reaches the database only through SQL functions
+
+- **Choice:** the app calls a short list of functions in `supabase/migrations` (`shop_catalogue`,
+  `start_checkout`, `save_order` and others) and never a table. An order with its walls, prints, crops and
+  history is saved in one transaction, or not at all.
+- **Rights:** visitors can call one function, `shop_catalogue`. Everything else is for the server's secret key
+  or for owners. The migrations take back every right that a Supabase project may hand out by itself, and the
+  tests run with both the old and the new Supabase defaults.
+- **No Supabase package:** `app/supabase/client.server.ts` calls about ten addresses with `fetch`.
+  `@supabase/supabase-js` needs Node 22 and brings much more than that.
+- **Rejected:** letting the browser talk to Supabase. The only thing it ever sends there is a photo.
+
+## 35. One attempt makes one order
+
+- **Choice:** the browser makes a random id when the order button is pressed, and keeps it in local storage
+  until the order is saved. The database allows one order for each id. Two presses, two tabs or a lost answer
+  all end in the same order.
+- **Changing an order:** "Change my order" puts everything back in the bag. The new order cancels the old one,
+  as long as the shop has not marked it as received. The customer can keep both.
+- **After an order the bag is empty,** in the demo too.
+
+## 36. How a photo reaches the shop
+
+- **Choice:** the page makes each photo as small as its largest print needs (300 dots an inch), asks the server
+  for an address that takes one file once, and sends the photo there. The server then reads the start of every
+  file and compares its kind, size and pixels with what was announced. Only then is the order saved.
+- **The whole photo is sent,** not only the crop, so the shop can still move it a little. The crop is stored
+  beside it and `placePhoto()` cuts the print, as everywhere.
+- **At 900 MB** the store takes no more photos. The order is saved, marked "photos on WhatsApp", and its message
+  says that the photos follow in the chat.
+- **Leaving the bag page stops the sending.** An order is never saved behind someone's back.
+
+## 37. An order is a copy
+
+- Titles, codes, places on the wall, crops and prices are copied into the order. Changing or removing a design
+  later does not change what was ordered. Walls have versions for the same reason: publishing adds one.
+
+## 38. The database decides who is an owner
+
+- **Choice:** `owner_access()` answers "owner" only for a login that is on the `owners` list and that gave a
+  code from an authenticator app. Every access rule uses it, so a page that forgets to check still shows
+  nothing. The login sits in a cookie that scripts cannot read.
+- **Rejected:** a list of emails in the settings. It would need a new build for each change.
+
+## 39. Live pages are made at build time, orders read the database
+
+- **Choice:** as in the demo, pages are made once and served as files, now with the data of the live database.
+  Answers are kept for a minute, because a build asks for the same list on over 300 pages and the free plan
+  counts every gigabyte.
+- **So:** a new price shows after the next build. An order always uses the price of that moment, and asks the
+  customer first when it is another one. Stage 7 starts a build when the owner publishes.
+- **Pictures** of the present designs stay in the site itself. Those added in the portal will come from storage.
+
+## 40. Not in Stage 6
+
+- The tables `payments`, `print_templates` and `print_sheets` come with the screens that use them, in Stage 7.
+- Limits checked on 30 December 2026: Supabase Free, Vercel Hobby and Turnstile are as the contract says.

@@ -7,9 +7,10 @@ one orange, a turning hall of posters first, and posters shown in real rooms.
 
 ## Current stage
 
-**Stage 5, your photos**: Polaroid-style prints, strips, photo posters, design requests and a hidden
-calendar, on branch `stage-5-photos` (cut from `fresh-look`), waiting for the owner's review. Next is
-Stage 6, orders. One stage at a time, one branch each. The owner merges.
+**Stage 6, real orders**: Supabase database, owner login, private photo uploads and saved orders, on branch
+`stage-6-real-orders` (cut from `stage-5-photos`), waiting for the owner's review. It has only run against the
+stand-in, never against a real Supabase project. Next is Stage 7, the owner portal. One stage at a time, one
+branch each. The owner merges.
 
 ## Commands
 
@@ -18,11 +19,15 @@ Stage 6, orders. One stage at a time, one branch each. The owner merges.
 | `npm run dev` | Dev server with demo data, http://localhost:5173 |
 | `npm run dev:phone` | The same, open to phones on this Wi-Fi |
 | `npm run build:demo` then `npm run start:demo` | The real build, http://localhost:3000 |
-| `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit tests |
+| `npm run try:live` | The live shop on this computer, without accounts, http://localhost:3100. `-- --phone` opens it to phones |
+| `npm run dev:live`, `build:live`, `start:live` | The live shop with the keys in `.env` |
+| `npm run fill-database`, `import-pins`, `add-owner`, `check-live` | Set the live shop up. Steps in `docs/live-setup.md` |
+| `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit and database tests |
 | `npm run import-designs` | Web copies of new files in `design/` (needs Python and Pillow). Add the line in `designs.ts` first |
 | `python3 scripts/make-site-pictures.py rooms <folder>` | Room photos, from the originals in that folder. Also `people <folder>` and `strip` (footer) |
 | `npm run share-pictures` | Link previews of the ready walls and packs, after one changes |
 | `npm run test:browser` | Playwright, against the last `build:demo`. Restart `start:demo` after a build |
+| `npm run test:live` | Builds the live shop against the stand-in and tests it in a browser, about a minute |
 
 ## Rules
 
@@ -60,6 +65,13 @@ Stage 6, orders. One stage at a time, one branch each. The owner merges.
   oneself needs none and uses `whatsappShareLink()`.
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops. On Vercel both are in the
   project's Environment Variables.
+- The database is reached only through the SQL functions in `supabase/migrations`, called from
+  `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
+  test in `tests/database/`. Never edit a migration that is in use: add one.
+- `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
+- One attempt makes one order (`app/lib/checkout.ts`). The server looks at every photo before it saves.
+- Only `owner_access()` in the database decides who is an owner. Every portal page starts with `requireOwner()`.
+- Never log a request's content: no names, PIN codes, notes, photo paths or keys.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
 - `design/` holds the owner's original print files. Never change, delete, commit or upload them.
@@ -68,14 +80,16 @@ Stage 6, orders. One stage at a time, one branch each. The owner merges.
 
 ## Known gaps
 
-- The PIN list is nine sample codes. The official list must be imported before Stage 6.
-- Demo orders are not saved, and the page says so. Saving is Stage 6.
+- The demo's PIN list is nine sample codes. The live shop needs the official list (`npm run import-pins`).
+- Demo orders are not saved, and the page says so.
+- Real Supabase and Turnstile were never tried. `npm run check-live` is for that.
+- Uploaded photos are not deleted by themselves, and owners cannot open them, until Stage 7. No real customers before.
+- The portal only lists the newest orders. Stages, payments, prices and publishing are Stage 7.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
 - Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
-- Photos never leave the phone yet. Upload with progress and retry, shrinking to 300 dots an inch and the 40 MB
-  limit are Stage 6. Print files and the daily deletion are Stage 7.
+- Print files and the daily deletion are Stage 7.
 - The calendar has no price, so its page answers 404. Set `calendar` in `app/data/demo/shop.ts` to see it.
 - Touch, the photo picker and Instagram's browser were only tested in an emulated phone.
 - Links to pages from later stages open a "Not built yet" page.

@@ -5,7 +5,7 @@ replaced "white wall" on 30 December 2026, after the owner found that one plain 
 site with life in it.
 
 `home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
-`your-photos`, `cards`, `strip`, `poster`, `request` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending` and `saved`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
