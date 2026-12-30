@@ -34,7 +34,7 @@ interface PrintsPanelProps {
   onDone: () => void;
   onFill: (theme: string, filled: string[]) => void;
   /** Opens the customer's photos, for this size. */
-  onOwnPhoto: (size: PosterSize) => void;
+  onOwnPhoto?: ((size: PosterSize) => void) | undefined;
 }
 
 /** The chosen print and what can hang in its place, or new prints to add. */
@@ -103,12 +103,14 @@ export function PrintsPanel(props: PrintsPanelProps) {
           </button>
         )}
         <ul aria-labelledby="tray-title">
-          <li>
-            <button type="button" className={styles.ownPhoto} onClick={() => onOwnPhoto(size)}>
-              <PhotoIcon />
-              {chosen?.own === 'here' ? 'Change crop' : 'Use my photo'}
-            </button>
-          </li>
+          {onOwnPhoto && (
+            <li>
+              <button type="button" className={styles.ownPhoto} onClick={() => onOwnPhoto(size)}>
+                <PhotoIcon />
+                {chosen?.own === 'here' ? 'Change crop' : 'Use my photo'}
+              </button>
+            </li>
+          )}
           {choices.map((product) => (
             <li key={product.slug}>
               <button type="button" onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>

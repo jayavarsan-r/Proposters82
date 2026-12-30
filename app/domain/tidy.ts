@@ -191,6 +191,21 @@ export function tidyWalls(prints: readonly Pick<FreePrint, 'design' | 'size'>[],
   return (list.length > 0 ? list : others).slice(0, MOST_LOOKS);
 }
 
+/**
+ * A wall that lines up, as the rows it is made of and its designs in the order of the places. The shop keeps
+ * ready walls like this. Null when somebody placed the prints by hand.
+ */
+export function readRows(prints: readonly FreePrint[], gap: Gap): { rows: Rows; designs: string[] } | null {
+  const set = boundsOf(prints);
+  for (const rows of candidates(prints.map(({ size }) => size), gap)) {
+    const { size, prints: places } = layoutWall(rows, gap);
+    if (size.width !== set.width || size.height !== set.height) continue;
+    const designs = places.flatMap((place) => prints.find((print) => print.size === place.size && print.x - set.x === place.x && print.y - set.y === place.y)?.design ?? []);
+    if (designs.length === prints.length) return { rows, designs };
+  }
+  return null;
+}
+
 /** The arrangement after this one. The first one when the wall is not in the list. */
 export function nextLook(looks: readonly TidyWall[], now: readonly FreePrint[]): TidyWall | undefined {
   const same = (look: TidyWall) =>

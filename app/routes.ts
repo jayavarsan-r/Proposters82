@@ -31,6 +31,8 @@ export default [
       route('files', 'routes/admin.files.tsx'),
       route('designs', 'routes/admin.designs.tsx'),
       route('designs/:id', 'routes/admin.design.tsx'),
+      route('walls', 'routes/admin.walls.tsx'),
+      route('walls/:id', 'routes/admin.wall.tsx'),
     ]),
     route('photos', 'routes/admin.photos.ts'),
     route('designs/add', 'routes/admin.designs.add.ts'),

@@ -81,16 +81,19 @@ interface WallEditorProps {
   lead: ReactNode;
   initial: WallState & { draft: string | null };
   onChange: (next: WallState) => void;
+  /** The owner makes a ready wall in the portal: without other walls, own photos and saving in the browser. */
+  portal?: boolean;
   /** The price and the main button. They get the wall as it is now. */
   children: (wall: WallState) => ReactNode;
 }
 
 /** The Wall Studio: the wall, and everything that changes it. */
-export function WallEditor({ wall, layouts, collections, rules, products, heading, lead, initial, onChange, children }: WallEditorProps) {
+export function WallEditor({ wall, layouts, collections, rules, products, heading, lead, initial, onChange, portal = false, children }: WallEditorProps) {
   const studio = useStudio(initial, onChange);
   const { state, change, tell } = studio;
   const { designs, gap, selected, space, free, tidy } = state;
   const byHand = free !== null && !tidy;
+  const tabs = portal ? TABS.filter(({ id }) => id !== 'save') : TABS;
   const [tab, setTab] = useState<Tab>('prints');
   const panel = useRef<HTMLDivElement>(null);
 
@@ -276,24 +279,24 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const at = TABS.findIndex(({ id }) => id === tab);
-    const next = TABS[(at + step + TABS.length) % TABS.length]!.id;
+    const at = tabs.findIndex(({ id }) => id === tab);
+    const next = tabs[(at + step + tabs.length) % tabs.length]!.id;
     setTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
 
   return (
-    <section className={styles.hero} aria-labelledby="wall-title">
+    <section className={styles.hero} data-portal={portal || undefined} aria-labelledby="wall-title">
       <div className={styles.intro}>
         <h1 id="wall-title">{heading}</h1>
         <p className={styles.lead}>{lead}</p>
-        <nav aria-label="Layouts" className={styles.chips}>
+        {!portal && <nav aria-label="Layouts" className={styles.chips}>
           {[...layouts, { slug: EMPTY_WALL.slug, name: 'Empty wall', price: null }].map(({ slug, name, price }) => (
             <Link key={slug} ref={slug === wall.slug ? showInRow : undefined} to={`/wall/${slug}`} aria-current={slug === wall.slug ? 'page' : undefined} preventScrollReset>
               {name} {price !== null && <span>{formatRupees(price)}</span>}
             </Link>
           ))}
-        </nav>
+        </nav>}
       </div>
 
       <WallStage
@@ -346,7 +349,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
 
       <div className={styles.panel}>
         <div role="tablist" aria-label="Change the wall" tabIndex={-1} className={styles.tabs} onKeyDown={onTabKey}>
-          {TABS.map(({ id, name }) => (
+          {tabs.map(({ id, name }) => (
             <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="wall-panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
               {name}
             </button>
@@ -373,7 +376,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
                 focusPanel();
               }}
               onFill={(name, filled) => putDesigns(filled, `The wall is now all ${name}.`)}
-              onOwnPhoto={(size) => setOwnPhoto({ size, to: selected >= 0 ? 'swap' : 'new' })}
+              onOwnPhoto={portal ? undefined : (size) => setOwnPhoto({ size, to: selected >= 0 ? 'swap' : 'new' })}
             />
           )}
           {tab === 'space' && (

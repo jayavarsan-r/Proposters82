@@ -31,7 +31,8 @@
 .tabs button { height: 44px; padding: 0 8px; border: 0; border-radius: 99px; background: none; font-weight: 550; white-space: nowrap; }
 .tabs button[aria-selected='true'] { background: #fff; box-shadow: 0 1px 4px rgb(13 13 14 / 0.18); font-weight: 650; }
 .tabs button:focus-visible { outline-offset: 0; }
-.content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+/* Relative, so that hidden words in the list scroll with it and do not make the page longer */
+.content { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
 .content:focus-visible { outline: none; }
 
 .label { font-stretch: 100%; font-size: 17px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
@@ -116,4 +117,20 @@
   .content { margin: -10px -32px 0; padding: 16px 32px; overflow: hidden auto; scrollbar-width: thin; }
   .tray ul { display: grid; grid-template-columns: repeat(4, 1fr); margin-inline: 0; padding-inline: 0; overflow: visible; }
   .tray li button { width: 100%; }
+}
+
+/* In the portal the page has its own margins, and a form below the choices instead of a price and a button */
+.hero[data-portal] { --margin: 0px; --inset: 0px; height: auto; max-height: none; padding-bottom: 0; }
+.hero[data-portal] > :nth-child(2) { border-radius: 18px; }
+@media (min-width: 1024px) {
+  .hero[data-portal] { grid-template: auto auto / minmax(0, 1fr); }
+  .hero[data-portal] > * { grid-column: 1; grid-row: auto; padding-inline: 0; }
+  .hero[data-portal] .lead { margin-top: 4px; }
+  .hero[data-portal] .panel { grid-template-rows: none; }
+  .hero[data-portal] .content { max-height: 440px; margin-inline: 0; padding-inline: 2px; }
+}
+@media (min-width: 1280px) {
+  .hero[data-portal] { grid-template: auto auto 1fr / minmax(0, 1fr) 400px; column-gap: 32px; }
+  .hero[data-portal] > :nth-child(2) { position: sticky; top: 20px; grid-row: 1 / 4; align-self: start; height: min(660px, calc(100svh - 40px)); }
+  .hero[data-portal] :is(.intro, .panel) { grid-column: 2; }
 }
