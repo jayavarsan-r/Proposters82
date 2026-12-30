@@ -1,0 +1,10 @@
+.page { max-width: var(--content); margin-inline: auto; padding: 20px var(--margin) 48px; }
+.lead { max-width: 36em; margin-top: 14px; color: var(--muted); }
+.themes { display: flex; gap: 6px; margin: 20px calc(-1 * var(--margin)) 22px; padding: 4px var(--margin); overflow-x: auto; scrollbar-width: none; }
+.themes button { flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--surface); font-weight: 600; white-space: nowrap; transition: background 150ms; }
+.themes button:hover { background: var(--rule); }
+.themes button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.own { display: grid; justify-items: start; gap: 14px; margin: 56px 0 0; padding: clamp(28px, 5vw, 72px); }
+.own p { max-width: 32em; }
+.own a { margin-top: 6px; }
+@media (min-width: 768px) { .page { padding-block: 40px 72px; } .themes { margin-block: 30px 32px; } .own { margin-top: 88px; } }
