@@ -60,6 +60,9 @@
 .trayTop button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .tray li button { display: block; width: 72px; overflow: hidden; padding: 0; border: 0; border-radius: 8px; background: var(--surface); }
 .ownPrice { display: block; padding: 3px 0; font-size: 16px; line-height: 1.2; font-weight: 600; }
+/* Shows up while the keyboard is in the list */
+.keys { display: none; color: var(--muted); font-size: 16px; }
+.tray:has(li button:focus-visible) .keys { display: block; }
 .tray li button:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tray img { width: 100%; height: auto; }
 .tray li .ownPhoto { display: grid; place-items: center; align-content: center; gap: 4px; height: 100%; min-height: 102px; border: 1.5px dashed var(--edge); background: none; font-size: 16px; font-weight: 600; line-height: 1.15; }

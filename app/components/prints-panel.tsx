@@ -5,6 +5,7 @@ import { posterPrice, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, POSTER_SIZES, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { findDesign } from '~/lib/own-photos';
+import { useOneStop } from '~/lib/use-one-stop';
 import { ArrowIcon, PhotoIcon } from './icons';
 import styles from './wall-editor.module.css';
 
@@ -55,6 +56,7 @@ export function PrintsPanel(props: PrintsPanelProps) {
   const fewA6 = a6 > 0 && a6 < rules.minimumPieces.a6;
   const allSame = sizes.length > 0 && sizes.every((other) => other === sizes[0]) ? sizes[0]! : null;
 
+  const stopAt = useOneStop(choices.length);
   return (
     <>
       {known ? (
@@ -102,7 +104,8 @@ export function PrintsPanel(props: PrintsPanelProps) {
             Fill the whole wall with {open.name}
           </button>
         )}
-        <ul aria-labelledby="tray-title">
+        <p id="tray-keys" className={styles.keys}>Arrow keys go from poster to poster. Tab leaves the list.</p>
+        <ul aria-labelledby="tray-title" aria-describedby="tray-keys">
           {onOwnPhoto && (
             <li>
               <button type="button" className={styles.ownPhoto} onClick={() => onOwnPhoto(size)}>
@@ -111,9 +114,9 @@ export function PrintsPanel(props: PrintsPanelProps) {
               </button>
             </li>
           )}
-          {choices.map((product) => (
+          {choices.map((product, at) => (
             <li key={product.slug}>
-              <button type="button" onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>
+              <button type="button" {...stopAt(at)} onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>
                 <img src={product.imageSmall} alt="" loading="lazy" width="210" height="297" />
                 {/* Only when it is not the price in the title above */}
                 {product.prices?.[size] && <span className={styles.ownPrice}>{formatRupees(product.prices[size])}</span>}
