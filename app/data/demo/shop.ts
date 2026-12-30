@@ -4,6 +4,9 @@ import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 import { wallPreview } from '../pictures';
 
+/** The shop's own number. Every order opens a chat with it. In the live shop it is changed under Settings. */
+export const SHOP_WHATSAPP = '917603824404';
+
 /** Starting prices and rules from the contract, section 4. */
 export const demoRules: ShopRules = {
   poster: { a3: rupees(99), a4: rupees(79), a6: rupees(20) },

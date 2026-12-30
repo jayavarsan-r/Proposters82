@@ -146,7 +146,7 @@ language sql stable set search_path = ''
 as $$
   select jsonb_build_object(
     'id', o.id, 'reference', o.reference, 'stage', o.stage, 'payment', o.payment, 'handover', o.handover,
-    'firstName', o.first_name, 'pin', o.pin, 'cancelReason', o.cancel_reason, 'message', o.message,
+    'firstName', o.first_name, 'pin', o.pin, 'address', o.address, 'cancelReason', o.cancel_reason, 'message', o.message,
     'prints', o.prints, 'quoteNeeded', o.quote_needed, 'quote', o.quote, 'delivery', o.delivery, 'discount', o.discount, 'total', o.total,
     'courierCost', o.courier_cost, 'packingCost', o.packing_cost, 'courierName', o.courier_name,
     'courierNumber', o.courier_number, 'privateNote', o.private_note,

@@ -195,9 +195,22 @@ function PaymentForm({ order, kind, amount, today, onDone }: { order: string; ki
   );
 }
 
-export function OrderSending({ order: { id, handover, courierName, courierNumber, courierCost, packingCost } }: { order: OrderPage }) {
+/** What goes on the parcel. */
+function SendTo({ label }: { label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={styles.to}>
+      <address>{label}</address>
+      <button type="button" className={styles.link} onClick={() => navigator.clipboard.writeText(label).then(() => setCopied(true), () => setCopied(false))}>Copy address</button>
+      <span role="status">{copied && 'Copied.'}</span>
+    </div>
+  );
+}
+
+export function OrderSending({ order: { id, handover, firstName, address, pin, courierName, courierNumber, courierCost, packingCost } }: { order: OrderPage }) {
   return (
     <Part id="sending" title={handover === 'delivery' ? 'Packing and courier' : 'Packing'}>
+      {handover === 'delivery' && (address ? <SendTo label={`${firstName}\n${address}\nTamil Nadu ${pin}`} /> : <p className={styles.gone}>PIN {pin}. The address is deleted, like the photos.</p>)}
       <Act what="sending" className={styles.form} done="Saved.">
         {(busy) => (
           <>

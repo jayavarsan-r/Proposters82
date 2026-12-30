@@ -52,6 +52,7 @@ export interface OrderRecord {
   handover: 'delivery' | 'pickup';
   first_name: string;
   pin: string | null;
+  address: string | null;
   prints: number;
   delivery: number | null;
   total: number;
@@ -68,7 +69,7 @@ export interface OrderRecord {
  * places and prices are copied. `assetOf` gives the stored file of a photo, or null when it comes later.
  */
 export function writeRecord(
-  { request, groups, quote, rules, pin, withPhotos }: CheckedOrder,
+  { request, groups, quote, rules, pin, address, withPhotos }: CheckedOrder,
   reference: string,
   message: string,
   assetOf: (photo: string) => string | null,
@@ -155,6 +156,7 @@ export function writeRecord(
     handover: request.handover,
     first_name: request.firstName,
     pin,
+    address,
     prints: quote.prints,
     delivery: quote.delivery,
     total: quote.knownTotal,

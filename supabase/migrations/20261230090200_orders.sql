@@ -25,6 +25,8 @@ create table public.orders (
   handover text not null check (handover in ('delivery', 'pickup')),
   first_name text not null check (length(first_name) between 1 and 60),
   pin text check (pin ~ '^[1-9][0-9]{5}$'),
+  -- Street and town, for the parcel. The daily job deletes it together with the photos.
+  address text check (length(address) <= 320),
   -- In paise. `delivery` is null when it is part of the quote.
   prints integer not null check (prints >= 0),
   delivery integer check (delivery >= 0),
@@ -251,9 +253,9 @@ begin
     return jsonb_build_object('reference', made.reference, 'message', made.message);
   end if;
 
-  insert into public.orders (id, reference, checkout_id, handover, first_name, pin, prints, delivery, total,
+  insert into public.orders (id, reference, checkout_id, handover, first_name, pin, address, prints, delivery, total,
     quote_needed, photos, may_print_at, message)
-  select new_order, o.reference, p_checkout, o.handover, o.first_name, o.pin, o.prints, o.delivery, o.total,
+  select new_order, o.reference, p_checkout, o.handover, o.first_name, o.pin, o.address, o.prints, o.delivery, o.total,
     o.quote_needed, o.photos, case when o.photos <> 'none' then now() end, o.message
   from jsonb_populate_record(null::public.orders, p_order) as o;
 

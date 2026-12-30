@@ -221,7 +221,7 @@ begin
   )
   select count(*) into new_walls from added;
 
-  insert into public.settings (rules) values (p_catalogue -> 'rules') on conflict do nothing;
+  insert into public.settings (rules, whatsapp_number) values (p_catalogue -> 'rules', p_catalogue ->> 'whatsappNumber') on conflict do nothing;
   return jsonb_build_object('products', new_products, 'walls', new_walls);
 end
 $$;

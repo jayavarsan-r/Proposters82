@@ -86,6 +86,8 @@ export const orderSchema = z.object({
   reference: z.string(),
   firstName: z.string(),
   pin: z.string().nullable(),
+  /** Null for stall pickup, and once the daily job deleted it. */
+  address: z.string().nullable(),
   cancelReason: z.string().nullable(),
   message: z.string(),
   prints: paise,

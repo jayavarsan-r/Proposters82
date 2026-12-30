@@ -33,6 +33,8 @@ interface LastOrder {
   order: PreparedOrder;
   checkout: string;
   items: BagItem[];
+  /** WhatsApp was opened with it once. Coming back to the page must not open it again. */
+  opened?: boolean;
 }
 
 /** The order just made. It lives in this tab only and goes when the tab closes. */
@@ -46,6 +48,8 @@ export const useLastOrder = create<{ last: LastOrder | null }>()(
 /** Keeps the order with its things, so that it can be changed. The bag stays until the order's page is there. */
 export const keepOrder = (order: PreparedOrder, checkout: string) =>
   useLastOrder.setState({ last: { order, checkout, items: useBag.getState().items } });
+
+export const noteOpened = () => useLastOrder.setState(({ last }) => ({ last: last && { ...last, opened: true } }));
 
 /**
  * The bag is empty after an order, as in any shop. For the order's page: emptying it earlier shows "Your bag is

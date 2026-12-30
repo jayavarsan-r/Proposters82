@@ -16,6 +16,8 @@ export interface CheckedOrder {
   rules: ShopRules;
   /** Null for stall pickup. */
   pin: string | null;
+  /** For the parcel: street and town, on lines of their own. Never in the message. */
+  address: string | null;
   withPhotos: boolean;
 }
 
@@ -29,7 +31,7 @@ export async function checkOrder(input: unknown, shop: ShopData): Promise<Checke
   const parsed = orderRequestSchema.safeParse(input);
   if (!parsed.success) return UNREADABLE;
   const request = parsed.data;
-  const { items, handover, firstName, mayPrint, shownTotal } = request;
+  const { items, handover, firstName, address, town, mayPrint, shownTotal } = request;
   const [walls, older, products, rules] = await Promise.all([shop.walls(), shop.olderWalls(), shop.products(), shop.rules()]);
 
   const { groups, gone } = readBag(items, [...walls, ...older], products);
@@ -40,10 +42,13 @@ export async function checkOrder(input: unknown, shop: ShopData): Promise<Checke
     };
   }
 
-  const pinCheck = handover === 'delivery' ? await checkDeliveryPin(request.pin, shop.findPinState) : null;
+  const delivery = handover === 'delivery';
+  const pinCheck = delivery ? await checkDeliveryPin(request.pin, shop.findPinState) : null;
   const withPhotos = hasPhotos(items);
   const errors = {
     ...(firstName === '' && { firstName: 'Enter your first name, so we know who to ask for.' }),
+    ...(delivery && address.length < 5 && { address: 'Enter your house number, street and area.' }),
+    ...(delivery && town.length < 2 && { town: 'Enter your town or city.' }),
     ...(pinCheck && !pinCheck.ok && { pin: pinCheck.message }),
     ...(withPhotos && !mayPrint && { mayPrint: 'Tick this first. We only print photos you may use.' }),
   };
@@ -54,7 +59,7 @@ export async function checkOrder(input: unknown, shop: ShopData): Promise<Checke
   if (quote.blockers.length > 0) {
     return { status: 'refused', message: quote.blockers.map(describeBlocker).join(' ') };
   }
-  return { status: 'sound', request, groups, quote, rules, pin: pinCheck?.ok ? pinCheck.pin : null, withPhotos };
+  return { status: 'sound', request, groups, quote, rules, pin: pinCheck?.ok ? pinCheck.pin : null, address: delivery ? `${address}\n${town}` : null, withPhotos };
 }
 
 export const messageFor = ({ request, groups, quote, pin, withPhotos }: CheckedOrder, reference: string): string =>

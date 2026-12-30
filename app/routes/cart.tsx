@@ -66,6 +66,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const { items, remove, setQuantity } = useBag();
   const [handover, setHandover] = useState<Handover>('delivery');
   const [firstName, setFirstName] = useState('');
+  const [address, setAddress] = useState('');
+  const [town, setTown] = useState('');
   const [pin, setPin] = useState('');
   const [mayPrint, setMayPrint] = useState(false);
   const box = usePhotoBox();
@@ -76,6 +78,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const robot = useRef<RobotCheckHandle>(null);
   const inFlight = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
+  const addressField = useRef<HTMLTextAreaElement>(null);
+  const townField = useRef<HTMLInputElement>(null);
   const pinField = useRef<HTMLInputElement>(null);
   const rightsField = useRef<HTMLInputElement>(null);
   const problem = useRef<HTMLParagraphElement>(null);
@@ -83,8 +87,9 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   // Takes the customer to the message. An effect runs after React has drawn it, so it is there.
   useEffect(() => {
     if (answer?.result.status === 'fieldErrors') {
-      const { firstName: name, pin: code } = answer.result.errors;
-      (name ? nameField : code ? pinField : rightsField).current?.focus();
+      const wrong = answer.result.errors;
+      const first = wrong.firstName ? nameField : wrong.address ? addressField : wrong.town ? townField : wrong.pin ? pinField : rightsField;
+      first.current?.focus();
     } else if (answer) {
       problem.current?.focus();
     }
@@ -154,7 +159,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     const designs = items.flatMap((item) => (item.kind === 'wall' ? item.designs : item.kind === 'poster' ? [item.design] : []));
     const cuts = box.cuts.filter(({ id }) => designs.some((design) => cutOf(design) === id));
     const request: OrderRequest = {
-      items, handover, firstName, pin, mayPrint, shownTotal: quote.knownTotal,
+      items, handover, firstName, ...(handover === 'delivery' ? { address, town, pin } : { address: '', town: '', pin: '' }), mayPrint, shownTotal: quote.knownTotal,
       cuts: cuts.map(({ id, photo, crop, wide }) => ({ id, photo, crop, wide })),
       photosLater: storeFull,
     };
@@ -261,22 +266,55 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             {errors.firstName && <p id="first-name-error" className={styles.error}>{errors.firstName}</p>}
           </div>
           {handover === 'delivery' && (
-            <div>
-              <label htmlFor="pin">PIN code</label>
-              <input
-                ref={pinField}
-                id="pin"
-                inputMode="numeric"
-                autoComplete="postal-code"
-                maxLength={7}
-                value={pin}
-                onChange={(event) => setPin(event.target.value)}
-                aria-invalid={Boolean(errors.pin)}
-                aria-describedby={errors.pin ? 'pin-help pin-error' : 'pin-help'}
-              />
-              {errors.pin && <p id="pin-error" className={styles.error}>{errors.pin}</p>}
-              <p id="pin-help" className={styles.help}>We deliver in Tamil Nadu. You send the full address on WhatsApp.</p>
-            </div>
+            <>
+              <div>
+                <label htmlFor="address">House number, street and area</label>
+                <textarea
+                  ref={addressField}
+                  id="address"
+                  rows={2}
+                  autoComplete="street-address"
+                  maxLength={240}
+                  value={address}
+                  onChange={(event) => setAddress(event.target.value)}
+                  aria-invalid={Boolean(errors.address)}
+                  aria-describedby={errors.address ? 'address-error' : undefined}
+                />
+                {errors.address && <p id="address-error" className={styles.error}>{errors.address}</p>}
+              </div>
+              <div className={styles.place}>
+                <div>
+                  <label htmlFor="town">Town or city</label>
+                  <input
+                    ref={townField}
+                    id="town"
+                    autoComplete="address-level2"
+                    maxLength={60}
+                    value={town}
+                    onChange={(event) => setTown(event.target.value)}
+                    aria-invalid={Boolean(errors.town)}
+                    aria-describedby={errors.town ? 'town-error' : undefined}
+                  />
+                  {errors.town && <p id="town-error" className={styles.error}>{errors.town}</p>}
+                </div>
+                <div>
+                  <label htmlFor="pin">PIN code</label>
+                  <input
+                    ref={pinField}
+                    id="pin"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={7}
+                    value={pin}
+                    onChange={(event) => setPin(event.target.value)}
+                    aria-invalid={Boolean(errors.pin)}
+                    aria-describedby={errors.pin ? 'pin-help pin-error' : 'pin-help'}
+                  />
+                  {errors.pin && <p id="pin-error" className={styles.error}>{errors.pin}</p>}
+                </div>
+              </div>
+              <p id="pin-help" className={styles.help}>We deliver in Tamil Nadu.</p>
+            </>
           )}
         </fieldset>
 
@@ -337,6 +375,11 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           {busy ? BUSY[step === 'idle' ? 'saving' : step] : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : storeFull ? 'Save without photos' : 'Order on WhatsApp'}
         </button>
       </div>
+      <nav aria-label="Before you order" className={styles.policies}>
+        <Link to="/shipping" className="text-link">Delivery</Link>
+        <Link to="/returns" className="text-link">Returns and refunds</Link>
+        <Link to="/privacy" className="text-link">Privacy</Link>
+      </nav>
     </main>
   );
 }

@@ -12,6 +12,9 @@ export const orderRequestSchema = z.object({
   items: bagSchema.min(1),
   handover: z.enum(['delivery', 'pickup']),
   firstName: z.string().trim().max(60),
+  /** House number, street and area. Empty for stall pickup, like the two below. */
+  address: z.string().trim().max(240).default(''),
+  town: z.string().trim().max(60).default(''),
   pin: z.string().max(20),
   /** The customer says they may print these photos. Asked only when there are any. */
   mayPrint: z.boolean().default(false),
@@ -56,7 +59,7 @@ export interface PreparedOrder {
 export type OrderResult =
   | { status: 'ready'; order: PreparedOrder }
   | { status: 'priceChanged'; quote: BagQuote }
-  | { status: 'fieldErrors'; errors: { firstName?: string; pin?: string; mayPrint?: string } }
+  | { status: 'fieldErrors'; errors: { firstName?: string; address?: string; town?: string; pin?: string; mayPrint?: string } }
   | { status: 'refused'; message: string };
 
 export type CheckoutResult =

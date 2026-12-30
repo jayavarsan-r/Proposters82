@@ -49,11 +49,15 @@
 
 .fields { display: grid; gap: 18px; }
 .fields label { display: block; margin-bottom: 6px; font-weight: 500; }
-.fields input { width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); }
-.fields input[aria-invalid='true'] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+.fields :is(input, textarea) { display: block; width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); }
+.fields :is(input, textarea) { scroll-margin-bottom: 130px; }
+.fields textarea { height: 78px; padding-block: 12px; resize: vertical; }
+.place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: start; gap: 10px; }
+.fields :is(input, textarea)[aria-invalid='true'] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 .error { margin-top: 6px; color: var(--error); }
 .help { color: var(--muted); font-size: 16px; }
-.fields .help { margin-top: 6px; }
+.fields > .help { margin-top: -12px; }
+.policies { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; padding: 0 var(--margin) 28px; }
 
 .rights label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; font-weight: 550; line-height: 1.35; cursor: pointer; }
 .rights input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
@@ -78,7 +82,9 @@
   .groups { margin-top: 32px; }
   .group { grid-template-columns: 200px minmax(0, 1fr) auto; gap: 24px; padding: 24px 0 16px; }
   .more { margin-top: 16px; }
-  .form { padding: 28px 32px 0; border-radius: 28px 28px 0 0; background: var(--surface); }
+  .form { grid-area: 1 / 2; padding: 28px 32px 118px; border-radius: 28px; background: var(--surface); }
   .form :global(.notice) { background: var(--paper); }
-  .finish { position: static; align-self: start; margin: 0; padding: 20px 32px 28px; border: 0; border-radius: 0 0 28px 28px; background: var(--surface); box-shadow: none; }
+  /* In the form's own place, so that it stays in view on a low screen while the form is behind it */
+  .finish { grid-area: 1 / 2; align-self: end; bottom: 0; margin: 0; padding: 20px 32px 24px; border-top: 1px solid var(--rule); border-radius: 0 0 28px 28px; background: var(--surface); box-shadow: none; }
+  .policies { grid-area: 2 / 2; align-self: start; padding: 10px 0 0; }
 }
