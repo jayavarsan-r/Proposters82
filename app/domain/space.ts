@@ -5,6 +5,8 @@ export type Over = 'desk' | 'bed' | 'sofa' | 'door' | 'wall';
 
 export interface Space extends Size {
   over: Over;
+  /** The customer measured this wall. Without it the size is our guess, and may grow with the posters. */
+  fixed?: true | undefined;
 }
 
 interface SpaceKind extends Size {

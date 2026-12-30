@@ -25,6 +25,7 @@ import { writeGuidePdf } from '~/lib/guide-pdf';
 import { zoomAt } from '~/lib/use-zoom';
 
 const pitLane = demoWalls[0]!;
+const miniGrid = demoWalls.find(({ slug }) => slug === 'mini-grid')!;
 const print = (size: PosterSize, x: number, y: number, design = 'apex'): FreePrint => ({
   design,
   size,
@@ -105,7 +106,7 @@ describe('reading a wall', () => {
   it('numbers rows from the top, left to right', () => {
     const boxes = (template = pitLane) => layoutWall(template.rows, 4000).prints;
     expect(readingOrder(boxes())).toEqual([0, 1, 2]);
-    expect(readingOrder(boxes(demoWalls[1]))).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(readingOrder(boxes(miniGrid))).toEqual([0, 1, 2, 3, 4, 5]);
     expect(readingOrder([...boxes()].reverse())).toEqual([2, 1, 0]);
   });
 
@@ -114,7 +115,7 @@ describe('reading a wall', () => {
       { axis: 'x', size: 4000, x: mm(230), y: mm(210) },
       { axis: 'x', size: 4000, x: mm(567), y: mm(210) },
     ]);
-    const grid = findGaps(layoutWall(demoWalls[1]!.rows, 2000).prints);
+    const grid = findGaps(layoutWall(miniGrid.rows, 2000).prints);
     expect(grid.filter(({ axis }) => axis === 'x')).toHaveLength(4);
     expect(grid.filter(({ axis }) => axis === 'y')).toHaveLength(3);
     expect(grid.every(({ size }) => size === 2000)).toBe(true);

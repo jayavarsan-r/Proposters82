@@ -22,6 +22,10 @@ export interface WallTemplate {
   defaultDesigns: readonly string[];
   /** A 1200 × 630 JPG for link previews. */
   shareImage: string | null;
+  /** The collection it belongs to, and whose page shows it. */
+  theme?: string;
+  /** A small set for one theme at a set price, sold as a combo pack. */
+  pack?: true;
 }
 
 /** A wall that starts with nothing on it. It is not in the shop's list, and only holds free prints. */
