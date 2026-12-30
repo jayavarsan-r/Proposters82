@@ -53,8 +53,8 @@ export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
   const data = useRouteLoaderData<typeof loader>('root');
   const demo = data?.demo ?? true;
-  // The editor needs the whole screen, so the tabs at the bottom step aside.
-  const editing = /^\/(wall|customize)\/./.test(useLocation().pathname);
+  // The editor needs the whole screen, and the owner is not shopping: the tabs at the bottom step aside.
+  const editing = /^\/((wall|customize)\/.|admin)/.test(useLocation().pathname);
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
       <head>

@@ -19,5 +19,11 @@ export default [
   route('order-sent', 'routes/order-sent.tsx'),
   route('api/orders', 'routes/api.orders.ts'),
   route('api/orders/finish', 'routes/api.orders.finish.ts'),
+  route('admin', 'routes/admin.tsx', [
+    index('routes/admin._index.tsx'),
+    route('sign-in', 'routes/admin.sign-in.tsx'),
+    route('code', 'routes/admin.code.tsx'),
+    route('sign-out', 'routes/admin.sign-out.ts'),
+  ]),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;

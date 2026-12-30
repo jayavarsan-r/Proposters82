@@ -191,8 +191,16 @@ test('demo mode is labelled and stays out of search engines', async ({ page }) =
 });
 
 test('says which pages are not built yet', async ({ page }) => {
-  expect((await page.goto('/admin'))?.status()).toBe(404);
+  expect((await page.goto('/contact'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not built yet.');
   expect((await page.goto('/no-such-page'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist.');
+});
+
+test('the demo has no owner login', async ({ page, request }) => {
+  for (const path of ['/admin', '/admin/sign-in', '/admin/code']) {
+    expect((await page.goto(path))?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No login here.');
+  }
+  expect((await request.post('/api/orders/finish', { data: { checkout: 'x' } })).status()).toBe(404);
 });
