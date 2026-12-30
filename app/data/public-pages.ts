@@ -1,0 +1,23 @@
+import { isListed } from '../domain/catalogue';
+import type { ShopData } from './shop-data';
+
+const paths = (folder: string, items: readonly { slug: string }[]) => items.map(({ slug }) => `/${folder}/${slug}`);
+
+/** Every page that search engines may show. */
+export async function publicPages(shop: ShopData): Promise<string[]> {
+  const [collections, products, walls] = await Promise.all([shop.collections(), shop.products(), shop.walls()]);
+  return [
+    '/',
+    '/shop',
+    '/collections',
+    ...paths('collections', collections),
+    ...paths('product', products.filter(isListed)),
+    '/packs',
+    '/wall',
+    ...paths('wall', walls),
+    '/wall/empty',
+    '/customize',
+    ...['prints', 'strip', 'poster', 'design'].map((page) => `/customize/${page}`),
+    '/shipping', '/returns', '/privacy', '/contact',
+  ];
+}

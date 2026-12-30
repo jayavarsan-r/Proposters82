@@ -1,0 +1,16 @@
+/* --line is the colour of the drawing, --way that of the road ahead */
+.road { --line: var(--ink); --way: #c9c5bf; overflow: visible; }
+.road path { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.road .way { stroke: var(--way); stroke-dasharray: 0.018 0.03; }
+.road .driven { stroke-dasharray: 1; stroke: var(--accent); stroke-width: 4; }
+.road circle, .road .home { fill: var(--line); }
+.road .door { fill: var(--accent); stroke: none; }
+.road .parcel { offset-path: path('M8 96C60 96 62 40 112 40s54 50 104 50 20-40 48-52'); offset-rotate: 0deg; offset-distance: 48%; }
+.road .parcel rect, .road .parcel path { stroke: var(--ink); stroke-width: 3; }
+.road .parcel rect { fill: #e2b283; }
+@media (prefers-reduced-motion: no-preference) {
+  .road .parcel { animation: drive 6s ease-in-out infinite; }
+  .road .driven { animation: draw 6s ease-in-out infinite; }
+}
+@keyframes drive { 0%, 6% { offset-distance: 0%; } 68%, 100% { offset-distance: 96%; } }
+@keyframes draw { 0%, 6% { stroke-dashoffset: 1; } 68%, 100% { stroke-dashoffset: 0; } }

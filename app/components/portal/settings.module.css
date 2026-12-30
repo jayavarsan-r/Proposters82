@@ -5,6 +5,8 @@
 .wide, .check { grid-column: 1 / -1; }
 .unit { position: relative; display: block; }
 .unit::after { content: attr(data-unit); position: absolute; inset: 0 14px 0 auto; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.start { min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 99px; background: none; font-weight: 550; }
+.start:hover { background: var(--surface); }
 .strip { width: 76px; }
 .check { display: flex; gap: 12px; padding-block: 10px; font-weight: 550; cursor: pointer; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }

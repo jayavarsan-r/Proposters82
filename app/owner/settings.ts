@@ -1,15 +1,18 @@
 import { z } from 'zod';
 import { rulesSchema } from '~/data/live';
+import { BLANK, POLICY_NAMES, type PolicyName } from '~/domain/policies';
 import { TEMPLATES } from '~/domain/sheets';
 
 export const rulesOnlySchema = z.object({ rules: rulesSchema });
 
-/** The texts for the pages of Stage 8. */
-export const POLICIES = {
-  shipping: 'Shipping', returns: 'Returns and damaged prints', privacy: 'Privacy', seller: 'Who sells here: name and address', grievance: 'Complaints: who answers them',
-} as const;
-export type PolicyName = keyof typeof POLICIES;
-export const POLICY_NAMES = Object.keys(POLICIES) as [PolicyName, ...PolicyName[]];
+/** The texts of the help pages, with what belongs into each. */
+export const POLICIES: Record<PolicyName, { label: string; help: string }> = {
+  shipping: { label: 'Delivery', help: 'How long printing and the courier take, and what happens when it is late. The page adds your prices by itself.' },
+  returns: { label: 'Returns and refunds', help: 'Damaged or wrong prints, changing one’s mind, and when a refund arrives.' },
+  privacy: { label: 'Privacy', help: 'The page already says what is saved, for how long and what is counted. Add how people reach you about it.' },
+  seller: { label: 'Who sells here', help: 'Your legal name or that of your business, the full postal address, and an email or phone number.' },
+  grievance: { label: 'Complaints', help: 'The name and role of the person who answers complaints, and how to reach them.' },
+};
 
 export const settingsSchema = z.object({
   rules: rulesSchema,
@@ -38,6 +41,10 @@ const count = (from: number, to: number, what: string) =>
   });
 const text = (most: number) => z.string().transform((value) => value.replace(/\r\n/g, '\n').trim()).pipe(z.string().max(most, `This text is too long. ${most} letters fit.`));
 
+/** A half-finished promise must not reach a customer. */
+const policyText = (name: PolicyName) =>
+  text(5000).refine((typed) => !typed.includes(BLANK), `“${POLICIES[name].label}” still has a gap: ${BLANK}. Fill it in or take it out.`);
+
 /** "+91 98765 43210" and "98765 43210" become 919876543210. Empty is none. */
 export const phoneNumber = z.string().transform((typed, context) => {
   const digits = typed.replace(/\D/g, '');
@@ -55,7 +62,7 @@ export const settingsFields = {
   side: mm(2, 8, 'White at the sides'), top: mm(2, 10, 'White at the top'), gap: mm(1, 8, 'White between the photos'), bottom: mm(3, 30, 'White at the bottom'),
   margin: mm(0, 15, 'White edge of a sheet'),
   unfinishedHours: count(1, 72, 'Hours for unfinished orders'), unconfirmedDays: count(1, 60, 'Days for orders that were not confirmed'), closedDays: count(1, 90, 'Days after delivery'),
-  ...(Object.fromEntries(POLICY_NAMES.map((name) => [name, text(5000)])) as unknown as Record<PolicyName, ReturnType<typeof text>>),
+  ...(Object.fromEntries(POLICY_NAMES.map((name) => [name, policyText(name)])) as Record<PolicyName, ReturnType<typeof policyText>>),
 };
 
 /** The parts of `next` that are new. The shop needs a new build only for some of them. */

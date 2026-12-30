@@ -1,5 +1,6 @@
 import type { Collection, Product } from '~/domain/catalogue';
 import type { FindPinState } from '~/domain/delivery';
+import type { Policies } from '~/domain/policies';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 
@@ -18,6 +19,8 @@ export interface ShopData {
   olderWalls(): Promise<WallTemplate[]>;
   rules(): Promise<ShopRules>;
   stall(): Promise<StallDetails>;
+  /** The owner's own words on the help pages. A page says so when its text is missing. */
+  policies(): Promise<Policies>;
   findPinState: FindPinState;
   /** Country code and digits only, such as 919876543210. Null until the owner sets it. */
   whatsappNumber(): Promise<string | null>;

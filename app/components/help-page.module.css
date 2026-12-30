@@ -1,0 +1,69 @@
+.top { display: grid; gap: 30px; margin-top: 4px; padding: clamp(30px, 5vw, 76px) clamp(20px, 5vw, 76px); overflow: hidden; }
+.words { display: grid; align-content: center; justify-items: start; gap: 16px; min-width: 0; }
+.words h1 { font-size: clamp(46px, 6.6vw, 100px); }
+.words > p { max-width: 30em; color: #cfccc8; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; }
+.words :global(.button) { margin-top: 8px; }
+.picture { display: grid; place-items: center; min-width: 0; }
+
+.page { max-width: 1180px; margin-inline: auto; padding: 14px var(--margin) 64px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 18px; }
+.tabs a { display: grid; place-items: center; height: 46px; border-radius: 99px; background: var(--surface); font-weight: 600; text-decoration: none; }
+.tabs a:hover { background: var(--rule); }
+.tabs a[aria-current='page'] { background: var(--ink); color: #fff; }
+
+.part { display: grid; gap: 14px; margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--ink); }
+.part h2 { font-size: clamp(27px, 2.6vw, 36px); line-height: 1; letter-spacing: -0.03em; }
+.part > div { display: grid; gap: 14px; min-width: 0; max-width: 40em; font-size: 18px; }
+.part p { white-space: pre-line; }
+.part ul { display: grid; gap: 10px; }
+.part li { position: relative; padding-left: 22px; }
+.part li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.gap { display: inline-block; width: 3.2em; border-bottom: 2px solid var(--edge); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 44px; padding: 20px 20px 20px 24px; border-radius: 28px; background: var(--surface); }
+.ask span { font-size: clamp(22px, 2vw, 28px); font-weight: 650; font-stretch: 88%; letter-spacing: -0.03em; }
+
+/* Prices, as large as the answer they are */
+.prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.prices > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-height: 156px; padding: 18px; border-radius: 24px; background: var(--surface); }
+.prices > div:nth-child(2) { background: var(--accent); }
+.prices dt { margin-top: auto; line-height: 1.3; font-size: 17px; }
+.prices dd { font-size: clamp(44px, 4.4vw, 62px); line-height: 0.95; font-weight: 700; font-stretch: 78%; letter-spacing: -0.045em; }
+
+.picture .road { --line: #fff; --way: #6d6a66; width: min(100%, 460px); }
+
+/* A bent print, and the one that takes its place */
+.swap { display: flex; align-items: center; gap: clamp(14px, 3vw, 34px); }
+.swap > span { position: relative; width: clamp(104px, 13vw, 178px); filter: drop-shadow(0 16px 26px rgb(0 0 0 / 0.6)); }
+.swap > span:first-child { transform: rotate(-5deg); }
+.swap > span:last-child { transform: rotate(3deg); }
+.swap > span:first-child > svg { clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%); }
+.swap > span:first-child::after { content: ''; position: absolute; right: 0; bottom: 0; width: 28%; aspect-ratio: 0.84; background: linear-gradient(139deg, #fff, #b9b5af); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.swap > svg { flex: none; width: 34px; height: 34px; color: var(--accent); }
+
+/* A photo that goes away */
+.fade { display: flex; gap: clamp(8px, 1.6vw, 20px); }
+.fade > span { width: clamp(84px, 11vw, 150px); }
+.fade > span:nth-child(2) { opacity: 0.34; }
+.fade > .empty { border: 2px dashed #6d6a66; border-radius: 4px; }
+.fade > .empty { display: grid; place-content: center; text-align: center; color: #cfccc8; line-height: 1.2; }
+.fade strong { display: block; color: #fff; font-size: clamp(34px, 4vw, 54px); line-height: 1; font-stretch: 78%; letter-spacing: -0.04em; }
+
+.chat { display: grid; gap: 10px; justify-items: end; width: min(100%, 380px); font-weight: 550; line-height: 1.3; }
+.chat span { max-width: 88%; padding: 11px 16px 12px; border-radius: 21px; font-size: 18px; }
+.chat .mine { border-bottom-right-radius: 6px; background: #cdf3d2; color: #0d2a14; }
+.chat .theirs { justify-self: start; border-bottom-left-radius: 6px; background: #fff; color: var(--ink); }
+
+@media (min-width: 768px) {
+  .page { padding-top: 22px; padding-bottom: 104px; }
+  .tabs { grid-template-columns: repeat(4, max-content); }
+  .tabs a { padding: 0 18px; }
+  .part { grid-template-columns: minmax(180px, 300px) minmax(0, 1fr); gap: 48px; margin-top: 44px; }
+}
+@media (min-width: 1000px) {
+  .top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 380px; }
+  .prices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fade > span:nth-child(2) { animation: fade 5s ease-in-out infinite alternate; }
+}
+@keyframes fade { from { opacity: 0.75; } to { opacity: 0.12; } }

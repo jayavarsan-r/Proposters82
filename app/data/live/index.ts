@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 import type { Supabase } from '~/supabase/client.server';
+import { POLICY_NAMES } from '../../domain/policies';
 import { GAPS } from '../../domain/walls';
 import { wallPreview, withPictures } from '../pictures';
 import type { ShopData } from '../shop-data';
@@ -27,6 +28,7 @@ const settingsSchema = z.object({
   whatsappNumber: z.string().nullable(),
   stallAddress: z.string().nullable(),
   stallHours: z.string().nullable(),
+  policies: z.partialRecord(z.enum(POLICY_NAMES), z.string()),
 });
 
 const wallSchema = z.object({
@@ -112,6 +114,7 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
       const { stallAddress, stallHours } = await settings();
       return { address: stallAddress, hours: stallHours };
     },
+    policies: async () => (await settings()).policies,
     findPinState: async (pin) => z.string().nullable().parse(await supabase.asServer('pin_state', { p_pin: pin })),
     whatsappNumber: async () => (await settings()).whatsappNumber,
   };

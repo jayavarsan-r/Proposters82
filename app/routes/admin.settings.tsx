@@ -1,15 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { data, useFetcher } from 'react-router';
 import { StripPrint } from '~/components/photo-print';
 import { Field, Rupees } from '~/components/portal/act';
 import styles from '~/components/portal/settings.module.css';
+import { STARTING_TEXTS } from '~/data/starting-texts';
 import { whatsappLink } from '~/domain/order-message';
+import { BLANK, POLICY_NAMES, type PolicyName } from '~/domain/policies';
 import type { ShopRules } from '~/domain/pricing';
 import { FINISHED, stripFrames } from '~/domain/sizes';
 import { SAMPLE_PHOTOS, samplePicture } from '~/lib/photos';
 import { answer, ask, maybeRupees, readFields, refuse, someRupees, type Outcome } from '~/owner/portal.server';
 import { requireOwner } from '~/owner/session.server';
-import { changedParts, POLICIES, POLICY_NAMES, settingsFields, settingsSchema, type Settings } from '~/owner/settings';
+import { changedParts, POLICIES, settingsFields, settingsSchema, type Settings } from '~/owner/settings';
 import type { Route } from './+types/admin.settings';
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -71,6 +73,33 @@ const Amount = ({ id, label, value, unit, onChange }: { id: string; label: strin
     {(field) => <span className={styles.unit} data-unit={unit}><input id={field} name={id} inputMode="decimal" autoComplete="off" maxLength={5} defaultValue={value} onChange={onChange && ((event) => onChange(event.target.value))} /></span>}
   </Field>
 );
+
+/** One text of the help pages. An empty one can start from ours. */
+function ShopText({ name, text }: { name: PolicyName; text: string }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [empty, setEmpty] = useState(text === '');
+  const { label, help } = POLICIES[name];
+  return (
+    <div className={styles.wide}>
+      <Field id={name} label={label} help={help}>
+        {(field, about) => <textarea ref={box} id={field} name={name} rows={5} defaultValue={text} maxLength={5000} aria-describedby={about} onChange={(event) => setEmpty(event.target.value === '')} />}
+      </Field>
+      {empty && (
+        <button
+          type="button"
+          className={styles.start}
+          onClick={() => {
+            box.current!.value = STARTING_TEXTS[name];
+            box.current!.focus();
+            setEmpty(false);
+          }}
+        >
+          Start with our text<span className="visually-hidden"> for {label}. It has gaps, written {BLANK}, for you to fill in</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function AdminSettings({ loaderData: { settings } }: Route.ComponentProps) {
   const fetcher = useFetcher<Outcome>();
@@ -135,18 +164,14 @@ export default function AdminSettings({ loaderData: { settings } }: Route.Compon
           <Amount id="margin" label="White edge your printer needs" value={sheetMargin / 100} unit="mm" />
         </Part>
 
-        <Part id="photos" title="Deleting customer photos" lead="The daily job deletes them after this time.">
+        <Part id="photos" title="Deleting photos and addresses" lead="The daily job deletes customers’ photos after this time, and their addresses with them.">
           <Amount id="unfinishedHours" label="Order not finished" value={rules.photoTimes.unfinishedHours} unit="hours" />
           <Amount id="unconfirmedDays" label="Order not confirmed" value={rules.photoTimes.unconfirmedDays} unit="days" />
           <Amount id="closedDays" label="Delivered or cancelled" value={rules.photoTimes.closedDays} unit="days" />
         </Part>
 
-        <Part id="policies" title="Shop texts" lead="Kept here for the policy pages, which are not in the shop yet.">
-          {POLICY_NAMES.map((name) => (
-            <div key={name} className={styles.wide}>
-              <Field id={name} label={POLICIES[name]}>{(field) => <textarea id={field} name={name} rows={4} defaultValue={policies[name] ?? ''} maxLength={5000} />}</Field>
-            </div>
-          ))}
+        <Part id="policies" title="Shop texts" lead="For the pages Delivery, Returns, Privacy and Contact. An empty line starts a new part, “- ” a point, “# ” a title.">
+          {POLICY_NAMES.map((name) => <ShopText key={name} name={name} text={policies[name] ?? ''} />)}
         </Part>
 
         <div className={styles.save}>
