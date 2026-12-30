@@ -19,6 +19,7 @@ export default [
   route('order-sent', 'routes/order-sent.tsx'),
   route('api/orders', 'routes/api.orders.ts'),
   route('api/orders/finish', 'routes/api.orders.finish.ts'),
+  route('api/daily', 'routes/api.daily.ts'),
   route('admin', 'routes/admin.tsx', [
     route('sign-in', 'routes/admin.sign-in.tsx'),
     route('code', 'routes/admin.code.tsx'),
@@ -33,6 +34,9 @@ export default [
       route('designs/:id', 'routes/admin.design.tsx'),
       route('walls', 'routes/admin.walls.tsx'),
       route('walls/:id', 'routes/admin.wall.tsx'),
+      route('money', 'routes/admin.money.tsx'),
+      route('settings', 'routes/admin.settings.tsx'),
+      route('more', 'routes/admin.more.tsx'),
     ]),
     route('photos', 'routes/admin.photos.ts'),
     route('designs/add', 'routes/admin.designs.add.ts'),

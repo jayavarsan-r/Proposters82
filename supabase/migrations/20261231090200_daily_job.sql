@@ -179,3 +179,21 @@ grant execute on function public.photos_to_delete(integer), public.note_deleted(
   to service_role;
 grant execute on function public.portal_state() to authenticated;
 grant usage, select, update on all sequences in schema public to service_role;
+
+-- For `npm run check-live`: what it was, and the two new stores
+create or replace function public.setup_state() returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  select jsonb_build_object(
+    'designs', (select count(*) from public.products where status = 'published'),
+    'walls', (select count(*) from public.walls where status = 'published'),
+    'pins', (select count(*) from public.pin_codes),
+    'pinsInTamilNadu', (select count(*) from public.pin_codes where state = 'Tamil Nadu'),
+    'owners', (select count(*) from public.owners),
+    'whatsapp', (select whatsapp_number is not null from public.settings),
+    'photoStorePrivate', (select not public from storage.buckets where id = 'customer-photos'),
+    'backupsPrivate', (select not public from storage.buckets where id = 'backups'),
+    'picturesPublic', (select public from storage.buckets where id = 'design-pictures'),
+    'lastJob', (select max(finished_at) from public.job_runs)
+  )
+$$;

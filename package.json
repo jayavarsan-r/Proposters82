@@ -20,6 +20,7 @@
     "import-pins": "node --env-file=.env scripts/live/import-pins.mjs",
     "add-owner": "node --env-file=.env scripts/live/add-owner.mjs",
     "try:live": "node scripts/local-live.mjs --try",
+    "restore-backup": "node --env-file=.env scripts/live/restore-backup.mjs",
     "check-live": "node --env-file=.env scripts/live/check-live.mjs",
     "typecheck": "react-router typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
