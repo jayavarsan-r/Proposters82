@@ -6,6 +6,7 @@ import type { Hmm } from '~/domain/units';
 import { EMPTY_WALL, type WallLayout, type WallTemplate } from '~/domain/walls';
 import { LONGEST_NAME, MOST_DRAFTS, saveDraft, useDrafts } from '~/lib/drafts';
 import { HOW_TO_LEAVE, isInAppBrowser } from '~/lib/in-app';
+import { saveFile } from '~/lib/save-file';
 import { wallLink, type WallState } from '~/lib/wall-link';
 import { DraftList } from './draft-list';
 import styles from './wall-editor.module.css';
@@ -71,12 +72,7 @@ export function SavePanel({ wall, state, layout, start, titles, price, openDraft
     const { writeGuidePdf } = await import('~/lib/guide-pdf');
     const guideName = opened?.name ?? wall.name;
     const pdf = writeGuidePdf(makeGuide(layout, titles), { name: guideName, start, space: state.space });
-    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${wall.slug === EMPTY_WALL.slug ? 'my-wall' : wall.slug}-hanging-guide.pdf`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    saveFile(new Blob([pdf], { type: 'application/pdf' }), `${wall.slug === EMPTY_WALL.slug ? 'my-wall' : wall.slug}-hanging-guide.pdf`);
     setSaid({ about: 'guide', text: 'The guide is in your downloads.' });
   }
 

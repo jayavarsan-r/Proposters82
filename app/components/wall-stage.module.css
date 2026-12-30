@@ -40,7 +40,7 @@
 @media (min-width: 1024px) {
   .stage { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; min-height: 0; }
   .room { grid-column: 1 / -1; align-self: stretch; border-radius: var(--panel); }
-  .scene { width: min(100%, (min(100svh, 1032px) - var(--header) - 86px) / var(--tall)); }
+  .scene { width: min(100%, var(--room, calc(min(100svh, 1032px) - var(--header) - 86px)) / var(--tall)); }
   .stage > :nth-child(3) { padding-left: 14px; }
   .zoom { grid-area: 1 / 1 / 2 / -1; position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; gap: 6px; padding: 0; }
   .zoom button { background: #fff; box-shadow: 0 1px 6px rgb(13 13 14 / 0.16); }

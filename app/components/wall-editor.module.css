@@ -131,6 +131,6 @@
 }
 @media (min-width: 1280px) {
   .hero[data-portal] { grid-template: auto auto 1fr / minmax(0, 1fr) 400px; column-gap: 32px; }
-  .hero[data-portal] > :nth-child(2) { position: sticky; top: 20px; grid-row: 1 / 4; align-self: start; height: min(660px, calc(100svh - 40px)); }
+  .hero[data-portal] > :nth-child(2) { position: sticky; top: 20px; grid-row: 1 / 4; align-self: start; height: min(660px, calc(100svh - 40px)); --room: calc(min(660px, 100svh - 40px) - 62px); }
   .hero[data-portal] :is(.intro, .panel) { grid-column: 2; }
 }

@@ -86,8 +86,9 @@ try {
 
   const program = DEV ? ['node_modules/@react-router/dev/bin.js', 'dev', '--port', String(PORT), '--strictPort', '--host', env.HOST] : ['node_modules/@react-router/serve/bin.js', './build-live/server/index.js'];
   server = spawn(process.execPath, [...REROUTE, ...program], { env, stdio: ['ignore', 'ignore', 'inherit'] });
-  for (let tries = 0; tries < 50; tries += 1) {
-    if (await fetch(env.SITE_URL).then(({ ok }) => ok, () => false)) break;
+  // A busy computer needs a while
+  for (let tries = 0; !(await fetch(env.SITE_URL).then(({ ok }) => ok, () => false)); tries += 1) {
+    if (tries === 300) throw new Error('The shop did not start within a minute');
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   if (TRY) {

@@ -62,6 +62,8 @@ test('an owner connects an app, sees orders, and needs the code again next time'
   const cookie = (await page.context().cookies()).find(({ name }) => name === 'pp-owner')!;
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
 
+  // On a phone it is behind "More"
+  await page.getByRole('link', { name: 'More' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/admin/sign-in');
   await signIn(page);
