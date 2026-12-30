@@ -2,6 +2,7 @@
 
 For whoever prints and packs. Everything is at **your-shop/admin**, on a phone or a laptop.
 To practise without real orders, run `npm run try:live` and open http://localhost:3100/admin.
+It prints the login, and a link that shows the 6-digit code.
 
 ## Every day
 

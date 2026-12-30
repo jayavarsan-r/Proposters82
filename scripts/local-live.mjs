@@ -100,6 +100,7 @@ try {
 The live shop:   ${env.SITE_URL}
 Owner portal:    ${env.SITE_URL}/admin
                  owner@example.com, password "only for the stand-in"
+6-digit code:    ${standIn.url}/stand-in/code shows it. Reload for a new one. No app needed.
 PIN codes:       600001 and 641001 in Tamil Nadu, 605001 and 560001 outside it
 WhatsApp number: the shop's own. A message that you send arrives there.
 Ctrl+C stops it, and everything in it is gone.`);

@@ -206,7 +206,11 @@ export async function startStandIn({ db, as, call }: Database, { port = 0, host 
     // From now on nothing of the shop's answers, or it does again
     if (pathname === '/stand-in/down') return { json: (down = searchParams.get('now') === 'yes') };
     if (pathname === '/stand-in/files') return { json: [...files.keys()] };
-    if (pathname === '/stand-in/code') return { json: codeFor(searchParams.get('secret')!) };
+    // Without a secret: for the app connected last, for people who try the portal by hand
+    if (pathname === '/stand-in/code') {
+      const secret = searchParams.get('secret') ?? factors.at(-1)?.secret;
+      return { json: secret ? codeFor(secret) : 'Press "Connect my app" first, then reload this page.' };
+    }
 
     if (down) return refuse(503, 'down');
 
