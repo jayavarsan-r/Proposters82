@@ -1,4 +1,5 @@
 import { data, useLocation, useNavigate } from 'react-router';
+import { biggestFirst } from '~/components/wall-cards';
 import { WallBuyRow } from '~/components/wall-buy-row';
 import { WallEditor } from '~/components/wall-editor';
 import { shopData } from '~/data/index.server';
@@ -14,14 +15,20 @@ import type { Route } from './+types/wall';
 import styles from './wall.module.css';
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [walls, products, rules] = await Promise.all([
+  const [walls, collections, products, rules] = await Promise.all([
     shopData.walls(),
+    shopData.collections(),
     shopData.products(),
     shopData.rules(),
   ]);
   const wall = walls.find(({ slug }) => slug === params.slug);
   if (!wall) throw data(null, { status: 404 });
-  return { wall, products, prices: rules.poster, price: priceWall(wall, slotSizes(wall), rules) };
+  const layouts = biggestFirst(walls).map((other) => ({
+    slug: other.slug,
+    name: other.name,
+    price: priceWall(other, slotSizes(other), rules).total,
+  }));
+  return { wall, layouts, collections, products, prices: rules.poster, price: priceWall(wall, slotSizes(wall), rules) };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -37,7 +44,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 };
 
 export default function WallPage({ loaderData }: Route.ComponentProps) {
-  const { wall, products, prices, price } = loaderData;
+  const { wall, layouts, collections, products, prices, price } = loaderData;
   const hydrated = useHydrated();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -68,14 +75,16 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
         </p>
       )}
       <WallEditor
-        key={hydrated ? search : ''}
+        key={wall.slug + (hydrated ? search : '')}
         wall={wall}
+        layouts={layouts}
+        collections={collections}
         prices={prices}
         products={products}
         initial={link}
         onChange={remember}
         heading={wall.name}
-        lead={`${countSizes(slotSizes(wall))}, drawn to scale above a 90\u00a0cm desk. Tap a poster, then pick a new one.`}
+        lead={`${countSizes(slotSizes(wall))}, drawn to scale above a 90\u00a0cm desk. Tap a poster to change it.`}
       >
         {(now) => (
           <>

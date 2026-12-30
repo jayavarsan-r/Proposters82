@@ -4,13 +4,15 @@ import type { Collection, Product } from '~/domain/catalogue';
 import type { ShopRules } from '~/domain/pricing';
 import { findWallByCode, searchCatalogue } from '~/domain/search';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
-import type { WallTemplate } from '~/domain/walls';
+import { fillWall, slotSizes, type WallTemplate } from '~/domain/walls';
 import { readShopLink, shopLink, type ShopFilters } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
+import { startingWall, wallLink } from '~/lib/wall-link';
 import { SearchIcon } from './icons';
 import { PrintGrid } from './print-grid';
 import { StarBanner } from './star-banner';
 import styles from './shop-page.module.css';
+import { biggestFirst } from './wall-cards';
 import { WallRow } from './wall-row';
 
 interface ShopPageProps {
@@ -52,6 +54,11 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   const found = searchCatalogue(query, { products, collections, walls });
   const sold = found.products.filter(inSize);
   const shown = collection ? sold.filter((product) => product.collections.includes(collection.slug)) : sold;
+  // The biggest ready wall that this star alone can fill
+  const starWall = biggestFirst(collection?.star ? walls : []).flatMap((wall) => {
+    const designs = fillWall(slotSizes(wall), products.filter((product) => product.collections.includes(collection!.slug)));
+    return designs ? wallLink(wall.slug, { ...startingWall(wall), designs }) : [];
+  })[0];
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
   const count = [
     found.walls.length > 0 && amount(found.walls.length, 'wall'),
@@ -80,6 +87,11 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
         <StarBanner star={collection.star}>
           <h1>{collection.name}</h1>
           <p>The wall in the picture is an example. The posters below are ready to order.</p>
+          {starWall && (
+            <Link to={starWall} className="button">
+              Build a {collection.name} wall
+            </Link>
+          )}
         </StarBanner>
       )}
       <div className={styles.page}>

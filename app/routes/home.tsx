@@ -4,23 +4,14 @@ import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
 import { StarWall } from '~/components/star-wall';
 import { ThemeTiles, toThemes } from '~/components/theme-tiles';
-import { WallScene } from '~/components/wall-scene';
+import { biggestFirst, WallCards } from '~/components/wall-cards';
 import { shopData } from '~/data/index.server';
 import { visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
-import { priceWall } from '~/domain/pricing';
-import { formatSizeCm } from '~/domain/units';
-import { countSizes, layoutWall, slotSizes } from '~/domain/walls';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
-import { wallLink } from '~/lib/wall-link';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
-/** Six of the star's A6 posters, hung on Mini Grid. */
-const STAR_WALL = {
-  wall: 'mini-grid',
-  prints: ['take-it-easy', 'check-shirt', 'leo', 'always-be-happy', 'signing-off-heart', 'on-stage'],
-};
 const SHOWN = 8;
 
 export async function loader() {
@@ -31,11 +22,12 @@ export async function loader() {
     shopData.rules(),
     shopData.stall(),
   ]);
-  const wall = walls.find(({ slug }) => slug === STAR_WALL.wall);
+  const wall = walls[0];
   const shown = visibleCollections(collections, products);
   const star = shown.find((collection) => collection.star);
-  if (!wall || !star?.star) throw new Error('The home page needs Mini Grid and one star');
+  if (!wall || !star?.star) throw new Error('The home page needs a wall and a star');
   const starPosters = products.filter((product) => product.collections.includes(star.slug));
+  const bigWalls = biggestFirst(walls).slice(0, 3);
   const themes = toThemes(shown, products);
   const pick = (slugs: readonly string[]) =>
     slugs.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
@@ -49,9 +41,9 @@ export async function loader() {
       .slice(0, SHOWN),
     total: products.length,
     wall,
-    wallPrints: pick(STAR_WALL.prints),
-    wallLink: wallLink(wall.slug, { designs: STAR_WALL.prints, gap: wall.defaultGap, selected: 0 }),
-    wallPrice: priceWall(wall, slotSizes(wall), rules).total,
+    bigWalls,
+    bigWallPrints: products.filter(({ slug }) => bigWalls.some((big) => big.defaultDesigns.includes(slug))),
+    layoutCount: walls.length,
     sizeSamples: {
       a3: pick(['smoke'])[0]?.image ?? '',
       a4: pick(['virat-kohli-amber'])[0]?.image ?? '',
@@ -73,7 +65,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { star, starPosters, themes, first, total, wall, wallPrints, wallPrice, sizeSamples, photos, rules, stall } =
+  const { star, starPosters, themes, first, total, bigWalls, bigWallPrints, layoutCount, sizeSamples, photos, rules, stall } =
     loaderData;
   return (
     <main>
@@ -82,9 +74,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <div className={styles.intro}>
             <h1 id="hero-title">Put your hero on the wall.</h1>
             <p>Film, cricket and superhero posters from{'\u00a0'}{formatRupees(rules.poster.a6)}.</p>
-            <Link to="/shop" className="button">
-              Shop all posters
-            </Link>
+            <div className={styles.actions}>
+              <Link to="/shop" className="button">
+                Shop all posters
+              </Link>
+              <Link to="/wall" className="button button-quiet">
+                Build your wall
+              </Link>
+            </div>
           </div>
           <Link to={`/collections/${star.slug}`} className={styles.heroWall}>
             <StarWall star={star} sizes="(min-width: 1024px) 88vw, 230vw" />
@@ -111,7 +108,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </div>
       </section>
 
-      <section className={`section ${styles.next}`} aria-labelledby="themes-title">
+      <section className={styles.walls} aria-labelledby="walls-title">
+        <div>
+          <div className={styles.heading}>
+            <h2 id="walls-title">Build your wall</h2>
+            <Link to="/wall" className="text-link">
+              All {layoutCount} layouts
+            </Link>
+          </div>
+          <p>Pick a layout, then swap any poster or fill it with one theme. You see the size and price as you go.</p>
+          <WallCards walls={bigWalls} products={bigWallPrints} rules={rules} />
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="themes-title">
         <div>
           <div className={styles.heading}>
             <h2 id="themes-title">Shop by theme</h2>
@@ -123,22 +133,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </div>
       </section>
 
-      <section className={styles.wall} aria-labelledby="wall-title">
-        <WallScene wall={wall} prints={wallPrints} />
-        <div>
-          <h2 id="wall-title">See your wall before you buy it</h2>
-          <p>
-            {countSizes(slotSizes(wall))} for {formatRupees(wallPrice)}. Together they are{' '}
-            {formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size)}, drawn to scale above a 90 cm desk. Swap any
-            poster and set the gap.
-          </p>
-          <Link to={loaderData.wallLink} className="button button-quiet">
-            Try this wall
-          </Link>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="prints-title">
+      <section className={`section ${styles.next}`} aria-labelledby="prints-title">
         <div>
           <div className={styles.heading}>
             <h2 id="prints-title">More posters</h2>

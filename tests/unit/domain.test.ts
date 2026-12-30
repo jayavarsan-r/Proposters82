@@ -5,7 +5,7 @@ import { formatRupees, rupees } from '~/domain/money';
 import { priceWall, quoteBag, type BagLine } from '~/domain/pricing';
 import { FINISHED, PRINT_DPI, PRINT_PIXELS } from '~/domain/sizes';
 import { formatCm, formatSizeCm, mm } from '~/domain/units';
-import { layoutWall, slotSizes, type Gap, type WallTemplate } from '~/domain/walls';
+import { countSizes, fillWall, layoutWall, slotSizes, type Gap, type WallTemplate } from '~/domain/walls';
 
 function wall(slug: string): WallTemplate {
   const found = demoWalls.find((template) => template.slug === slug);
@@ -53,9 +53,52 @@ describe('ready walls', () => {
     ['pit-lane', 797, 420, 249],
     ['mini-grid', 395, 337, 120],
     ['double-feature', 634, 420, 198],
+    ['star-wall', 757, 925.5, 575],
+    ['house-full', 864, 757, 518],
+    ['big-grid', 605, 654, 400],
   ])('%s is %d × %d mm and ₹%d', (slug, width, height, price) => {
     expect(layout(slug).size).toEqual({ width: mm(width), height: mm(height) });
     expect(priceWall(wall(slug), slotSizes(wall(slug)), demoRules).total).toBe(rupees(price));
+  });
+
+  it('hangs a stack one above the other, centred beside a taller print', () => {
+    const { size, prints } = layoutWall([[['a6', 'a6'], 'a3']], 2000);
+    expect(size).toEqual({ width: mm(422), height: mm(420) });
+    expect(prints.map(({ x, y }) => [x, y])).toEqual([
+      [mm(0), mm(51.5)],
+      [mm(0), mm(220)],
+      [mm(125), mm(0)],
+    ]);
+  });
+
+  it('never lets two prints overlap', () => {
+    for (const { slug } of demoWalls) {
+      const { prints } = layout(slug, 2000);
+      for (const [index, a] of prints.entries()) {
+        for (const b of prints.slice(index + 1)) {
+          const apart =
+            a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+          expect(apart, slug).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('says what is on a wall in words', () => {
+    expect(countSizes(slotSizes(wall('star-wall')))).toBe('1 A3, 4 A4 and 8 A6 prints');
+    expect(countSizes(slotSizes(wall('pit-lane')))).toBe('1 A3 and 2 A4 prints');
+  });
+
+  it('fills a wall with one theme, without using a design twice', () => {
+    const theme = [
+      { slug: 'both', sizes: ['a3', 'a6'] },
+      { slug: 'small', sizes: ['a6'] },
+    ] as const;
+    // "both" is the only A3, so the A6 place must not take it
+    expect(fillWall(['a6', 'a3'], theme)).toEqual(['small', 'both']);
+    expect(fillWall(['a6', 'a6'], theme)).toEqual(['small', 'both']);
+    expect(fillWall(['a6', 'a6', 'a6'], theme)).toBeNull();
+    expect(fillWall(['a4'], theme)).toBeNull();
   });
 
   it('places Pit Lane from its top left', () => {

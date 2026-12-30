@@ -1,10 +1,20 @@
-.hero { display: grid; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); }
 .intro { padding: 16px var(--margin) 12px; }
 .intro h1 { font-size: clamp(30px, 3.6vw, 52px); }
 .lead { display: none; }
 
+.chips { display: flex; gap: 8px; margin: 10px calc(-1 * var(--margin)) 0; padding: 2px var(--margin); overflow-x: auto; scrollbar-width: none; }
+.chips > * { flex: none; }
+.chips a, .chips button { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.chips a:hover, .chips button:hover { border-color: var(--ink); }
+.chips a:focus-visible, .chips button:focus-visible { outline-offset: -3px; }
+.chips span { color: var(--muted); font-weight: 400; }
+.chips a[aria-current] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.chips a[aria-current] span { color: #fff; }
+.fill .chips { margin-top: 4px; }
+
 .room { display: grid; justify-items: center; overflow: hidden; background: var(--wall); }
-.scene { position: relative; width: 100%; max-width: min(640px, calc((100svh - 412px) * 1000 / 920)); min-width: 300px; }
+.scene { position: relative; width: 100%; max-width: 560px; }
 .furniture { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .print { position: absolute; z-index: 1; padding: 0; border: 0; background: none; }
@@ -58,6 +68,7 @@
 }
 @keyframes appear { from { opacity: 0; } }
 
+@media (max-width: 1023px) { .hero { padding-bottom: 76px; } }
 @media (min-width: 768px) and (max-width: 1023px) {
   .intro { padding-top: 28px; }
   .panel { padding-block: 20px; }
@@ -66,11 +77,12 @@
 @media (min-width: 1024px) {
   .hero { grid-template: auto 1fr / minmax(0, 1fr) 420px; height: calc(100svh - var(--header)); min-height: 600px; max-height: 960px; }
   .room { grid-column: 1; grid-row: 1 / 3; align-content: end; }
-  .scene { width: min(100%, calc((min(100svh, 1032px) - var(--header) - 16px) * 1000 / 920)); max-width: none; }
+  .scene { width: min(100%, calc((min(100svh, 1032px) - var(--header) - 16px) / var(--tall))); max-width: none; }
   .intro, .panel { grid-column: 2; padding-inline: 32px; }
   .intro { padding-top: 32px; }
   .lead { display: block; margin-top: 10px; color: var(--muted); }
-  .panel { grid-template-rows: minmax(0, 1fr); gap: 18px; min-height: 0; padding-bottom: 24px; }
+  .chips { margin-inline: -32px; padding-inline: 32px; }
+  .panel { grid-template-rows: auto minmax(0, 1fr); gap: 16px; min-height: 0; padding-bottom: 24px; }
   .tray { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   /* All the choices, in their own scrolling shelf. The price and the button stay in view. */
   .tray ul { display: grid; grid-template-columns: repeat(5, 1fr); align-content: start; margin: 6px -6px 0; padding: 4px 6px; overflow: hidden auto; scrollbar-width: thin; }

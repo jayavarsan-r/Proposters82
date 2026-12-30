@@ -28,7 +28,8 @@ look. One stage at a time, one branch each. The owner merges.
 - **Sizes** are whole hundredths of a millimetre (`Hmm`), **money** is whole paise (`Paise`). Make
   them with `mm()` and `rupees()`. Never store centimetres, pixels or decimals.
 - `app/domain/` holds the shop's rules and imports no React, data or settings. ESLint checks this.
-- Wall positions are worked out by `layoutWall()`, never stored or typed in by hand.
+- Wall positions are worked out by `layoutWall()`, never stored or typed in by hand. `fillWall()` puts
+  one theme on a wall. After adding a wall, run `npm run share-pictures`.
 - Pages read data only through `ShopData` (`app/data/`). Nothing falls back from live to demo.
 - A star (Vijay) is a collection with a `star` wall picture. To add one: `demoCollections` in
   `app/data/demo/catalogue.ts`, and the slug on each design in `designs.ts`. Never guess who is on a

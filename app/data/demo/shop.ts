@@ -52,6 +52,57 @@ export const demoWalls: WallTemplate[] = [
     defaultDesigns: ['white-shirt', 'smoke'],
     shareImage: shareImage('double-feature'),
   },
+  {
+    slug: 'star-wall',
+    code: 'STARWALL',
+    name: 'Star Wall',
+    rows: [
+      ['a6', 'a6', 'a6', 'a6'],
+      ['a4', 'a3', 'a4'],
+      [['a6', 'a6'], 'a4', 'a4', ['a6', 'a6']],
+    ],
+    defaultGap: 2000,
+    setSaving: 0,
+    defaultDesigns: [
+      'take-it-easy', 'leo', 'check-shirt', 'always-be-happy',
+      'playlist', 'heart-hands', 'on-fire',
+      'on-stage', 'flag-and-microphone', 'thalapathy-collage', 'maroon-and-gold', 'signing-off-heart', 'red-and-gold-flag',
+    ],
+    shareImage: shareImage('star-wall'),
+  },
+  {
+    slug: 'house-full',
+    code: 'HOUSEFULL',
+    name: 'House Full',
+    rows: [
+      ['a6', 'a6', 'a6', 'a6', 'a6', 'a6'],
+      [['a6', 'a6'], 'a3', 'a3', ['a6', 'a6']],
+      ['a6', 'a6', 'a6', 'a6', 'a6', 'a6'],
+    ],
+    defaultGap: 2000,
+    setSaving: 0,
+    defaultDesigns: [
+      'joker', 'thor-storm', 'spider-man-freefall', 'hulk', 'loki-yellow', 'worthy',
+      'tony-stark', 'doctor-doom', 'spider-man-red', 'loki-engraved', 'spider-man-leap', 'glorious-purpose',
+      'avengers', 'iron-man-embers', 'spider-man-skyline', 'thor-inked', 'loki-emerald', 'the-point',
+    ],
+    shareImage: shareImage('house-full'),
+  },
+  {
+    slug: 'big-grid',
+    code: 'BIGGRID',
+    name: 'Big Grid',
+    rows: Array.from({ length: 4 }, () => ['a6', 'a6', 'a6', 'a6', 'a6'] as const),
+    defaultGap: 2000,
+    setSaving: 0,
+    defaultDesigns: [
+      'virat-18', 'yellow-cap', 'blue-flame', 'hitman', 'goat-in-red',
+      'dhoni-07', 'looking-up', 'balam', 'ring-of-bats', 'blue-drip',
+      'nee-singam-dha', 'fearless', 'believe', 'kings-in-red', 'my-forever-captain',
+      'number-33', 'helmet-off', '07-and-08', 'one-sun-one-moon', 'believe-in-gods-plan',
+    ],
+    shareImage: shareImage('big-grid'),
+  },
 ];
 
 /**

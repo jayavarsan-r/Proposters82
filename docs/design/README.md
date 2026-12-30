@@ -4,8 +4,8 @@ A quiet white shop with one painted wall: the hero. The posters are loud, so not
 replaced "Blue tape" on 30 December 2026. The hero and the star pages came the same day, after the
 owner found the first white version too plain.
 
-`home`, `collections`, `star`, `shop`, `product`, `walls` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png`
-(1440 × 900), are the reference pictures.
+`home`, `collections`, `star`, `shop`, `product`, `walls`, `wall` and `bag`, each as
+`-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
@@ -14,8 +14,10 @@ owner found the first white version too plain.
 2. **The painted wall is the only colour of the site.** It is on the hero and on star pages, never
    behind forms, lists or prices. The rest is white, grey and black.
 3. **Say what it is.** Headings name what is below them: Vijay posters, Shop by theme, More posters.
-4. **True scale.** Walls hang above a 90 cm desk, and a poster's page shows it beside a phone.
-5. **One black button per screen.** Everything beside it is outlined or a plain link.
+4. **Walls look like a room.** A desk with a lamp, a screen and a plant, drawn in code, never a
+   photo. Pick a layout by its picture, price and number of posters.
+5. **True scale.** Walls hang above a 90 cm desk, and a poster's page shows it beside a phone.
+6. **One black button per screen.** Everything beside it is outlined or a plain link.
 
 ## Colours
 
@@ -40,6 +42,7 @@ Anek Tamil supplies Tamil letters and the ₹ sign, which Instrument Sans does n
 
 - Phone: tabs at the bottom, main button always in view on product, wall and bag pages.
 - Laptop: the picture on the left, the choices on the right.
+- Wall page: layouts, then themes that fill the whole wall, then single posters.
 - Posters have square corners and no frame. In lists a hairline marks the edge of white posters.
 
 ## Movement
@@ -49,5 +52,5 @@ reduced motion, nothing moves.
 
 ## Never
 
-Tape, stickers, words over a poster, cartoons, bright backgrounds, gradients, emoji as icons, stock photos, fake reviews,
+Tape, stickers, words over a poster, cartoons, bright backgrounds, gradients outside the room drawing, crossed-out prices, "most popular" badges, emoji as icons, stock photos, fake reviews,
 countdowns, popups, sliding banners.

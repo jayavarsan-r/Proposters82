@@ -57,8 +57,8 @@ for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
   });
 }
 
-for (const [width, height] of [[1024, 700], [1366, 768], [1440, 900], [1920, 1080]] as const) {
-  test(`the hero words stay clear of the posters at ${width} px`, async ({ page }) => {
+for (const [width, height] of [[1024, 700], [1366, 650], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+  test(`the hero words stay clear of the posters at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const wall = (await page.locator('main section').first().getByRole('img').boundingBox())!;
@@ -91,13 +91,45 @@ test('the hero wall opens the star, with every poster of theirs', async ({ page 
   await expect(page.getByRole('status')).toHaveText('13 posters');
 });
 
-test('the wall on the home page opens with the same six posters', async ({ page }) => {
+test('the home page shows the three biggest walls, and opens the one that is chosen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Try this wall' }).click();
+  const cards = page.getByRole('region', { name: 'Build your wall' }).getByRole('listitem');
+  await expect(cards).toHaveCount(3);
+  await cards.filter({ hasText: 'House Full' }).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('House Full');
+  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(18);
+});
+
+test('fills the whole wall with one theme, and offers only themes with enough designs', async ({ page }) => {
+  await page.goto('/wall/star-wall');
+  const themes = page.getByRole('list', { name: 'Fill the wall with' });
+  await expect(themes.getByRole('button')).toHaveText(['Vijay', 'Cinema', 'Cricket', 'Superheroes']);
+  await themes.getByRole('button', { name: 'Superheroes' }).click();
+  await expect(page.getByRole('status')).toHaveText('The wall is now all Superheroes.');
+  await expect(page.getByRole('button', { name: /^Swap the number \d+ print: Loki, Engraved, A3/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Swap the number \d+ print: Loki, Engraved, A3/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Add wall to bag' }).click();
+  await expect(page.getByText('₹575').first()).toBeVisible();
+});
+
+test('changes to another layout, and shows which one is open', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/wall/double-feature');
+  const layouts = page.getByRole('navigation', { name: 'Layouts' });
+  await expect(layouts.getByRole('link', { name: 'Double Feature' })).toBeInViewport({ ratio: 1 });
+  await layouts.getByRole('link', { name: 'Mini Grid' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mini Grid');
-  for (const name of ['Take It Easy', 'Check Shirt', 'Leo', 'Always Be Happy', 'Signing Off, Heart', 'On Stage']) {
-    await expect(page.getByRole('button', { name: new RegExp(`^Swap the .* print: ${name}, A6`) })).toBeVisible();
-  }
+  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(6);
+  await expect(layouts.getByRole('link', { name: 'Mini Grid' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('a star page opens a wall of only that star', async ({ page }) => {
+  await page.goto('/collections/vijay');
+  await page.getByRole('link', { name: 'Build a Vijay wall' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Star Wall');
+  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(13);
+  await expect(page.getByRole('button', { name: /print: Heart Hands, A3/ })).toBeVisible();
 });
 
 test('collections lists the stars and the themes', async ({ page }) => {

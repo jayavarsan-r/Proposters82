@@ -120,3 +120,13 @@ Choices that are hard to change later.
   the same photo is in the wall picture the owner sent as "vijay design". The rest wait for the owner.
 - **The hero wall:** cut from that picture, 1982 px wide. It is sharp enough to show, not to print or
   to sell its posters one by one. That needs the original files.
+
+## 19. Three bigger walls and one-tap themes
+
+- **Choice:** Star Wall (13 posters), House Full (18) and Big Grid (20) join the three walls of the
+  contract. A row can now hold a stack of prints. "Fill the wall with" hangs one theme on every place.
+- **Reason:** the owner likes how posterized.in sells whole walls. Taken from it: choosing a layout by
+  picture and price, and filling it in one tap. Not taken: its art, names, badges and old prices.
+- **Prices:** the normal price of every print added up. A set saving is the owner's to decide
+  (`setSaving`).
+- **Themes:** one is offered only when it has enough designs in the right sizes, each used once.

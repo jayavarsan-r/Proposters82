@@ -1,22 +1,19 @@
-import { useState, type ReactNode } from 'react';
-import type { Product } from '~/domain/catalogue';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { Collection, Product } from '~/domain/catalogue';
 import { checkFit } from '~/domain/fit';
-import { formatRupees } from '~/domain/money';
+import { formatRupees, type Paise } from '~/domain/money';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { formatCm, mm } from '~/domain/units';
-import { GAPS, layoutWall, type Gap, type WallTemplate } from '~/domain/walls';
+import { fillWall, GAPS, layoutWall, slotSizes, type Gap, type WallTemplate } from '~/domain/walls';
 import { PAINTS, setPaint, usePaint } from '~/lib/paint';
 import type { WallState } from '~/lib/wall-link';
 import { Furniture, ROOM } from './furniture';
 import styles from './wall-editor.module.css';
 
-/** The piece of room on show. Everything inside it is drawn to this one scale. */
-const VIEW = { width: mm(ROOM.width), height: mm(ROOM.height) };
 /** Every wall ends at the same height above the desk, however tall it is. */
 const PRINTS_END = mm(465);
-
-const acrossView = (value: number) => `${(value / VIEW.width) * 100}%`;
-const downView = (value: number) => `${(value / VIEW.height) * 100}%`;
+const SPACE_ABOVE = mm(45);
 
 const COLUMNS: Record<number, string[]> = { 2: ['left', 'right'], 3: ['left', 'centre', 'right'] };
 const ROWS: Record<number, string[]> = { 1: [''], 2: ['top', 'bottom'] };
@@ -36,9 +33,21 @@ function positionName(wall: WallTemplate, slot: number): string {
   return `number ${slot + 1}`;
 }
 
+/** Brings the open layout into view in its row, which can be wider than the screen. */
+function showInRow(link: HTMLAnchorElement | null) {
+  const row = link?.parentElement;
+  if (!row) return;
+  const place = link.getBoundingClientRect();
+  const frame = row.getBoundingClientRect();
+  row.scrollLeft += place.left - frame.left - (frame.width - place.width) / 2;
+}
+
 interface WallEditorProps {
   wall: WallTemplate;
-  prices: Record<PosterSize, number>;
+  /** Every ready wall, to change to another one. */
+  layouts: readonly { slug: string; name: string; price: Paise }[];
+  collections: readonly Collection[];
+  prices: Record<PosterSize, Paise>;
   products: Product[];
   heading: ReactNode;
   lead: ReactNode;
@@ -51,6 +60,8 @@ interface WallEditorProps {
 /** The wall and everything that changes it. The home page and the studio both use it. */
 export function WallEditor({
   wall,
+  layouts,
+  collections,
   prices,
   products,
   heading,
@@ -65,6 +76,16 @@ export function WallEditor({
   const paint = usePaint();
 
   const layout = layoutWall(wall.rows, gap);
+  // The piece of room on show. A tall wall needs more of it, for its widest gap, so nothing jumps.
+  const more = Math.max(0, layoutWall(wall.rows, GAPS[GAPS.length - 1]!).size.height + SPACE_ABOVE - PRINTS_END);
+  const view = { width: mm(ROOM.width), height: mm(ROOM.height) + more };
+  const acrossView = (value: number) => `${(value / view.width) * 100}%`;
+  const downView = (value: number) => `${((value + more) / view.height) * 100}%`;
+  const themes = collections.flatMap(({ slug, name }) => {
+    const filled = fillWall(slotSizes(wall), products.filter((product) => product.collections.includes(slug)));
+    return filled ? { slug, name, filled } : [];
+  });
+
   const fit = checkFit(layout.size, { width: mm(ROOM.deskWidth) });
   const bySlug = new Map(products.map((product) => [product.slug, product]));
   const design = (slot: number) => bySlug.get(designs[slot] ?? '');
@@ -72,7 +93,7 @@ export function WallEditor({
   const choices = products.filter(
     ({ slug, sizes }) => !designs.includes(slug) && sizes.includes(selectedSize),
   );
-  const setLeft = (VIEW.width - layout.size.width) / 2;
+  const setLeft = (view.width - layout.size.width) / 2;
   const setTop = PRINTS_END - layout.size.height;
 
   function change(part: Partial<WallState>) {
@@ -86,6 +107,11 @@ export function WallEditor({
     setAnnouncement(`${product.title} is now the ${positionName(wall, selected)} print.`);
   }
 
+  function fill(theme: string, filled: string[]) {
+    change({ designs: filled });
+    setAnnouncement(`The wall is now all ${theme}.`);
+  }
+
   function changeGap(next: Gap) {
     change({ gap: next });
     const { width } = layoutWall(wall.rows, next).size;
@@ -97,11 +123,18 @@ export function WallEditor({
       <div className={styles.intro}>
         <h1 id="wall-title">{heading}</h1>
         <p className={styles.lead}>{lead}</p>
+        <nav aria-label="Layouts" className={styles.chips}>
+          {layouts.map(({ slug, name, price }) => (
+            <Link key={slug} ref={slug === wall.slug ? showInRow : undefined} to={`/wall/${slug}`} aria-current={slug === wall.slug ? 'page' : undefined} preventScrollReset>
+              {name} <span>{formatRupees(price)}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
 
       <div className={styles.room}>
-        <div className={styles.scene} style={{ aspectRatio: `${VIEW.width} / ${VIEW.height}` }}>
-          <svg className={styles.furniture} viewBox={`0 0 ${ROOM.width} ${ROOM.height}`} aria-hidden="true">
+        <div className={styles.scene} style={{ aspectRatio: `${view.width} / ${view.height}`, '--tall': view.height / view.width } as CSSProperties}>
+          <svg className={styles.furniture} viewBox={`0 ${-more / 100} ${ROOM.width} ${view.height / 100}`} aria-hidden="true">
             <Furniture />
           </svg>
           {layout.prints.map((print, slot) => {
@@ -119,7 +152,7 @@ export function WallEditor({
                     left: acrossView(setLeft + print.x),
                     top: downView(setTop + print.y),
                     width: acrossView(print.width),
-                    height: downView(print.height),
+                    height: `${(print.height / view.height) * 100}%`,
                 }}
               >
                 <img
@@ -153,6 +186,22 @@ export function WallEditor({
       </div>
 
       <div className={styles.panel}>
+        {themes.length > 0 && (
+          <div className={styles.fill}>
+            <h2 id="fill-title" className={styles.label}>
+              Fill the wall with
+            </h2>
+            <ul aria-labelledby="fill-title" className={styles.chips}>
+              {themes.map(({ slug, name, filled }) => (
+                <li key={slug}>
+                  <button type="button" onClick={() => fill(name, filled)}>
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className={styles.tray}>
           <h2 id="tray-title" className={styles.label}>
             Swap {design(selected)?.title}, {POSTER_LABEL[selectedSize]}, for

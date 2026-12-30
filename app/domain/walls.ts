@@ -10,8 +10,11 @@ export interface WallTemplate {
   /** What a customer types in search, such as PITLANE. */
   code: string;
   name: string;
-  /** Rows from top to bottom, each from left to right. Prints are centred in their row. */
-  rows: readonly (readonly PosterSize[])[];
+  /**
+   * Rows from top to bottom, each from left to right. A list inside a row is a stack: prints hung one
+   * above the other. Everything is centred in its row.
+   */
+  rows: readonly (readonly (PosterSize | readonly PosterSize[])[])[];
   defaultGap: Gap;
   /** Taken off the separate print prices while the sizes stay as designed. */
   setSaving: Paise;
@@ -40,35 +43,69 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 /** Works out where every print hangs. Positions are always derived, never stored. */
 export function layoutWall(rows: WallTemplate['rows'], gap: Gap): WallLayout {
   const measured = rows.map((row) => {
-    const sizes = row.map((size) => FINISHED[size]);
+    const stacks = row.map((place) => {
+      const sizes = typeof place === 'string' ? [place] : place;
+      return {
+        sizes,
+        width: Math.max(...sizes.map((size) => FINISHED[size].width)),
+        height: sum(sizes.map((size) => FINISHED[size].height)) + gap * (sizes.length - 1),
+      };
+    });
     return {
-      row,
-      width: sum(sizes.map((size) => size.width)) + gap * (row.length - 1),
-      height: Math.max(...sizes.map((size) => size.height)),
+      stacks,
+      width: sum(stacks.map((stack) => stack.width)) + gap * (row.length - 1),
+      height: Math.max(...stacks.map((stack) => stack.height)),
     };
   });
   const width = Math.max(...measured.map((row) => row.width));
   const prints: PlacedPrint[] = [];
   let top = 0;
-  for (const { row, width: rowWidth, height: rowHeight } of measured) {
+  for (const { stacks, width: rowWidth, height: rowHeight } of measured) {
     let left = Math.floor((width - rowWidth) / 2);
-    for (const size of row) {
-      const paper = FINISHED[size];
-      prints.push({ size, ...paper, x: left, y: top + Math.floor((rowHeight - paper.height) / 2) });
-      left += paper.width + gap;
+    for (const stack of stacks) {
+      let y = top + Math.floor((rowHeight - stack.height) / 2);
+      for (const size of stack.sizes) {
+        const paper = FINISHED[size];
+        prints.push({ size, ...paper, x: left + Math.floor((stack.width - paper.width) / 2), y });
+        y += paper.height + gap;
+      }
+      left += stack.width + gap;
     }
     top += rowHeight + gap;
   }
   return { size: { width, height: top - gap }, prints };
 }
 
-export const slotSizes = (template: WallTemplate): PosterSize[] => template.rows.flat();
+export const slotSizes = (template: WallTemplate): PosterSize[] => template.rows.flat(2);
 
-/** "1 A3 and 2 A4 prints" */
+/** "1 A3 and 2 A4 prints", "1 A3, 4 A4 and 8 A6 prints" */
 export function countSizes(sizes: readonly PosterSize[]): string {
   const parts = (['a3', 'a4', 'a6'] as const).flatMap((size) => {
     const count = sizes.filter((other) => other === size).length;
     return count ? `${count} ${POSTER_LABEL[size]}` : [];
   });
-  return `${parts.join(' and ')} print${sizes.length === 1 ? '' : 's'}`;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  return `${list} print${sizes.length === 1 ? '' : 's'}`;
+}
+
+interface Design {
+  slug: string;
+  sizes: readonly PosterSize[];
+}
+
+/**
+ * Hangs one theme on the whole wall, in shop order, and no design twice. Null when the theme has too
+ * few designs in the sizes this wall needs.
+ */
+export function fillWall(sizes: readonly PosterSize[], theme: readonly Design[]): string[] | null {
+  const used = new Set<string>();
+  const designs = sizes.flatMap((size) => {
+    const free = theme.filter((design) => design.sizes.includes(size) && !used.has(design.slug));
+    // One that comes in this size only goes first, so one that also fits elsewhere stays free
+    const next = free.find((design) => design.sizes.length === 1) ?? free[0];
+    if (!next) return [];
+    used.add(next.slug);
+    return next.slug;
+  });
+  return designs.length === sizes.length ? designs : null;
 }

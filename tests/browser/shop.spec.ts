@@ -122,12 +122,15 @@ test('tries a print on a wall, in the size that was chosen', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Swap the centre print: Discipline, A3, ₹99' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('lists the three walls with their contract sizes and prices', async ({ page }) => {
+test('lists the walls with their sizes and prices', async ({ page }) => {
   await page.goto('/wall');
   for (const [name, size, price] of [
     ['Pit Lane', '79.7 × 42 cm', '₹249'],
     ['Mini Grid', '39.5 × 33.7 cm', '₹120'],
     ['Double Feature', '63.4 × 42 cm', '₹198'],
+    ['Star Wall', '75.7 × 92.55 cm', '₹575'],
+    ['House Full', '86.4 × 75.7 cm', '₹518'],
+    ['Big Grid', '60.5 × 65.4 cm', '₹400'],
   ] as const) {
     const wall = page.locator('main li').filter({ hasText: name });
     await expect(wall).toContainText(size);

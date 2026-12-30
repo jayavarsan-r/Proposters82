@@ -3,9 +3,10 @@ import { layoutWall, type WallTemplate } from '~/domain/walls';
 import { Furniture, ROOM } from './furniture';
 import styles from './wall-scene.module.css';
 
-/** Where the lowest print ends. High enough to clear the things on the desk. */
-const PRINTS_END = 590;
-const VIEW_TOP = PRINTS_END - 500;
+/** How much wall shows above the desk drawing. Enough for the tallest ready wall. */
+const ABOVE = 420;
+/** The height every wall is centred on, a little above the eyes of someone at the desk. */
+const EYE_LEVEL = 92;
 
 interface WallSceneProps {
   wall: WallTemplate;
@@ -16,19 +17,22 @@ interface WallSceneProps {
 export function WallScene({ wall, prints }: WallSceneProps) {
   const { size, prints: places } = layoutWall(wall.rows, wall.defaultGap);
   const left = (ROOM.width - size.width / 100) / 2;
-  const top = PRINTS_END - size.height / 100;
+  const top = EYE_LEVEL - size.height / 200;
   return (
-    <svg viewBox={`0 ${VIEW_TOP} ${ROOM.width} ${ROOM.height - VIEW_TOP}`} className={styles.scene} aria-hidden="true">
+    <svg viewBox={`0 ${-ABOVE} ${ROOM.width} ${ROOM.height + ABOVE}`} className={styles.scene} aria-hidden="true">
       <Furniture />
-      {places.map((place, slot) => {
-        const x = left + place.x / 100;
-        const y = top + place.y / 100;
-        const width = place.width / 100;
-        const height = place.height / 100;
-        return (
-          <image key={slot} href={prints[slot]?.image} x={x} y={y} width={width} height={height} className={styles.print} />
-        );
-      })}
+      <g className={styles.prints}>
+        {places.map((place, slot) => (
+          <image
+            key={slot}
+            href={place.size === 'a6' ? prints[slot]?.imageSmall : prints[slot]?.image}
+            x={left + place.x / 100}
+            y={top + place.y / 100}
+            width={place.width / 100}
+            height={place.height / 100}
+          />
+        ))}
+      </g>
     </svg>
   );
 }
