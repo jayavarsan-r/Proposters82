@@ -30,7 +30,8 @@
 
 @media (min-width: 768px) {
   .page { padding: 48px max(var(--margin), calc((100vw - var(--content)) / 2 + var(--margin))) 120px; }
-  .top { grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); align-items: end; gap: 40px; }
+  .top:has(h1) { grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); align-items: end; gap: 40px; }
+  .top:not(:has(h1)) { max-width: 520px; }
   .filters { display: flex; align-items: center; justify-content: space-between; gap: 8px 40px; margin-top: 28px; }
   .collections { min-width: 0; margin: 0; padding: 0; }
   .sizes { flex: none; }

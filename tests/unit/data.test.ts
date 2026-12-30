@@ -24,6 +24,14 @@ describe('demo data', () => {
     }
   });
 
+  it('puts every design in collections that exist', async () => {
+    const known = (await demoShopData.collections()).map(({ slug }) => slug);
+    for (const { collections } of await demoShopData.products()) {
+      expect(collections.length).toBeGreaterThan(0);
+      for (const slug of collections) expect(known).toContain(slug);
+    }
+  });
+
   it('hides a collection with no designs', async () => {
     const collections = await demoShopData.collections();
     const products = await demoShopData.products();

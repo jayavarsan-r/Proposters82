@@ -1,34 +1,26 @@
 import { Link } from 'react-router';
-import { HangLine } from '~/components/hang-line';
 import { CardPrint, StripPrint } from '~/components/photo-print';
 import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
+import { StarWall } from '~/components/star-wall';
+import { ThemeTiles, toThemes } from '~/components/theme-tiles';
 import { WallScene } from '~/components/wall-scene';
 import { shopData } from '~/data/index.server';
 import { visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
-import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { countSizes, layoutWall, slotSizes } from '~/domain/walls';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { wallLink } from '~/lib/wall-link';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
-/** The posters along the top. Two together hang one above the other, which suits A6. */
-const HANGING = [
-  ['white-shirt'],
-  ['joker', 'f1-last-light'],
-  ['virat-kohli-the-run-machine'],
-  ['with-great-responsibility'],
-  ['gods-plan', 'loki-yellow'],
-  ['your-only-limit-is-you'],
-  ['dhanush'],
-  ['discipline'],
-  ['straw-hat', 'ducati-panigale-v4'],
-  ['cr7'],
-  ['thor-lightning'],
-];
+/** Six of the star's A6 posters, hung on Mini Grid. */
+const STAR_WALL = {
+  wall: 'mini-grid',
+  prints: ['take-it-easy', 'check-shirt', 'leo', 'always-be-happy', 'signing-off-heart', 'on-stage'],
+};
 const SHOWN = 8;
 
 export async function loader() {
@@ -39,20 +31,26 @@ export async function loader() {
     shopData.rules(),
     shopData.stall(),
   ]);
-  const wall = walls[0];
-  if (!wall) throw new Error('The home page needs at least one published wall');
+  const wall = walls.find(({ slug }) => slug === STAR_WALL.wall);
+  const shown = visibleCollections(collections, products);
+  const star = shown.find((collection) => collection.star);
+  if (!wall || !star?.star) throw new Error('The home page needs Mini Grid and one star');
+  const starPosters = products.filter((product) => product.collections.includes(star.slug));
+  const themes = toThemes(shown, products);
   const pick = (slugs: readonly string[]) =>
     slugs.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
   return {
-    hanging: HANGING.map(pick).filter((group) => group.length > 0),
-    first: products.slice(0, SHOWN),
+    star: { slug: star.slug, name: star.name, ...star.star, count: starPosters.length },
+    starPosters: starPosters.slice(0, 4),
+    themes,
+    // Nothing the page already shows higher up
+    first: products
+      .filter(({ collections, image }) => !collections.includes(star.slug) && !themes.some(({ cover }) => cover === image))
+      .slice(0, SHOWN),
     total: products.length,
-    themes: visibleCollections(collections, products).map((collection) => {
-      const inside = products.filter((product) => product.collection === collection.slug);
-      return { ...collection, count: inside.length, samples: inside.slice(0, 4).map(({ imageSmall }) => imageSmall) };
-    }),
     wall,
-    wallPrints: pick(wall.defaultDesigns),
+    wallPrints: pick(STAR_WALL.prints),
+    wallLink: wallLink(wall.slug, { designs: STAR_WALL.prints, gap: wall.defaultGap, selected: 0 }),
     wallPrice: priceWall(wall, slotSizes(wall), rules).total,
     sizeSamples: {
       a3: pick(['smoke'])[0]?.image ?? '',
@@ -67,7 +65,7 @@ export async function loader() {
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Posters for every kind of fan',
+    title: 'Posters of the stars, teams and heroes you love',
     description:
       'Cinema, cricket, superhero, motorsport and anime posters in A3, A4 and A6, printed in Tamil Nadu. Order on WhatsApp.',
     image: loaderData?.wall.shareImage,
@@ -75,74 +73,80 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { hanging, first, total, themes, wall, wallPrints, wallPrice, sizeSamples, photos, rules, stall } = loaderData;
+  const { star, starPosters, themes, first, total, wall, wallPrints, wallPrice, sizeSamples, photos, rules, stall } =
+    loaderData;
   return (
     <main>
       <section className={styles.hero} aria-labelledby="hero-title">
-        <div className={styles.intro}>
-          <h1 id="hero-title">Posters for every kind of fan.</h1>
-          <div>
-            <p>
-              Printed in Tamil Nadu.{' '}
-              {(['a3', 'a4', 'a6'] as const)
-                .map((size) => `${POSTER_LABEL[size]}\u00a0${formatRupees(rules.poster[size])}`)
-                .join(', ')}
-              .
-            </p>
+        <div className={styles.stage}>
+          <div className={styles.intro}>
+            <h1 id="hero-title">Put your hero on the wall.</h1>
+            <p>Film, cricket and superhero posters from{'\u00a0'}{formatRupees(rules.poster.a6)}.</p>
             <Link to="/shop" className="button">
               Shop all posters
             </Link>
           </div>
-        </div>
-        <HangLine groups={hanging} />
-      </section>
-
-      <section className="section" aria-labelledby="themes-title">
-        <div>
-          <h2 id="themes-title" className="visually-hidden">
-            Themes
-          </h2>
-          <ul className={styles.themes}>
-            {themes.map(({ slug, name, count, samples }) => (
-              <li key={slug}>
-                <Link to={`/collections/${slug}`}>
-                  <span className={styles.name}>{name}</span>
-                  <span className={styles.count}>{count}</span>
-                  <span className={styles.samples} aria-hidden="true">
-                    {samples.map((image) => (
-                      <img key={image} src={image} alt="" loading="lazy" width="210" height="297" />
-                    ))}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Link to={`/collections/${star.slug}`} className={styles.heroWall}>
+            <StarWall star={star} sizes="(min-width: 1024px) 88vw, 230vw" />
+          </Link>
         </div>
       </section>
 
-      <section className={`section ${styles.prints}`} aria-labelledby="prints-title">
+      <ul className={styles.promises} aria-label="How we work">
+        <li>Printed in Tamil Nadu</li>
+        <li>Order on WhatsApp, no login</li>
+        <li>Pay by UPI after we confirm</li>
+        <li>Free delivery from {formatRupees(rules.delivery.freeFrom)}</li>
+      </ul>
+
+      <section className="section" aria-labelledby="star-title">
         <div>
           <div className={styles.heading}>
-            <h2 id="prints-title">From the shop</h2>
-            <Link to="/shop" className="text-link">
-              See all {total}
+            <h2 id="star-title">{star.name} posters</h2>
+            <Link to={`/collections/${star.slug}`} className="text-link">
+              See all {star.count}
             </Link>
           </div>
-          <PrintGrid products={first} prices={rules.poster} />
+          <PrintGrid products={starPosters} prices={rules.poster} />
+        </div>
+      </section>
+
+      <section className={`section ${styles.next}`} aria-labelledby="themes-title">
+        <div>
+          <div className={styles.heading}>
+            <h2 id="themes-title">Shop by theme</h2>
+            <Link to="/collections" className="text-link">
+              All collections
+            </Link>
+          </div>
+          <ThemeTiles themes={themes} />
         </div>
       </section>
 
       <section className={styles.wall} aria-labelledby="wall-title">
         <WallScene wall={wall} prints={wallPrints} />
         <div>
-          <h2 id="wall-title">See the whole wall before you buy it</h2>
+          <h2 id="wall-title">See your wall before you buy it</h2>
           <p>
-            {wall.name}: {countSizes(slotSizes(wall))}, {formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size)},{' '}
-            {formatRupees(wallPrice)}. Drawn to scale above a 90 cm desk. Swap any poster and set the gap.
+            {countSizes(slotSizes(wall))} for {formatRupees(wallPrice)}. Together they are{' '}
+            {formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size)}, drawn to scale above a 90 cm desk. Swap any
+            poster and set the gap.
           </p>
-          <Link to={`/wall/${wall.slug}`} className="button button-quiet">
+          <Link to={loaderData.wallLink} className="button button-quiet">
             Try this wall
           </Link>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="prints-title">
+        <div>
+          <div className={styles.heading}>
+            <h2 id="prints-title">More posters</h2>
+            <Link to="/shop" className="text-link">
+              See all {total}
+            </Link>
+          </div>
+          <PrintGrid products={first} prices={rules.poster} />
         </div>
       </section>
 

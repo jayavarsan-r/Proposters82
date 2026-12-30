@@ -18,6 +18,8 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
   { path: '/product/discipline', button: 'Add to bag' },
   { path: '/product/virat-kohli-the-run-machine', button: 'Add to bag' },
   { path: '/shop' },
+  { path: '/collections' },
+  { path: '/collections/vijay' },
   { path: '/wall' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
   { path: '/order-sent', button: 'Copy message', ready: (page) => saveOrder(page) },

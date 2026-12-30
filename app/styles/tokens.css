@@ -8,6 +8,8 @@
   /* Borders of fields and controls, 3:1 against white */
   --edge: #8d8d88;
   --error: #b3201a;
+  /* The painted wall behind a star's posters: the hero and star pages */
+  --star: #78b2ac;
 
   /* The room in wall pictures: the wall, things drawn tone on tone, and the desk */
   --wall: #f0f0ed;

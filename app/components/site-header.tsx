@@ -5,6 +5,7 @@ import styles from './site-header.module.css';
 
 const PAGES = [
   { to: '/shop', label: 'Shop' },
+  { to: '/collections', label: 'Collections' },
   { to: '/wall', label: 'Walls' },
   { to: '/customize', label: 'Your photos' },
 ];

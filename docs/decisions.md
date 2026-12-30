@@ -110,3 +110,13 @@ Choices that are hard to change later.
 - **Open:** contract section 6 rules out film stars, film titles, team names, brand logos and
   characters. Most of the owner's designs show them. They are in the demo because the owner asked.
   Decide before any public launch.
+
+## 18. A star is a collection, and a poster can be in several collections
+
+- **Choice:** `Product.collections` is a list, the main one first. A star's collection also has a wall
+  picture. Vijay is the first, and his posters stay in Cinema as well.
+- **Reason:** people look for a star before a theme. The next star needs no new page.
+- **Who is on a poster:** a design joined Vijay when its own text says so (name, film, party) or when
+  the same photo is in the wall picture the owner sent as "vijay design". The rest wait for the owner.
+- **The hero wall:** cut from that picture, 1982 px wide. It is sharp enough to show, not to print or
+  to sell its posters one by one. That needs the original files.

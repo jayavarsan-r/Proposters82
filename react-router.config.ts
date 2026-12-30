@@ -11,6 +11,7 @@ export default {
   prerender: [
     '/',
     '/shop',
+    '/collections',
     ...paths('collections', demoCollections),
     ...paths('product', demoProducts),
     '/wall',

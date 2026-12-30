@@ -46,9 +46,11 @@ export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueM
 
   const score = (product: Product): number => {
     if (code.length >= 4 && compact(product.sku).startsWith(code)) return 100;
-    const collection = catalogue.collections.find(({ slug }) => slug === product.collection)?.name ?? '';
+    const collections = catalogue.collections
+      .filter(({ slug }) => product.collections.includes(slug))
+      .flatMap(({ name, searchWords = [] }) => [name, ...searchWords]);
     const title = foldedWords([product.title, product.titleTamil ?? '']);
-    const about = foldedWords([...product.searchWords, collection, product.slug, ...product.sizes]);
+    const about = foldedWords([...product.searchWords, ...collections, product.slug, ...product.sizes]);
     const picture = foldedWords([product.description]);
     let total = 0;
     for (const word of asked) {

@@ -17,10 +17,11 @@ export async function loader({ params }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
   const { collection, products } = loaderData;
-  const titles = products.filter((product) => product.collection === collection.slug).map(({ title }) => title);
+  const titles = products.filter((product) => product.collections.includes(collection.slug)).map(({ title }) => title);
   return pageMeta({
     title: `${collection.name} posters`,
     description: `${titles.slice(0, 5).join(', ')}. ${collection.name} posters, printed in Tamil Nadu in A3, A4 and A6.`,
+    image: products.find((product) => product.collections.includes(collection.slug))?.shareImage,
     siteUrl: findSiteUrl(matches),
   });
 };

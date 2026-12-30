@@ -2,7 +2,8 @@
 
 Online store and owner portal for a small print shop in Tamil Nadu. `MASTER-PROMPT.md` is the full
 contract, **except for its look** (sections 5 and 6, and the pictures it lists). The owner replaced
-that, last on 30 December 2026. The look now lives in `docs/design/README.md`: clean, white, minimal.
+that, last on 30 December 2026. The look now lives in `docs/design/README.md`: clean and white, with
+one big picture of a poster wall first.
 
 ## Current stage
 
@@ -29,6 +30,9 @@ look. One stage at a time, one branch each. The owner merges.
 - `app/domain/` holds the shop's rules and imports no React, data or settings. ESLint checks this.
 - Wall positions are worked out by `layoutWall()`, never stored or typed in by hand.
 - Pages read data only through `ShopData` (`app/data/`). Nothing falls back from live to demo.
+- A star (Vijay) is a collection with a `star` wall picture. To add one: `demoCollections` in
+  `app/data/demo/catalogue.ts`, and the slug on each design in `designs.ts`. Never guess who is on a
+  poster: go by its text or ask the owner.
 - The bag stores slugs and the gap, never a price. `prepareOrder()` works out every price again on
   the server and only compares the total the browser sends.
 - Search is `searchCatalogue()` in `app/domain/search.ts`. It runs in the browser on the whole list.
@@ -46,5 +50,6 @@ look. One stage at a time, one branch each. The owner merges.
 - The PIN list is nine sample codes. The official list must be imported before Stage 6.
 - Demo orders are not saved, and the page says so. Saving is Stage 6.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
+- The Vijay wall in the hero is a picture, not a set people can order. Its sizes and price are not known.
 - Links to pages from later stages open a "Not built yet" page.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

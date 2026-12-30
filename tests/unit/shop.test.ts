@@ -50,6 +50,12 @@ describe('search', () => {
     expect(search('zebra')).toEqual({ prints: [], walls: [] });
   });
 
+  it('finds every poster of a star by any of their names', () => {
+    const all = demoProducts.filter(({ collections }) => collections.includes('vijay')).map(({ slug }) => slug);
+    expect(all).toHaveLength(13);
+    for (const typed of ['vijay', 'Thalapathy', 'விஜய்']) expect(search(typed).prints.sort()).toEqual(all.toSorted());
+  });
+
   it('finds walls by name and by code', () => {
     expect(search('PITLANE').walls).toEqual(['pit-lane']);
     expect(search('mini').walls).toEqual(['mini-grid']);

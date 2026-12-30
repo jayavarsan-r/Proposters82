@@ -1,10 +1,13 @@
 /**
- * The owner's designs. One line each: the file or files, the title, the collection, what the
+ * The owner's designs. One line each: the file or files, the title, the collections, what the
  * picture shows (for people who cannot see it), and extra words to find it by.
  *
  * The file name says the size it is made for: 'a3-04' is design/A3/4.png, 'a4-19' is page 19 of
  * design/A4.pdf, 'a6-064' is 64.png in design/a6.zip. A design is sold in the sizes it has a file
  * for. The first file is the picture in the shop, so put the one that is not cut first.
+ *
+ * Collections are slugs from catalogue.ts with a space between them. The main one comes first, so a
+ * star goes before 'cinema'.
  *
  * A title names a person only when the poster itself does. To let people find a star by name, add
  * the name to the last text.
@@ -12,7 +15,7 @@
 export type DesignLine = readonly [
   files: string,
   title: string,
-  collection: string,
+  collections: string,
   description: string,
   words?: string,
 ];
@@ -34,7 +37,7 @@ export const DESIGNS: readonly DesignLine[] = [
 
   // A3
   ['a3-01', 'Isai', 'cinema', 'A man in white points to the sky in front of the Tamil word for music', 'இசை music'],
-  ['a3-05', 'Heart Hands', 'cinema', 'A man in a blue suit makes a heart with his hands'],
+  ['a3-05', 'Heart Hands', 'vijay cinema', 'A man in a blue suit makes a heart with his hands'],
   ['a3-06', 'Loki, Engraved', 'superheroes', 'Loki drawn in fine ink lines with bright green brush letters', 'marvel'],
   ['a3-07', 'Iron Man, Newsprint', 'superheroes', 'A battered Iron Man in front of dark comic pages', 'marvel tony stark'],
   ['a3-08', 'Spider-Man, Red', 'superheroes', 'Spider-Man in front of tall white letters on red', 'spiderman marvel power'],
@@ -52,9 +55,10 @@ export const DESIGNS: readonly DesignLine[] = [
   ['a4-04', 'Bicycle Ride', 'cinema', 'Two men share a bicycle, with a temple drawn on the wall behind', 'friends meiyazhagan'],
   ['a4-05', 'Isai Gnani', 'cinema', 'A singer in white and lime green under Tamil lettering', 'இசை ஞானி இளையராஜா ilaiyaraaja music'],
   ['a4-06', 'Legends Together', 'cinema', 'Two friends wave to a crowd and embrace', 'race'],
-  ['a4-07', 'On Fire', 'cinema', 'A man with a microphone in front of flames'],
-  ['a4-08', 'Playlist', 'cinema', 'A man in a check shirt surrounded by floating song covers', 'thalapathy kacheri master blaster beast mode'],
-  ['a4-09', 'Maroon and Gold', 'cinema', 'A smiling man in white with a red and yellow scarf'],
+  ['a4-07', 'On Fire', 'vijay cinema', 'A man with a microphone in front of flames'],
+  ['a4-08', 'Playlist', 'vijay cinema', 'A man in a check shirt surrounded by floating song covers', 'thalapathy kacheri master blaster beast mode'],
+  ['a4-18', 'Thalapathy, Collage', 'vijay cinema', 'Many film scenes and motorbikes gathered on red', 'vijay'],
+  ['a4-09', 'Maroon and Gold', 'vijay cinema', 'A smiling man in white with a red and yellow scarf'],
   ['a4-10', 'Night Listening', 'cinema', 'A man with closed eyes and earphones under a purple galaxy', 'music'],
   ['a4-11', 'Lionel', 'football', 'A footballer in the number 10 Argentina shirt', 'messi argentina goat'],
   ['a4-12', 'Among the Fans', 'superheroes', 'A young man in a green jacket stands in a cheering crowd', 'spiderman marvel'],
@@ -62,7 +66,6 @@ export const DESIGNS: readonly DesignLine[] = [
   ['a4-15', 'CR7', 'football', 'A footballer in red seen from behind under giant letters', 'ronaldo portugal'],
   ['a4-16', 'MS Dhoni 7', 'cricket', 'A soft portrait above a batter in India blue holding his helmet', 'india captain cool thala'],
   ['a4-17', 'Daddy Is Home', 'cinema', 'A portrait in burnt orange behind bold white letters'],
-  ['a4-18', 'Thalapathy, Collage', 'cinema', 'Many film scenes and motorbikes gathered on red', 'vijay'],
   ['a4-20', 'Sam', 'cinema', 'A woman in black in front of warm stained glass'],
   ['a4-21', 'Red Bow', 'cinema', 'A woman in red lace framed by a large pink bow'],
   ['a4-22', 'Race Suit', 'motorsport', 'A racing driver with silver hair and dark glasses on black', '24h ajith kumar racing'],
@@ -105,14 +108,14 @@ export const DESIGNS: readonly DesignLine[] = [
   ['a6-023', '’96', 'cinema', 'Two people stand on each side of a dark doorway', '96'],
   ['a6-024', 'Meiyazhagan', 'cinema', 'Two friends laugh around a small flame', 'tamil'],
   ['a6-025', 'Mood', 'cinema', 'A man in grey in front of soft pink letters on violet'],
-  ['a6-026', 'Red and Gold Flag', 'cinema', 'A smiling man in white in front of a waving flag'],
-  ['a6-027', 'Flag and Microphone', 'cinema', 'A man in black bows in front of a red and gold flag'],
-  ['a6-028', 'Take It Easy', 'cinema', 'A man adjusts his dark glasses under a script headline'],
-  ['a6-029', 'Check Shirt', 'cinema', 'A man in a check shirt lies among books and records'],
-  ['a6-030', 'Leo', 'cinema', 'A man with a red band of light across his eyes'],
-  ['a6-031', 'Always Be Happy', 'cinema', 'A cheerful man points both hands on orange', 'jd'],
-  ['a6-032', 'On Stage', 'cinema', 'A man laughs into a microphone'],
-  ['a6-033', 'Signing Off, Heart', 'cinema', 'A man in a blue suit makes a heart, with a signature'],
+  ['a6-026', 'Red and Gold Flag', 'vijay cinema', 'A smiling man in white in front of a waving flag'],
+  ['a6-027', 'Flag and Microphone', 'vijay cinema', 'A man in black bows in front of a red and gold flag'],
+  ['a6-028', 'Take It Easy', 'vijay cinema', 'A man adjusts his dark glasses under a script headline'],
+  ['a6-029', 'Check Shirt', 'vijay cinema', 'A man in a check shirt lies among books and records'],
+  ['a6-030', 'Leo', 'vijay cinema', 'A man with a red band of light across his eyes'],
+  ['a6-031', 'Always Be Happy', 'vijay cinema', 'A cheerful man points both hands on orange', 'jd'],
+  ['a6-032', 'On Stage', 'vijay cinema', 'A man laughs into a microphone'],
+  ['a6-033', 'Signing Off, Heart', 'vijay cinema', 'A man in a blue suit makes a heart, with a signature'],
   ['a6-034', 'Aurasan', 'cinema', 'A man in a leather jacket on amber'],
   ['a6-035', 'Balam', 'cricket', 'A batter in yellow under red Tamil letters', 'பலம் csk super kings'],
   ['a6-036', 'Blue Drip', 'cricket', 'A cricketer kisses his helmet as his blue shirt melts into lilac', 'india'],

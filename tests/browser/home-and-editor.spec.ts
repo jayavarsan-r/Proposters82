@@ -57,12 +57,53 @@ for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
   });
 }
 
-test('hangs the posters along the top at one true scale', async ({ page }) => {
+for (const [width, height] of [[1024, 700], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+  test(`the hero words stay clear of the posters at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const wall = (await page.locator('main section').first().getByRole('img').boundingBox())!;
+    // Where each step of the wall starts, measured on the picture (1982 × 1012)
+    const steps = [[388, 194], [194, 468], [0, 741]].map(([x, y]) => ({
+      x: wall.x + (x! * wall.width) / 1982,
+      y: wall.y + (y! * wall.height) / 1012,
+    }));
+    const words = await page.evaluate(() => {
+      const intro = document.querySelector('#hero-title')!.parentElement!;
+      return [...intro.children].map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const { right, bottom } = (element.matches('.button') ? element : range).getBoundingClientRect();
+        return { right, bottom };
+      });
+    });
+    expect(words).toHaveLength(3);
+    for (const { right, bottom } of words) {
+      for (const step of steps) expect(right < step.x || bottom < step.y).toBe(true);
+    }
+  });
+}
+
+test('the hero wall opens the star, with every poster of theirs', async ({ page }) => {
   await page.goto('/');
-  const width = async (name: string) => (await page.getByRole('img', { name, exact: true }).first().boundingBox())!.width;
-  const a3 = await width('White Shirt, A3');
-  expect(a3 / (await width('Joker, A6'))).toBeCloseTo(297 / 105, 1);
-  expect(a3 / (await width('With Great Responsibility, A4'))).toBeCloseTo(297 / 210, 1);
+  await page.locator('main section').first().getByRole('link', { name: /Vijay posters/ }).click();
+  await expect(page).toHaveURL('/collections/vijay');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vijay');
+  await expect(page.getByRole('status')).toHaveText('13 posters');
+});
+
+test('the wall on the home page opens with the same six posters', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Try this wall' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mini Grid');
+  for (const name of ['Take It Easy', 'Check Shirt', 'Leo', 'Always Be Happy', 'Signing Off, Heart', 'On Stage']) {
+    await expect(page.getByRole('button', { name: new RegExp(`^Swap the .* print: ${name}, A6`) })).toBeVisible();
+  }
+});
+
+test('collections lists the stars and the themes', async ({ page }) => {
+  await page.goto('/collections');
+  await expect(page.getByRole('link', { name: 'See Vijay posters' })).toBeVisible();
+  await expect(page.locator('main li')).toHaveCount(8);
 });
 
 test('a theme opens its collection', async ({ page }) => {

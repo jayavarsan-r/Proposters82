@@ -48,7 +48,8 @@ test('Back returns to the same search and the same place in the list', async ({ 
   await expect(page.getByRole('radio', { name: 'A4' })).toBeChecked();
   const atTap = await page.evaluate(() => Number(sessionStorage.getItem('at-tap')));
   expect(atTap).toBeGreaterThan(300);
-  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(Math.round(atTap));
+  // The browser may round the place by a pixel
+  await expect.poll(() => page.evaluate((from) => Math.abs(scrollY - from), atTap)).toBeLessThanOrEqual(1);
 });
 
 test('the Shop link clears a search that is only in the address', async ({ page }) => {

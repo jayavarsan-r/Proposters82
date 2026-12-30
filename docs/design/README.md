@@ -1,17 +1,21 @@
 # The look: white wall
 
-A quiet white shop. The posters are loud, so nothing else is. This replaced "Blue tape" on
-30 December 2026.
+A quiet white shop with one painted wall: the hero. The posters are loud, so nothing else is. This
+replaced "Blue tape" on 30 December 2026. The hero and the star pages came the same day, after the
+owner found the first white version too plain.
 
-`home`, `shop`, `product`, `walls` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png`
+`home`, `collections`, `star`, `shop`, `product`, `walls` and `bag`, each as `-phone.png` (390 × 844) and `-laptop.png`
 (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
 
-1. **The posters are the only colour.** The site itself is white, grey and black.
-2. **True scale.** Along the top of the home page an A3 really is twice as wide as an A6. Walls hang
-   above a 90 cm desk, and a poster's page shows it beside a phone.
-3. **One black button per screen.** Everything beside it is outlined or a plain link.
+1. **One big picture first.** The home page opens with a star's whole wall of posters. The headline
+   stands on the empty steps at its top left. On a phone the words come first, then the wall.
+2. **The painted wall is the only colour of the site.** It is on the hero and on star pages, never
+   behind forms, lists or prices. The rest is white, grey and black.
+3. **Say what it is.** Headings name what is below them: Vijay posters, Shop by theme, More posters.
+4. **True scale.** Walls hang above a 90 cm desk, and a poster's page shows it beside a phone.
+5. **One black button per screen.** Everything beside it is outlined or a plain link.
 
 ## Colours
 
@@ -20,6 +24,7 @@ A quiet white shop. The posters are loud, so nothing else is. This replaced "Blu
 | Ink | `#111111` | Text, main button, chosen option |
 | Paper | `#FFFFFF` | Pages |
 | Surface | `#F4F4F2` | Picture areas and bands |
+| Painted wall | `#78B2AC` | Hero and star pages, from the owner's own wall picture |
 | Muted | `#62625E` | Prices in lists, help text |
 | Rule | `#E3E3DF` | Hairlines |
 | Edge | `#8D8D88` | Borders of fields and choices |
@@ -44,5 +49,5 @@ reduced motion, nothing moves.
 
 ## Never
 
-Tape, stickers, cartoons, bright backgrounds, gradients, emoji as icons, stock photos, fake reviews,
+Tape, stickers, words over a poster, cartoons, bright backgrounds, gradients, emoji as icons, stock photos, fake reviews,
 countdowns, popups, sliding banners.

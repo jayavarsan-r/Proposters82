@@ -41,12 +41,6 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await expect(page.getByText('Kratos, A4')).toBeVisible();
 });
 
-test('the home page opens the wall it shows', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Try this wall' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pit Lane');
-});
-
 test('keeps the wall after a reload and after going back from the bag', async ({ page }) => {
   await page.goto('/wall/pit-lane');
   await leftPrint(page).click();

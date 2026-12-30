@@ -26,7 +26,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   ]);
   const product = products.find(({ slug }) => slug === params.slug);
   if (!product) throw data(null, { status: 404 });
-  const collection = collections.find(({ slug }) => slug === product.collection);
+  const collection = collections.find(({ slug }) => slug === product.collections[0]);
   return { product, collection, products, walls, rules };
 }
 
@@ -54,8 +54,8 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
   const others = products.filter(({ slug }) => slug !== product.slug);
   const more = [
-    ...others.filter((other) => other.collection === product.collection),
-    ...others.filter((other) => other.collection !== product.collection),
+    ...others.filter((other) => other.collections[0] === product.collections[0]),
+    ...others.filter((other) => other.collections[0] !== product.collections[0]),
   ].slice(0, 4);
 
   return (

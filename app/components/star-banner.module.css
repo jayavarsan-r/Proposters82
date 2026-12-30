@@ -1,0 +1,8 @@
+.banner { display: grid; gap: 24px; padding: 24px var(--margin) 28px; background: var(--star); }
+.text { display: grid; gap: 12px; align-content: center; justify-items: start; }
+.text h1, .text h2 { font-size: clamp(56px, 9vw, 148px); line-height: 0.92; letter-spacing: -0.055em; padding-bottom: 0.14em; }
+.text p { max-width: 24em; }
+.wall { width: 100%; height: auto; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.28)); }
+@media (min-width: 1024px) {
+  .banner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 48px; padding-block: 48px; }
+}

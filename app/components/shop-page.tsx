@@ -9,6 +9,7 @@ import { readShopLink, shopLink, type ShopFilters } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
 import { SearchIcon } from './icons';
 import { PrintGrid } from './print-grid';
+import { StarBanner } from './star-banner';
 import styles from './shop-page.module.css';
 import { WallRow } from './wall-row';
 
@@ -50,7 +51,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   const inSize = (product: Product) => size === null || product.sizes.includes(size);
   const found = searchCatalogue(query, { products, collections, walls });
   const sold = found.products.filter(inSize);
-  const shown = collection ? sold.filter((product) => product.collection === collection.slug) : sold;
+  const shown = collection ? sold.filter((product) => product.collections.includes(collection.slug)) : sold;
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
   const count = [
     found.walls.length > 0 && amount(found.walls.length, 'wall'),
@@ -74,94 +75,102 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.top}>
-        <h1>{collection?.name ?? 'All posters'}</h1>
-        <search>
-          <form action="/shop" onSubmit={submit} className={styles.search}>
-            <label htmlFor="q" className="visually-hidden">
-              Search posters, or type a wall code
-            </label>
-            <SearchIcon />
-            <input
-              ref={field}
-              id="q"
-              name="q"
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              maxLength={80}
-              placeholder="Poster, theme or wall code"
-              value={query}
-              onChange={(event) => change({ query: event.target.value })}
-            />
-          </form>
-        </search>
-      </div>
-
-      <div className={styles.filters}>
-        <nav aria-label="Collections" className={styles.collections}>
-          {[{ slug: undefined, name: 'All' }, ...collections].map(({ slug, name }) => (
-            <Link key={name} to={shopLink(filters, slug)} aria-current={slug === collection?.slug ? 'page' : undefined}>
-              {name}
-            </Link>
-          ))}
-        </nav>
-        <fieldset className={styles.sizes}>
-          <legend className="visually-hidden">Poster size</legend>
-          {([null, 'a3', 'a4', 'a6'] as (PosterSize | null)[]).map((option) => (
-            <label key={option}>
-              <input type="radio" name="size" checked={size === option} onChange={() => change({ size: option })} />
-              {option ? POSTER_LABEL[option] : 'Any size'}
-            </label>
-          ))}
-        </fieldset>
-      </div>
-
-      <p role="status" className={styles.count}>
-        {count.join(' and ')}
-        {query.trim() && ` for “${query.trim()}”`}
-      </p>
-
-      {found.walls.length > 0 && (
-        <ul className={styles.walls} aria-label="Walls">
-          {found.walls.map((wall) => (
-            <li key={wall.slug}>
-              <WallRow
-                wall={wall}
-                rules={rules}
-                prints={wall.defaultDesigns.flatMap((slug) => products.find((product) => product.slug === slug) ?? [])}
+    <main>
+      {collection?.star && (
+        <StarBanner star={collection.star}>
+          <h1>{collection.name}</h1>
+          <p>The wall in the picture is an example. The posters below are ready to order.</p>
+        </StarBanner>
+      )}
+      <div className={styles.page}>
+        <div className={styles.top}>
+          {!collection?.star && <h1>{collection?.name ?? 'All posters'}</h1>}
+          <search>
+            <form action="/shop" onSubmit={submit} className={styles.search}>
+              <label htmlFor="q" className="visually-hidden">
+                Search posters, or type a wall code
+              </label>
+              <SearchIcon />
+              <input
+                ref={field}
+                id="q"
+                name="q"
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                maxLength={80}
+                placeholder="Poster, theme or wall code"
+                value={query}
+                onChange={(event) => change({ query: event.target.value })}
               />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} />}
-
-      {shown.length === 0 && found.walls.length === 0 && (
-        <div className={styles.empty}>
-          <h2>Nothing matches.</h2>
-          <p>
-            {collection && sold.length > 0
-              ? `There ${sold.length === 1 ? 'is 1 match' : `are ${sold.length} matches`} outside ${collection.name}.`
-              : 'Try a shorter word, in Tamil or English. Or tell us what you want on your wall.'}
-          </p>
-          <div>
-            {collection && sold.length > 0 && (
-              <Link to={shopLink(filters)} className="button button-quiet">
-                Search all posters
-              </Link>
-            )}
-            <Link to="/shop" className="button button-quiet">
-              Clear filters
-            </Link>
-            <Link to="/customize" className="text-link">
-              Ask us to make it
-            </Link>
-          </div>
+            </form>
+          </search>
         </div>
-      )}
+
+        <div className={styles.filters}>
+          <nav aria-label="Collections" className={styles.collections}>
+            {[{ slug: undefined, name: 'All' }, ...collections].map(({ slug, name }) => (
+              <Link key={name} to={shopLink(filters, slug)} aria-current={slug === collection?.slug ? 'page' : undefined}>
+                {name}
+              </Link>
+            ))}
+          </nav>
+          <fieldset className={styles.sizes}>
+            <legend className="visually-hidden">Poster size</legend>
+            {([null, 'a3', 'a4', 'a6'] as (PosterSize | null)[]).map((option) => (
+              <label key={option}>
+                <input type="radio" name="size" checked={size === option} onChange={() => change({ size: option })} />
+                {option ? POSTER_LABEL[option] : 'Any size'}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+
+        <p role="status" className={styles.count}>
+          {count.join(' and ')}
+          {query.trim() && ` for “${query.trim()}”`}
+        </p>
+
+        {found.walls.length > 0 && (
+          <ul className={styles.walls} aria-label="Walls">
+            {found.walls.map((wall) => (
+              <li key={wall.slug}>
+                <WallRow
+                  wall={wall}
+                  rules={rules}
+                  prints={wall.defaultDesigns.flatMap((slug) => products.find((product) => product.slug === slug) ?? [])}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} />}
+
+        {shown.length === 0 && found.walls.length === 0 && (
+          <div className={styles.empty}>
+            <h2>Nothing matches.</h2>
+            <p>
+              {collection && sold.length > 0
+                ? `There ${sold.length === 1 ? 'is 1 match' : `are ${sold.length} matches`} outside ${collection.name}.`
+                : 'Try a shorter word, in Tamil or English. Or tell us what you want on your wall.'}
+            </p>
+            <div>
+              {collection && sold.length > 0 && (
+                <Link to={shopLink(filters)} className="button button-quiet">
+                  Search all posters
+                </Link>
+              )}
+              <Link to="/shop" className="button button-quiet">
+                Clear filters
+              </Link>
+              <Link to="/customize" className="text-link">
+                Ask us to make it
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
