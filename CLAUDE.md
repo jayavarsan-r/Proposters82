@@ -11,7 +11,8 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 
 **Stage 8, the launch**: help pages, five counted events, speed, accessibility, security and the guides, on branch
 `stage-8-launch` (cut from `stage-7-owner-portal`), waiting for the owner's review. The live host is Vercel: free while only the owner tests, then Pro (decision 53).
-Nothing is live, and nothing has run against a real Supabase project. `docs/live-setup.md` ends with the steps to go live.
+Nothing is live. The real Supabase project has the eight migrations up to `20261231090300_launch.sql` and the catalogue since
+30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
 ## Commands
@@ -73,7 +74,7 @@ The owner merges.
   project's Environment Variables.
 - The database is reached only through the SQL functions in `supabase/migrations`, called from
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
-  test in `tests/database/`. Never edit a migration that is in use: add one.
+  test in `tests/database/`. Never edit a migration that is in use, which all up to `20261231090300_launch.sql` are: add one.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
 - A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
   and `tidy_up` deletes it at the same times as the photos.
@@ -105,8 +106,9 @@ The owner merges.
 
 - The demo's PIN list is nine sample codes. The live shop needs the official list (`npm run import-pins`).
 - Demo orders are not saved, and the page says so.
-- Real Supabase and Turnstile were never tried. `npm run check-live` is for that.
-- The daily job runs only on a host. Real Supabase, its storage, Vercel's cron and the deploy hook were never tried.
+- On real Supabase only the tables, their rights and the catalogue were tried (`npm run check-live`). Orders, photos and the owner's login
+  were not yet. Turnstile runs on Cloudflare's test keys.
+- The daily job runs only on a host. It, Vercel's cron and the deploy hook were never tried for real.
 - A change in the portal shows in the shop after "Update the shop" (`REBUILD_URL`), or the night after.
 - Printing in true size and colour was checked in the PDF, not on paper.
 - The check of the cut only warns. It cannot read, and misses soft edges.
