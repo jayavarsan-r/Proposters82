@@ -49,7 +49,7 @@ describe('settings', () => {
     SUPABASE_SECRET_KEY: 'sb_secret_b',
     TURNSTILE_SITE_KEY: 'c',
     TURNSTILE_SECRET_KEY: 'd',
-    CRON_SECRET: 'e',
+    CRON_SECRET: 'e'.repeat(16),
   };
 
   it('accepts demo mode with only a site address', () => {

@@ -16,7 +16,10 @@ const envSchema = z.discriminatedUnion('APP_MODE', [
     SUPABASE_SECRET_KEY: supabaseKey('secret'),
     TURNSTILE_SITE_KEY: key,
     TURNSTILE_SECRET_KEY: key,
-    CRON_SECRET: key,
+    // A short one could be guessed, and it starts a job that deletes photos
+    CRON_SECRET: z.string().min(16),
+    // The address that starts a new build at the host. Whoever knows it can start one, so it is a secret too.
+    REBUILD_URL: z.preprocess((value) => value || undefined, z.url({ protocol: /^https?$/ }).optional()),
   }),
 ]);
 

@@ -1,10 +1,11 @@
 import { data, Form, redirect, useFetcher } from 'react-router';
+import { BrandMark } from '~/components/brand-mark';
+import styles from '~/components/portal/entrance.module.css';
 import { z } from 'zod';
 import { mayGoOn } from '~/orders/limits.server';
 import { keepSession, openPortal, readVisitor } from '~/owner/session.server';
 import { SupabaseError, type Supabase } from '~/supabase/client.server';
 import type { Route } from './+types/admin.code';
-import styles from './admin.module.css';
 
 const userSchema = z.object({
   factors: z.array(z.object({ id: z.string(), factor_type: z.string(), status: z.enum(['verified', 'unverified']) })).default([]),
@@ -71,7 +72,8 @@ export default function SecondStep({ loaderData: { known } }: Route.ComponentPro
   const busy = connect.state !== 'idle' || check.state !== 'idle';
   const app = connect.data;
   return (
-    <div className={styles.narrow}>
+    <main className={styles.page}>
+      <p className={styles.brand}><BrandMark /> Pro Posters</p>
       <h1>{known ? 'Enter your code' : 'Protect the portal'}</h1>
       {!known && (
         <p className={styles.lead}>
@@ -104,6 +106,6 @@ export default function SecondStep({ loaderData: { known } }: Route.ComponentPro
       <Form method="post" action="/admin/sign-out">
         <button type="submit" className={styles.leave}>Sign out</button>
       </Form>
-    </div>
+    </main>
   );
 }

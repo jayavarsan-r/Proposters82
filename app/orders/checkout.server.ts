@@ -132,7 +132,7 @@ export async function finishCheckout(input: unknown, { supabase, shop }: Omit<Ch
 const HEAD = 64 * 1024;
 
 /** Looks at the file itself: its name and what the browser said about it prove nothing. */
-async function lookAt(photo: StoredPhoto, supabase: Supabase): Promise<'good' | 'bad' | 'missing'> {
+export async function lookAt(photo: Pick<StoredPhoto, 'path' | 'bytes' | 'width' | 'height'>, supabase: Supabase): Promise<'good' | 'bad' | 'missing'> {
   const file = await supabase.photos.readStart(photo.path, HEAD);
   if (!file) return 'missing';
   const size = readJpegSize(file.head);

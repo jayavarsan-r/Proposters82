@@ -53,8 +53,11 @@ export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
   const data = useRouteLoaderData<typeof loader>('root');
   const demo = data?.demo ?? true;
-  // The editor needs the whole screen, and the owner is not shopping: the tabs at the bottom step aside.
-  const editing = /^\/((wall|customize)\/.|admin)/.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  // The editor needs the whole screen, so the tabs at the bottom step aside. The owner is not shopping, so
+  // the portal has a menu of its own.
+  const portal = /^\/admin(\/|$)/.test(pathname);
+  const editing = portal || /^\/(wall|customize)\/./.test(pathname);
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
       <head>
@@ -66,9 +69,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body data-editing={editing || undefined}>
-        <SiteHeader demo={demo} menu={data?.menu ?? null} />
+        {!portal && <SiteHeader demo={demo} menu={data?.menu ?? null} />}
         {children}
-        <SiteFooter demo={demo} />
+        {!portal && <SiteFooter demo={demo} />}
         {!editing && <BottomBar />}
         <ScrollRestoration />
         <Scripts />

@@ -79,6 +79,20 @@ export function nextStages(order: OrderState): OrderStage[] {
 export const isBack = (from: OrderStage, to: OrderStage): boolean =>
   from !== 'cancelled' && ORDER_STAGES.indexOf(to) < ORDER_STAGES.indexOf(from);
 
+export type NextStep = { do: 'move'; to: OrderStage } | { do: 'price' | 'pay' | 'print' };
+
+/** The one thing to do now, for the main button of an order. */
+export function nextStep(order: OrderState): NextStep | null {
+  const { stage, payment } = order;
+  if (stage === 'awaiting_message') return { do: 'move', to: 'received' };
+  if (stage === 'received' && order.quoteMissing) return { do: 'price' };
+  if (stage === 'received' && order.proofOpen && payment !== 'paid') return { do: 'move', to: 'quoted' };
+  if (stage === 'received' || stage === 'quoted' || (stage === 'confirmed' && payment !== 'paid')) return { do: 'pay' };
+  if (stage === 'confirmed') return { do: 'print' };
+  const [ahead] = nextStages(order).filter((to) => !isBack(stage, to));
+  return stage === 'cancelled' || !ahead ? null : { do: 'move', to: ahead };
+}
+
 /** Why this order cannot go there, or null when it can. */
 export function stageProblem(order: OrderState, to: OrderStage): ProductionBlock | 'notAllowed' | null {
   if (to === 'cancelled') return order.stage === 'cancelled' ? 'notAllowed' : null;

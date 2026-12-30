@@ -1,9 +1,10 @@
 import { data, Form, redirect, useNavigation } from 'react-router';
+import { BrandMark } from '~/components/brand-mark';
+import styles from '~/components/portal/entrance.module.css';
 import { mayGoOn } from '~/orders/limits.server';
 import { forgetSession, keepSession, openPortal, readVisitor } from '~/owner/session.server';
 import { SupabaseError } from '~/supabase/client.server';
 import type { Route } from './+types/admin.sign-in';
-import styles from './admin.module.css';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase } = openPortal();
@@ -37,7 +38,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function SignIn({ actionData }: Route.ComponentProps) {
   const busy = useNavigation().state !== 'idle';
   return (
-    <div className={styles.narrow}>
+    <main className={styles.page}>
+      <p className={styles.brand}><BrandMark /> Pro Posters</p>
       <h1>Owner sign in</h1>
       <Form method="post" className={styles.form}>
         <div>
@@ -51,6 +53,6 @@ export default function SignIn({ actionData }: Route.ComponentProps) {
         <p role="alert" className={styles.problem}>{actionData?.problem}</p>
         <button type="submit" className="button" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
       </Form>
-    </div>
+    </main>
   );
 }

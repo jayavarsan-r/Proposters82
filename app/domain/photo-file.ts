@@ -58,3 +58,11 @@ export function readJpegSize(head: Uint8Array): PhotoSize | null {
   }
   return null;
 }
+
+/** The size of a JPEG or PNG. Print files are one of the two. */
+export function readImageSize(head: Uint8Array): PhotoSize | null {
+  const png = head.length >= 24 && String.fromCharCode(...head.subarray(0, 8)) === '\x89PNG\r\n\x1a\n';
+  if (!png) return readJpegSize(head);
+  const view = new DataView(head.buffer, head.byteOffset);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}

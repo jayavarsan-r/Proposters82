@@ -41,6 +41,21 @@ export interface Visitor {
   headers: HeadersInit;
 }
 
+/**
+ * The parts of a page are loaded side by side, each with the same cookie. A refresh token works once, so they share
+ * one renewal. It is kept for a few seconds, for the part that comes a little later.
+ */
+const renewals = new Map<string, ReturnType<typeof keepSession>>();
+function renew(refresh: string, supabase: Supabase) {
+  const going = renewals.get(refresh);
+  if (going) return going;
+  const renewal = supabase.auth('/token?grant_type=refresh_token', { body: { refresh_token: refresh } }).then(keepSession);
+  renewals.set(refresh, renewal);
+  const forget = () => setTimeout(() => renewals.delete(refresh), 10_000).unref();
+  renewal.then(forget, forget);
+  return renewal;
+}
+
 /** Who is asking. The database decides, each time: this never trusts what the cookie says about itself. */
 export async function readVisitor(request: Request, supabase: Supabase): Promise<Visitor> {
   const signedOut = async (): Promise<Visitor> => ({ access: 'signedOut', token: '', headers: await forgetSession() });
@@ -50,9 +65,7 @@ export async function readVisitor(request: Request, supabase: Supabase): Promise
   let headers: HeadersInit = {};
   try {
     if (session.data.ends - A_MINUTE < now()) {
-      ({ token, headers } = await keepSession(
-        await supabase.auth('/token?grant_type=refresh_token', { body: { refresh_token: session.data.refresh } }),
-      ));
+      ({ token, headers } = await renew(session.data.refresh, supabase));
     }
     return { access: accessSchema.parse(await supabase.asOwner(token, 'owner_access')), token, headers };
   } catch (error) {

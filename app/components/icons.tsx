@@ -111,3 +111,58 @@ export const GripIcon = () => (
     <path d="M5 9.500h14M5 14.500h14" />
   </Icon>
 );
+
+/* The owner portal */
+export const TodayIcon = () => (
+  <Icon>
+    <path d="M12 7v5l3.500 2" />
+    <circle cx="12" cy="12" r="8.500" />
+  </Icon>
+);
+export const OrdersIcon = () => (
+  <Icon>
+    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9.500 8h5M9.500 12h5" />
+  </Icon>
+);
+export const PrinterIcon = () => (
+  <Icon>
+    <path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 13h10v8H7z" />
+  </Icon>
+);
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.600" />
+  </Icon>
+);
+export const MoneyIcon = () => (
+  <Icon>
+    <path d="M7 5h10M7 9.500h10M7 5h3.500a4.500 4.500 0 0 1 0 9H7l7 6.500" />
+  </Icon>
+);
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icon>
+);
+export const FileIcon = () => (
+  <Icon>
+    <path d="M6 3h8l4 4v14H6zM14 3v4h4M9.500 13h5M9.500 17h5" />
+  </Icon>
+);
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M12 4v11M7 10.500l5 5 5-5M5 20h14" />
+  </Icon>
+);
+export const LeaveIcon = () => (
+  <Icon>
+    <path d="M10 4H5v16h5M9.500 12H20M16 8l4 4-4 4" />
+  </Icon>
+);
+export const WarnIcon = () => (
+  <Icon>
+    <path d="M12 4 2.500 20h19zM12 10v4.500M12 17.300v.01" />
+  </Icon>
+);

@@ -4,11 +4,12 @@ export type UploadResult = 'sent' | 'failed' | 'gone' | 'stopped';
 const PAUSES = [1000, 3000];
 
 /** `fetch` cannot say how far an upload is, so this is the older way. */
-function sendOnce(url: string, file: Blob, onPart: (part: number) => void, stop: AbortSignal): Promise<UploadResult> {
+function sendOnce(url: string, file: Blob, onPart: (part: number) => void, stop: AbortSignal, keep?: string): Promise<UploadResult> {
   return new Promise((resolve) => {
     const request = new XMLHttpRequest();
     request.open('PUT', url);
-    request.setRequestHeader('Content-Type', 'image/jpeg');
+    request.setRequestHeader('Content-Type', file.type || 'image/jpeg');
+    if (keep) request.setRequestHeader('Cache-Control', keep);
     request.upload.onprogress = ({ loaded, total }) => onPart(total > 0 ? loaded / total : 0);
     request.onload = () => {
       if (request.status < 300) resolve('sent');
@@ -23,11 +24,14 @@ function sendOnce(url: string, file: Blob, onPart: (part: number) => void, stop:
   });
 }
 
-/** Sends a photo straight to the private store. Tries twice more by itself, because phones lose their connection. */
-export async function uploadFile(url: string, file: Blob, onPart: (part: number) => void, stop: AbortSignal): Promise<UploadResult> {
+/**
+ * Sends a picture straight to the store. Tries twice more by itself, because phones lose their connection.
+ * `keep` is how long browsers may keep it, for pictures that everybody sees.
+ */
+export async function uploadFile(url: string, file: Blob, onPart: (part: number) => void, stop: AbortSignal, keep?: string): Promise<UploadResult> {
   for (let tries = 0; ; tries += 1) {
     if (stop.aborted) return 'stopped';
-    const result = await sendOnce(url, file, onPart, stop);
+    const result = await sendOnce(url, file, onPart, stop, keep);
     const pause = PAUSES[tries];
     if (result !== 'failed' || pause === undefined) return result;
     onPart(0);

@@ -2,7 +2,8 @@
  * Runs the live shop on this computer, against a stand-in for Supabase with the real migrations, and tests
  * it in a browser. It also goes through the setup scripts, in the order of docs/live-setup.md.
  * `npm run try:live` starts the same shop to look at and runs no tests. With `-- --phone` it is open to
- * phones on this Wi-Fi too. Everything in it is gone when it stops.
+ * phones on this Wi-Fi too, and with `-- --dev` it runs from the source and shows changes at once. Everything
+ * in it is gone when it stops.
  */
 import { spawn } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
@@ -11,15 +12,18 @@ import { runnerImport } from 'vite';
 const PORT = 3100;
 const TRY = process.argv.includes('--try');
 const PHONE = process.argv.includes('--phone');
+const DEV = process.argv.includes('--dev');
 const home = Object.values(networkInterfaces()).flat().find((one) => one?.family === 'IPv4' && !one.internal)?.address;
 if (PHONE && !home) throw new Error('This computer is on no network');
 const HOST = PHONE ? home : 'localhost';
 const load = async (file) => (await runnerImport(file, { configFile: false, logLevel: 'error' })).module;
-const [{ openDatabase }, { KEYS, startStandIn }] = await Promise.all([
+const [{ openDatabase }, { KEYS, startStandIn }, { addSampleOrders }] = await Promise.all([
   load('./tests/stand-in/database.ts'),
   load('./tests/stand-in/server.ts'),
+  load('./tests/stand-in/sample-orders.ts'),
 ]);
-const standIn = await startStandIn(await openDatabase(), { port: 54329, host: PHONE ? home : '127.0.0.1' });
+const database = await openDatabase();
+const standIn = await startStandIn(database, { port: 54329, host: PHONE ? home : '127.0.0.1' });
 
 const env = {
   ...process.env,
@@ -31,7 +35,8 @@ const env = {
   // Cloudflare's own key for trying things out. It lets everybody through.
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   TURNSTILE_SECRET_KEY: 'stand-in',
-  CRON_SECRET: 'stand-in',
+  CRON_SECRET: 'only for the stand-in',
+  REBUILD_URL: `${standIn.url}/stand-in/build`,
   BUILD_DIRECTORY: 'build-live',
   PORT: String(PORT),
   HOST: PHONE ? '0.0.0.0' : 'localhost',
@@ -69,21 +74,26 @@ try {
   await must('import-pins', ['scripts/live/import-pins.mjs', 'tests/stand-in/pins.csv', '--small']);
   await must('add-owner', ['scripts/live/add-owner.mjs'], { input: 'owner@example.com\nonly for the stand-in\n' });
 
-  // At the same time: a build without a key must stop, and must say which one
-  const [, broken] = await Promise.all([
-    must('live build', BUILD),
-    run(BUILD, { show: false, settings: { SUPABASE_SECRET_KEY: '', BUILD_DIRECTORY: 'build-live-broken' } }),
-  ]);
-  if (broken.code === 0 || !broken.said.includes('SUPABASE_SECRET_KEY')) throw new Error('A live build without its secret key did not stop');
-  console.log('ok  a live build without a key stops');
+  if (!DEV) {
+    // At the same time: a build without a key must stop, and must say which one
+    const [, broken] = await Promise.all([
+      must('live build', BUILD),
+      run(BUILD, { show: false, settings: { SUPABASE_SECRET_KEY: '', BUILD_DIRECTORY: 'build-live-broken' } }),
+    ]);
+    if (broken.code === 0 || !broken.said.includes('SUPABASE_SECRET_KEY')) throw new Error('A live build without its secret key did not stop');
+    console.log('ok  a live build without a key stops');
+  }
 
-  server = spawn(process.execPath, [...REROUTE, 'node_modules/@react-router/serve/bin.js', './build-live/server/index.js'], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  const program = DEV ? ['node_modules/@react-router/dev/bin.js', 'dev', '--port', String(PORT), '--strictPort', '--host', env.HOST] : ['node_modules/@react-router/serve/bin.js', './build-live/server/index.js'];
+  server = spawn(process.execPath, [...REROUTE, ...program], { env, stdio: ['ignore', 'ignore', 'inherit'] });
   for (let tries = 0; tries < 50; tries += 1) {
     if (await fetch(env.SITE_URL).then(({ ok }) => ok, () => false)) break;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   if (TRY) {
     await fetch(`${standIn.url}/stand-in/sql`, { method: 'POST', body: JSON.stringify({ sql: `update public.settings set whatsapp_number = '910000000000'` }) });
+    const { rows: [owner] } = await database.db.query('select user_id as sub from public.owners');
+    console.log(`ok  ${await addSampleOrders(env.SITE_URL, database, { ...owner, aal: 'aal2' })} made-up orders`);
     console.log(`
 The live shop:   ${env.SITE_URL}
 Owner portal:    ${env.SITE_URL}/admin
