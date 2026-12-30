@@ -1,4 +1,4 @@
-import type { Collection, Product } from './catalogue';
+import { isListed, type Collection, type Product } from './catalogue';
 import type { WallTemplate } from './walls';
 
 /** Lower case, without accents or apostrophes. Tamil vowel signs stay. */
@@ -41,7 +41,8 @@ interface Catalogue {
 /** Every word typed has to match something, so more words always narrow the list. */
 export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueMatches {
   const asked = splitWords(query).map(foldSpelling);
-  if (asked.length === 0) return { products: [...catalogue.products], walls: [] };
+  const products = catalogue.products.filter(isListed);
+  if (asked.length === 0) return { products, walls: [] };
   const code = compact(query);
 
   const score = (product: Product): number => {
@@ -66,7 +67,7 @@ export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueM
   };
 
   return {
-    products: catalogue.products
+    products: products
       .map((product) => ({ product, points: score(product) }))
       .filter(({ points }) => points > 0)
       .sort((a, b) => b.points - a.points)

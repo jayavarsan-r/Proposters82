@@ -1,8 +1,7 @@
 import type { Collection, Product } from '~/domain/catalogue';
-import type { PosterSize } from '~/domain/sizes';
-import vijayWall from '/assets/collections/vijay-wall.webp?url';
-import vijayWallSmall from '/assets/collections/vijay-wall-small.webp?url';
+import { sizesToSell, type PosterSize } from '../../domain/sizes';
 import { DESIGNS } from './designs';
+import printFiles from './print-files.json';
 
 const large = import.meta.glob<string>('/assets/posters/*.jpg', { eager: true, query: '?url', import: 'default' });
 const small = import.meta.glob<string>('/assets/posters/small/*.jpg', { eager: true, query: '?url', import: 'default' });
@@ -14,26 +13,21 @@ function picture(files: Record<string, string>, path: string): string {
 }
 
 export const demoCollections: Collection[] = [
-  // Stars first. To add one: a line here, a wall picture, and the slug on each design in designs.ts.
-  {
-    slug: 'vijay',
-    name: 'Vijay',
-    searchWords: ['thalapathy', 'விஜய்', 'தளபதி'],
-    star: {
-      wall: vijayWall,
-      wallSmall: vijayWallSmall,
-      wallDescription:
-        'A wall of black and white Vijay posters around one large picture made of six sheets, where he laughs with a hand on his forehead',
-    },
-  },
-  { slug: 'cinema', name: 'Cinema' },
+  // In shop order. To add one: a line here, and the slug on each design in designs.ts.
+  { slug: 'vijay', name: 'Vijay', searchWords: ['thalapathy', 'விஜய்', 'தளபதி'] },
+  { slug: 'avengers', name: 'Avengers' },
+  { slug: 'dhoni-kohli', name: 'Dhoni & Kohli' },
+  { slug: 'cinema', name: 'Tamil cinema', searchWords: ['kollywood', 'film', 'movie'] },
+  { slug: 'spider-man', name: 'Spider-Man', searchWords: ['spiderman'] },
+  { slug: 'anime', name: 'Anime & games', searchWords: ['manga'] },
   { slug: 'cricket', name: 'Cricket' },
   { slug: 'superheroes', name: 'Superheroes' },
-  { slug: 'motorsport', name: 'Motorsport' },
-  { slug: 'anime', name: 'Anime & games' },
+  { slug: 'music', name: 'Music', searchWords: ['songs', 'isai'] },
+  { slug: 'hollywood', name: 'Movies & series', searchWords: ['hollywood', 'film', 'series'] },
   { slug: 'football', name: 'Football' },
+  { slug: 'motorsport', name: 'Cars & bikes', searchWords: ['motorsport', 'racing'] },
   { slug: 'devotional', name: 'Devotional' },
-  { slug: 'quotes', name: 'Quotes' },
+  { slug: 'quotes', name: 'Quotes', searchWords: ['motivation'] },
 ];
 
 /** "Loki, Engraved" becomes "loki-engraved". */
@@ -48,13 +42,21 @@ export const demoProducts: Product[] = DESIGNS.map(([files, title, collections, 
   const names = files.split(' ');
   const file = names[0]!;
   const image = picture(large, `/assets/posters/${file}.jpg`);
+  const pixels: Record<string, number> = printFiles;
+  const { sizes, enlarged } = sizesToSell(
+    names.map((name) => ({ madeFor: name.slice(0, 2) as PosterSize, pixels: pixels[name] ?? 0 })),
+  );
+  const sheet = file.startsWith('a4v');
   return {
     slug: toSlug(title),
     // The code names the print file, so an order leads straight to it.
     sku: `PP-${file.toUpperCase()}`,
     title,
     collections: collections.split(' '),
-    sizes: names.map((name) => name.slice(0, 2) as PosterSize).sort(),
+    sizes: sheet ? ['a4'] : sizes,
+    ...(!sheet && enlarged.length > 0 && { enlarged }),
+    ...(/[wv]$/.test(file) && { wide: true as const }),
+    ...(sheet && { sheet: true as const }),
     description,
     searchWords: words.split(' ').filter(Boolean),
     image,
