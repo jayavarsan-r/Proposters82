@@ -43,9 +43,17 @@ export const useLastOrder = create<{ last: LastOrder | null }>()(
   }),
 );
 
-/** The bag is empty after an order, as in any shop. The order keeps its things, to be changed. */
-export function finishAttempt(order: PreparedOrder, checkout: string) {
+/** Keeps the order with its things, so that it can be changed. The bag stays until the order's page is there. */
+export const keepOrder = (order: PreparedOrder, checkout: string) =>
   useLastOrder.setState({ last: { order, checkout, items: useBag.getState().items } });
+
+/**
+ * The bag is empty after an order, as in any shop. For the order's page: emptying it earlier shows "Your bag is
+ * empty" to someone who just ordered. Does nothing when the page is opened again later.
+ */
+export function finishAttempt() {
+  const { last } = useLastOrder.getState();
+  if (!last || useAttempt.getState().checkout !== last.checkout) return;
   useAttempt.setState({ checkout: null, replaces: null });
   useBag.setState({ items: [] });
 }

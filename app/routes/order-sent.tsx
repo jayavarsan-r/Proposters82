@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { changeLastOrder, useLastOrder } from '~/lib/checkout';
+import { changeLastOrder, finishAttempt, useLastOrder } from '~/lib/checkout';
 import { useHydrated } from '~/lib/use-hydrated';
 import type { Route } from './+types/order-sent';
 import styles from './order-sent.module.css';
@@ -24,6 +24,7 @@ async function copyText(element: HTMLElement): Promise<boolean> {
 export default function OrderSent() {
   const hydrated = useHydrated();
   const order = useLastOrder().last?.order;
+  useEffect(finishAttempt, []);
   const message = useRef<HTMLParagraphElement>(null);
   const [copied, setCopied] = useState<boolean | null>(null);
 

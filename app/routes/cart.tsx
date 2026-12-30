@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useNavigation } from 'react-router';
 import { CardPrint } from '~/components/photo-print';
 import { PhotoItemRow } from '~/components/photo-item-row';
 import { Stepper } from '~/components/stepper';
@@ -15,7 +15,7 @@ import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
 import { hasPhotos, photosFor, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
-import { finishAttempt, keepLastOrder, useAttempt, useLastOrder } from '~/lib/checkout';
+import { keepLastOrder, keepOrder, useAttempt, useLastOrder } from '~/lib/checkout';
 import { cutOf, paperOf } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { photoUses } from '~/lib/photo-uses';
@@ -61,6 +61,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const { walls, products, rules, siteKey } = loaderData;
   const hydrated = useHydrated();
   const navigate = useNavigate();
+  const leaving = useNavigation().location?.pathname === '/order-sent';
   const { items, remove, setQuantity } = useBag();
   const [handover, setHandover] = useState<Handover>('delivery');
   const [firstName, setFirstName] = useState('');
@@ -131,7 +132,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const quote = changedQuote ?? ownQuote;
   const errors = result?.status === 'fieldErrors' ? result.errors : {};
   const storeFull = result?.status === 'storeFull';
-  const busy = step !== 'idle';
+  const busy = step !== 'idle' || leaving;
   const problemText =
     result?.status === 'refused' ? result.message
     : storeFull ? 'We have no room for more photos just now. Save your order, then send us the photos on WhatsApp.'
@@ -163,7 +164,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     });
     inFlight.current = false;
     if (sent?.result.status === 'ready') {
-      finishAttempt(sent.result.order, sent.checkout);
+      keepOrder(sent.result.order, sent.checkout);
       navigate('/order-sent');
     } else if (sent) {
       setAnswer({ about, result: sent.result });
@@ -332,7 +333,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           <span>{quote.quoteNeeded && !onlyQuote ? 'Total + quote' : 'Total'}</span> {onlyQuote ? 'Quote needed' : formatRupees(quote.knownTotal)}
         </p>
         <button type="submit" form="order" className="button" disabled={busy || gone.length > 0}>
-          {busy ? BUSY[step] : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : storeFull ? 'Save without photos' : 'Order on WhatsApp'}
+          {busy ? BUSY[step === 'idle' ? 'saving' : step] : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : storeFull ? 'Save without photos' : 'Order on WhatsApp'}
         </button>
       </div>
     </main>

@@ -36,6 +36,33 @@ test('saves an order, and gives a link to WhatsApp', async ({ page }) => {
   await expect(page.getByText(`Your order ${reference} is saved.`)).toBeVisible();
 });
 
+test('never shows an empty bag on the way to a saved order', async ({ page }) => {
+  await fillBag(page);
+  await page.goto('/cart');
+  await fillForm(page);
+  // A slow phone: the next page takes a second to arrive
+  await page.route('**/assets/order-sent*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    new MutationObserver(() => seen.add(document.querySelector('h1')?.textContent ?? '')).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await orderButton(page).click();
+  await expect(page.getByRole('button', { name: 'Saving your order…' })).toBeDisabled();
+  await saved(page);
+  expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['Your bag', 'Your order is saved.']);
+  // Coming back to this page later leaves a new bag alone
+  await page.goto('/product/discipline');
+  await page.getByRole('button', { name: /^Add/ }).first().click();
+  await page.goto('/order-sent');
+  await saved(page);
+  await page.goto('/cart');
+  await expect(orderButton(page)).toBeVisible();
+});
+
 test('sends photos with progress, waits for a failed one, and saves once', async ({ page }) => {
   await addPrints(page);
   await fillForm(page, { pickup: true });
