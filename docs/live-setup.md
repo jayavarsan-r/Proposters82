@@ -34,8 +34,8 @@ do not work here.
 
 ## Steps
 
-1. **Make the Supabase project.** Take a region near your customers, such as Mumbai. Keep the database
-   password: the next step asks for it.
+1. **Make the Supabase project.** Choose the region by hand: "South Asia (Mumbai)", the same place as on the host.
+   "Auto" can take one far away, and a move later means a new project. Keep the database password: the next step may ask for it.
 2. **Put the tables in.**
 
    ```bash
