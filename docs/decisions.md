@@ -130,3 +130,24 @@ Choices that are hard to change later.
 - **Prices:** the normal price of every print added up. A set saving is the owner's to decide
   (`setSaving`).
 - **Themes:** one is offered only when it has enough designs in the right sizes, each used once.
+
+## 20. A free wall is its own list of prints
+
+- **Choice:** "Arrange freely" copies a ready wall into prints with their own place. Ready walls keep
+  working out their places. Drafts, shared links and the bag all use the same form.
+- **Links:** `free=a4_1000_2000_kratos` is size, distance from the left and top in hundredths of a
+  millimetre, and design. People keep these links, so this form must stay readable.
+- **Limits:** 24 prints on a wall, so the hanging guide stays on one page, and 20 saved walls.
+- **Price:** the prints added up. The set saving stays while the sizes are those of the ready wall.
+
+## 21. The hanging guide is written without a PDF package
+
+- **Choice:** `app/lib/guide-pdf.ts` writes the one page itself, in the browser, only when asked.
+- **Reason:** it needs rectangles and text, and a PDF library is far bigger than the studio itself.
+- **Cost:** the built-in PDF fonts have no Tamil letters. A Tamil title is left out of the list, and the
+  number and size stay.
+
+## 22. "Send to my WhatsApp" opens WhatsApp without a number
+
+- **Choice:** a `wa.me/?text=` link. The customer picks the chat, their own or a friend's.
+- **Reason:** the shop's number is not known, and this message is not for the shop.

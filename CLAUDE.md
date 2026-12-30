@@ -7,9 +7,8 @@ one big picture of a poster wall first.
 
 ## Current stage
 
-**Redesign**, on branch `redesign-minimal` (cut from `stage-3-shop`), waiting for the owner's review.
-Stage 4, full Wall Studio, is paused: its first rules are on `stage-4-studio`, still cut from the old
-look. One stage at a time, one branch each. The owner merges.
+**Stage 4, full Wall Studio**, on branch `stage-4-studio` (cut from `redesign-minimal`), waiting for the
+owner's review. Next is Stage 5, photos. One stage at a time, one branch each. The owner merges.
 
 ## Commands
 
@@ -34,11 +33,16 @@ look. One stage at a time, one branch each. The owner merges.
 - A star (Vijay) is a collection with a `star` wall picture. To add one: `demoCollections` in
   `app/data/demo/catalogue.ts`, and the slug on each design in `designs.ts`. Never guess who is on a
   poster: go by its text or ask the owner.
-- The bag stores slugs and the gap, never a price. `prepareOrder()` works out every price again on
+- A free wall is a list of prints (`FreePrint`), measured from the top left of its space. All its rules
+  are in `app/domain/arrange.ts`. `layoutOf()` and `sizesOf()` answer for ready and free walls alike.
+- The studio's address holds the whole wall (`app/lib/wall-link.ts`). Drafts and shared links are that
+  address, so old ones must keep opening. It never holds photos or names.
+- The bag stores slugs, the gap and where free prints hang, never a price. `prepareOrder()` works out every price again on
   the server and only compares the total the browser sends.
 - Search is `searchCatalogue()` in `app/domain/search.ts`. It runs in the browser on the whole list.
 - Pages are pre-rendered without the part after "?". Read that only after `useHydrated()`.
-- Never build a WhatsApp link without the shop's number. `whatsappLink()` throws.
+- Never build a link to the shop's WhatsApp without its number: `whatsappLink()` throws. Sharing with
+  oneself needs none and uses `whatsappShareLink()`.
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json`.
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
@@ -52,5 +56,6 @@ look. One stage at a time, one branch each. The owner merges.
 - Demo orders are not saved, and the page says so. Saving is Stage 6.
 - Stall address, hours and WhatsApp number are not known yet, and the page says so.
 - The Vijay wall in the hero is a picture, not a set people can order. Its sizes and price are not known.
+- "Use my photo" in the studio waits for Stage 5. Touch was only tested in an emulated phone.
 - Links to pages from later stages open a "Not built yet" page.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

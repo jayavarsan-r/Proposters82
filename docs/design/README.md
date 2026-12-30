@@ -4,7 +4,7 @@ A quiet white shop with one painted wall: the hero. The posters are loud, so not
 replaced "Blue tape" on 30 December 2026. The hero and the star pages came the same day, after the
 owner found the first white version too plain.
 
-`home`, `collections`, `star`, `shop`, `product`, `walls`, `wall` and `bag`, each as
+`home`, `collections`, `star`, `shop`, `product`, `walls`, `wall`, `studio` and `bag`, each as
 `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 
 ## Ideas that must stay
@@ -42,7 +42,9 @@ Anek Tamil supplies Tamil letters and the ₹ sign, which Instrument Sans does n
 
 - Phone: tabs at the bottom, main button always in view on product, wall and bag pages.
 - Laptop: the picture on the left, the choices on the right.
-- Wall page: layouts, then themes that fill the whole wall, then single posters.
+- Wall page: layouts, the wall, one line that says how it fits, then three tabs: Posters, Wall, Save and
+  share. Nothing ever opens over the wall.
+- A dashed line shows where free posters can hang. Red is only for a place where one cannot.
 - Posters have square corners and no frame. In lists a hairline marks the edge of white posters.
 
 ## Movement
