@@ -36,7 +36,7 @@ function describe(line: BagLine): string {
     case 'calendar':
       return count(line.quantity, 'photo calendar');
     case 'designRequest':
-      return 'a custom design';
+      return line.quantity && line.quantity > 1 ? count(line.quantity, 'custom design') : 'a custom design';
   }
 }
 
@@ -47,6 +47,7 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
     const at = merged.findIndex(
       (other) =>
         (line.kind === 'poster' && other.kind === 'poster' && line.size === other.size) ||
+        (line.kind === other.kind && line.kind !== 'poster' && line.kind !== 'wall') ||
         (line.kind === 'wall' &&
           other.kind === 'wall' &&
           !line.free &&
@@ -54,11 +55,8 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
           line.template.slug === other.template.slug),
     );
     const same = merged[at];
-    if (same && same.kind !== 'designRequest' && line.kind !== 'designRequest') {
-      merged[at] = { ...same, quantity: same.quantity + line.quantity };
-    } else {
-      merged.push(line);
-    }
+    if (same) merged[at] = { ...same, quantity: (same.quantity ?? 1) + (line.quantity ?? 1) };
+    else merged.push(line);
   }
   return merged;
 }
@@ -72,7 +70,7 @@ function countPieces(lines: readonly BagLine[]): string[] {
     else if (line.kind === 'cardAddOn') total.photos += line.quantity * 4;
     else if (line.kind === 'strip') total.strips += line.quantity;
     else if (line.kind === 'calendar') total.calendars += line.quantity;
-    else total.designs += 1;
+    else total.designs += line.quantity ?? 1;
   }
   return [
     total.walls && count(total.walls, 'wall'),

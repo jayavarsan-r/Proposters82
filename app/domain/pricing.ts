@@ -29,7 +29,7 @@ export type BagLine =
   | { kind: 'strip'; quantity: number }
   | { kind: 'cardAddOn'; quantity: number }
   | { kind: 'calendar'; quantity: number }
-  | { kind: 'designRequest' };
+  | { kind: 'designRequest'; quantity?: number };
 
 export type Handover = 'delivery' | 'pickup';
 
@@ -48,6 +48,8 @@ export interface BagQuote {
   quoteNeeded: boolean;
   /** How much more earns free delivery, or null when it does not apply. */
   addForFreeDelivery: Paise | null;
+  /** There is an A3, an A4 or a wall, so the four photos may be added. */
+  canAddPhotos: boolean;
   blockers: Blocker[];
 }
 
@@ -163,6 +165,7 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
     knownTotal: prints + (delivery ?? 0),
     quoteNeeded,
     addForFreeDelivery,
+    canAddPhotos: carriesAddOn,
     blockers,
   };
 }
