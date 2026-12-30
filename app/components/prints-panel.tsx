@@ -4,7 +4,8 @@ import { formatRupees } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, POSTER_SIZES, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
-import { ArrowIcon } from './icons';
+import { findDesign } from '~/lib/own-photos';
+import { ArrowIcon, PhotoIcon } from './icons';
 import styles from './wall-editor.module.css';
 
 const MOVES = [
@@ -32,14 +33,16 @@ interface PrintsPanelProps {
   onNudge: (dx: number, dy: number) => void;
   onDone: () => void;
   onFill: (theme: string, filled: string[]) => void;
+  /** Opens the customer's photos, for this size. */
+  onOwnPhoto: (size: PosterSize) => void;
 }
 
 /** The chosen print and what can hang in its place, or new prints to add. */
 export function PrintsPanel(props: PrintsPanelProps) {
-  const { products, rules, designs, sizes, selected, themes, onSwap, onAdd, onResizeAll, onDone, onFill } = props;
+  const { products, rules, designs, sizes, selected, themes, onSwap, onAdd, onResizeAll, onDone, onFill, onOwnPhoto } = props;
   const [newSize, setNewSize] = useState<PosterSize>('a4');
   const [theme, setTheme] = useState<string | null>(null);
-  const chosen = products.find(({ slug }) => slug === designs[selected]);
+  const chosen = findDesign(designs[selected], products);
   // One sheet of a big picture is not in the list, and can only be moved or taken off
   const known = selected >= 0;
   const size = known ? sizes[selected]! : newSize;
@@ -60,7 +63,8 @@ export function PrintsPanel(props: PrintsPanelProps) {
             <h2>{chosen?.title ?? 'One sheet of a bigger picture'}</h2>
             <p>
               {POSTER_LABEL[size]}, {formatSizeCm(FINISHED[size])}, {formatRupees(rules.poster[size])}
-              {chosen?.enlarged?.includes(size) && '. Enlarged, a little softer up close.'}
+              {chosen?.enlarged?.includes(size) && (chosen.own ? '. A little soft up close.' : '. Enlarged, a little softer up close.')}
+              {chosen?.own === 'missing' && '. This photo is not on this phone. Pick another.'}
             </p>
           </div>
           <PrintActions key={selected} {...props} chosen={chosen} size={size} />
@@ -99,6 +103,12 @@ export function PrintsPanel(props: PrintsPanelProps) {
           </button>
         )}
         <ul aria-labelledby="tray-title">
+          <li>
+            <button type="button" className={styles.ownPhoto} onClick={() => onOwnPhoto(size)}>
+              <PhotoIcon />
+              {chosen?.own === 'here' ? 'Change crop' : 'Use my photo'}
+            </button>
+          </li>
           {choices.map((product) => (
             <li key={product.slug}>
               <button type="button" onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>

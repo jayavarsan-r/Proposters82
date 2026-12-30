@@ -1,0 +1,17 @@
+.dialog { width: min(100%, 560px); max-width: none; max-height: 100dvh; margin: auto auto 0; padding: 18px var(--margin) calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--panel) var(--panel) 0 0; background: var(--paper); color: var(--ink); overflow: hidden auto; overscroll-behavior: contain; }
+.dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.dialog::backdrop { background: rgb(13 13 14 / 0.6); }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.top h2 { font-size: 30px; }
+.top p { margin-top: 4px; color: var(--muted); }
+.close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); }
+.close:hover { background: var(--rule); }
+.stage { position: relative; isolation: isolate; container-type: size; height: min(40dvh, 400px); overflow: hidden; border-radius: 20px; background: #1a1512; }
+.done { position: sticky; bottom: 0; width: 100%; box-shadow: 0 0 0 10px var(--paper); }
+@media (min-width: 700px) {
+  .dialog { margin: auto; max-height: min(92dvh, 900px); padding: 24px 28px; border-radius: var(--panel); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] { animation: rise 360ms var(--spring); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }

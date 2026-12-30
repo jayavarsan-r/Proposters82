@@ -13,6 +13,8 @@ import { useBag } from '~/lib/bag';
 import { useDrafts } from '~/lib/drafts';
 import { toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { cutOf } from '~/lib/own-photos';
+import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { useHydrated } from '~/lib/use-hydrated';
 import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
 import type { Route } from './+types/wall';
@@ -64,12 +66,17 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const { items, add, replace } = useBag();
   const { drafts } = useDrafts();
+  const box = usePhotoBox();
   const empty = wall.slug === EMPTY_WALL.slug;
 
   // The page is pre-rendered without knowing what comes after "?", so the first render ignores it.
   const link = readWallLink(hydrated ? search : '', wall, products);
   const editing = link.editing !== null && items.some(({ id }) => id === link.editing) ? link.editing : undefined;
   const draft = hydrated ? drafts.find(({ id }) => id === link.draft) : undefined;
+  // Own photos hang like any design. They come first, because they were just added
+  const all = [...ownProducts(box).filter(hangs), ...products];
+  const photosElsewhere =
+    box.status !== 'opening' && link.designs.some((slug) => cutOf(slug) !== null && !box.cuts.some(({ id }) => id === cutOf(slug)));
   const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules);
   // Only for a wall that is still as it was saved: after a change, another price is no surprise
   const asSaved = draft !== undefined && link.missing === 0 && draft.link === pathname + search.split('&draft=')[0]!;
@@ -102,13 +109,18 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
           This wall was {formatRupees(draft.price)} when you saved it. It is now {formatRupees(newPrice)}.
         </p>
       )}
+      {photosElsewhere && (
+        <p className={styles.missing} role="status">
+          Someone’s own photo hangs here. Photos stay on their phone, so you see an empty place. Tap it to use one of yours.
+        </p>
+      )}
       <WallEditor
         key={`${wall.slug} ${key} ${hydrated}`}
         wall={wall}
         layouts={layouts}
         collections={collections}
         rules={rules}
-        products={products}
+        products={all}
         initial={link}
         onChange={remember}
         heading={wall.name}

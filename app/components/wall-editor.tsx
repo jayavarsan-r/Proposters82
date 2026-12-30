@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   boundsOf,
@@ -23,6 +23,7 @@ import { SPACES, type Space } from '~/domain/space';
 import { nextLook, tidyWalls } from '~/domain/tidy';
 import { formatCm, formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, fillWall, layoutWall, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
+import { findDesign } from '~/lib/own-photos';
 import { useStudio, withPrints } from '~/lib/use-studio';
 import type { WallState } from '~/lib/wall-link';
 import { PlusIcon, RedoIcon, ShuffleIcon, UndoIcon } from './icons';
@@ -31,6 +32,9 @@ import { SavePanel } from './save-panel';
 import { SpacePanel } from './space-panel';
 import styles from './wall-editor.module.css';
 import { WallStage, type HungPrint } from './wall-stage';
+
+/** Loads only when someone hangs an own photo. */
+const OwnPhotoDialog = lazy(() => import('./own-photo-dialog'));
 
 const COLUMNS: Record<number, string[]> = { 2: ['left', 'right'], 3: ['left', 'centre', 'right'] };
 const ROWS: Record<number, string[]> = { 1: [''], 2: ['top', 'bottom'] };
@@ -90,7 +94,10 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
   const [tab, setTab] = useState<Tab>('prints');
   const panel = useRef<HTMLDivElement>(null);
 
-  const bySlug = new Map(products.map((product) => [product.slug, product]));
+  // "swap" puts the photo in the place of the chosen print, "new" hangs one more in this size
+  const [ownPhoto, setOwnPhoto] = useState<{ size: PosterSize; to: 'swap' | 'new' } | null>(null);
+
+  const bySlug = { get: (slug: string) => findDesign(slug, products) };
   const titleOf = (slug: string | undefined) => bySlug.get(slug ?? '')?.title ?? '';
   const sizes = sizesOf(wall, free);
   const layout = layoutOf(wall, state);
@@ -236,7 +243,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     focusPanel();
   }
 
-  function swapIn(product: Product) {
+  function swapIn(product: Pick<Product, 'slug' | 'title'>) {
     const text = free
       ? `${product.title} is on the wall now.`
       : `${product.title} is now the ${positionName(wall, selected)} print.`;
@@ -366,6 +373,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
                 focusPanel();
               }}
               onFill={(name, filled) => putDesigns(filled, `The wall is now all ${name}.`)}
+              onOwnPhoto={(size) => setOwnPhoto({ size, to: selected >= 0 ? 'swap' : 'new' })}
             />
           )}
           {tab === 'space' && (
@@ -385,6 +393,20 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
         </div>
         {children(state)}
       </div>
+      {ownPhoto && (
+        <Suspense>
+          <OwnPhotoDialog
+            size={ownPhoto.size}
+            design={ownPhoto.to === 'swap' ? designs[selected] : undefined}
+            onDone={(design) => {
+              setOwnPhoto(null);
+              if (design && ownPhoto.to === 'swap') swapIn({ slug: design, title: 'Your photo' });
+              else if (design) add(design, ownPhoto.size, false);
+              focusPanel();
+            }}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }
