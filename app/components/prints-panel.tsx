@@ -2,12 +2,11 @@ import { useState, type CSSProperties } from 'react';
 import type { Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
-import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
+import { FINISHED, POSTER_LABEL, POSTER_SIZES, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { ArrowIcon } from './icons';
 import styles from './wall-editor.module.css';
 
-const SIZES: readonly PosterSize[] = ['a3', 'a4', 'a6'];
 const MOVES = [
   { name: 'Left', turn: '-90deg', dx: -1, dy: 0 },
   { name: 'Up', turn: '0deg', dx: 0, dy: -1 },
@@ -20,103 +19,108 @@ interface PrintsPanelProps {
   rules: ShopRules;
   designs: readonly string[];
   sizes: readonly PosterSize[];
-  /** -1 when no print is chosen. Then a free wall offers new ones. */
+  /** -1 when no print is chosen. Then the tray adds new ones. */
   selected: number;
-  free: boolean;
-  themes: readonly { slug: string; name: string; filled: string[] }[];
-  onArrange: () => void;
+  /** `filled` is null when the theme has too few designs for this wall. */
+  themes: readonly { slug: string; name: string; filled: string[] | null }[];
   onSwap: (product: Product) => void;
   onAdd: (product: Product, size: PosterSize) => void;
   onCopy: () => void;
   onRemove: () => void;
   onResize: (size: PosterSize) => void;
+  onResizeAll: (size: PosterSize) => void;
   onNudge: (dx: number, dy: number) => void;
   onDone: () => void;
   onFill: (theme: string, filled: string[]) => void;
 }
 
-/** The chosen print and what can hang in its place, or new prints for a free wall. */
+/** The chosen print and what can hang in its place, or new prints to add. */
 export function PrintsPanel(props: PrintsPanelProps) {
-  const { products, rules, designs, sizes, selected, free, themes, onArrange, onSwap, onAdd, onDone, onFill } = props;
+  const { products, rules, designs, sizes, selected, themes, onSwap, onAdd, onResizeAll, onDone, onFill } = props;
   const [newSize, setNewSize] = useState<PosterSize>('a4');
+  const [theme, setTheme] = useState<string | null>(null);
   const chosen = products.find(({ slug }) => slug === designs[selected]);
-  const size = chosen ? sizes[selected]! : newSize;
-  const choices = products.filter((product) => !designs.includes(product.slug) && product.sizes.includes(size));
+  // One sheet of a big picture is not in the list, and can only be moved or taken off
+  const known = selected >= 0;
+  const size = known ? sizes[selected]! : newSize;
+  const open = themes.find(({ slug }) => slug === theme);
+  const choices = products.filter(
+    (product) =>
+      !designs.includes(product.slug) && product.sizes.includes(size) && (!open || product.collections.includes(open.slug)),
+  );
   const a6 = sizes.filter((other) => other === 'a6').length;
   const fewA6 = a6 > 0 && a6 < rules.minimumPieces.a6;
+  const allSame = sizes.length > 0 && sizes.every((other) => other === sizes[0]) ? sizes[0]! : null;
 
   return (
     <>
-      {chosen ? (
+      {known ? (
         <div className={styles.chosen}>
           <div>
-            <h2>{chosen.title}</h2>
+            <h2>{chosen?.title ?? 'One sheet of a bigger picture'}</h2>
             <p>
               {POSTER_LABEL[size]}, {formatSizeCm(FINISHED[size])}, {formatRupees(rules.poster[size])}
+              {chosen?.enlarged?.includes(size) && '. Enlarged, a little softer up close.'}
             </p>
           </div>
-          {free ? (
-            <PrintActions key={selected} {...props} chosen={chosen} size={size} />
-          ) : (
-            <button type="button" className={styles.action} onClick={onArrange}>
-              Arrange freely
-            </button>
-          )}
+          <PrintActions key={selected} {...props} chosen={chosen} size={size} />
         </div>
       ) : (
         <div className={styles.chosen}>
           <div>
-            <h2>Add a poster</h2>
-            <p>It goes into the first free space.</p>
+            <h2>Add posters</h2>
+            <p>Tap one. The wall makes room for it by itself.</p>
           </div>
-          <SizeChoice sizes={SIZES} size={newSize} onChange={setNewSize} />
-        </div>
-      )}
-
-      {fewA6 && (
-        <p className={styles.hint}>
-          A6 needs at least {rules.minimumPieces.a6} in the bag. This wall has {a6}.
-        </p>
-      )}
-
-      {themes.length > 0 && !(free && chosen) && (
-        <div className={styles.fill}>
-          <h2 id="fill-title" className={styles.label}>
-            Fill the wall with
-          </h2>
-          <ul aria-labelledby="fill-title" className={styles.chips}>
-            {themes.map(({ slug, name, filled }) => (
-              <li key={slug}>
-                <button type="button" onClick={() => onFill(name, filled)}>
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <SizeChoice name="new-size" legend="Size of the new poster" size={newSize} onChange={setNewSize} />
         </div>
       )}
 
       <div className={styles.tray}>
         <div className={styles.trayTop}>
           <h2 id="tray-title" className={styles.label}>
-            {chosen ? 'Swap it for' : `${POSTER_LABEL[size]} posters, ${formatRupees(rules.poster[size])} each`}
+            {known ? 'Swap it for' : `${POSTER_LABEL[size]} posters, ${formatRupees(rules.poster[size])} each`}
           </h2>
-          {free && chosen && (
+          {known && (
             <button type="button" className="text-link" onClick={onDone}>
               Add another poster
             </button>
           )}
         </div>
+        <div role="group" aria-label="Show one theme" className={styles.chips}>
+          {[{ slug: null, name: 'All' }, ...themes].map(({ slug, name }) => (
+            <button key={name} type="button" aria-pressed={theme === slug} onClick={() => setTheme(slug)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        {open?.filled && (
+          <button type="button" className={`${styles.action} ${styles.fill}`} onClick={() => onFill(open.name, open.filled!)}>
+            Fill the whole wall with {open.name}
+          </button>
+        )}
         <ul aria-labelledby="tray-title">
           {choices.map((product) => (
             <li key={product.slug}>
-              <button type="button" onClick={() => (chosen ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>
+              <button type="button" onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>
                 <img src={product.imageSmall} alt="" loading="lazy" width="210" height="297" />
               </button>
             </li>
           ))}
         </ul>
+        {choices.length === 0 && <p className={styles.hint}>No more designs here in {POSTER_LABEL[size]}. Try another theme or size.</p>}
       </div>
+
+      {!known && sizes.length > 1 && (
+        <div className={styles.whole}>
+          <p className={styles.label}>All {sizes.length} posters in one size</p>
+          <SizeChoice name="all-sizes" legend="Size of every poster" size={allSame} onChange={onResizeAll} />
+        </div>
+      )}
+      {fewA6 && (
+        <p className={styles.hint}>
+          A6 needs at least {rules.minimumPieces.a6} in the bag. This wall has {a6}.
+        </p>
+      )}
     </>
   );
 }
@@ -128,20 +132,24 @@ function PrintActions({
   onRemove,
   onResize,
   onNudge,
-}: PrintsPanelProps & { chosen: Product; size: PosterSize }) {
+}: PrintsPanelProps & { chosen: Product | undefined; size: PosterSize }) {
   const [moving, setMoving] = useState(false);
   return (
     <>
       <div className={styles.actions}>
-        {chosen.sizes.length > 1 && <SizeChoice sizes={chosen.sizes} size={size} onChange={onResize} />}
-        <button type="button" className={styles.action} aria-expanded={moving} onClick={() => setMoving(!moving)}>
-          Move
-        </button>
-        <button type="button" className={styles.action} onClick={onCopy}>
-          Copy
-        </button>
+        {chosen && chosen.sizes.length > 1 && (
+          <SizeChoice name="print-size" legend="Size" sizes={chosen.sizes} size={size} onChange={onResize} />
+        )}
         <button type="button" className={styles.action} onClick={onRemove}>
           Remove
+        </button>
+        {chosen && (
+          <button type="button" className={styles.action} onClick={onCopy}>
+            Copy
+          </button>
+        )}
+        <button type="button" className={styles.action} aria-expanded={moving} onClick={() => setMoving(!moving)}>
+          Move
         </button>
       </div>
       {moving && (
@@ -158,13 +166,21 @@ function PrintActions({
   );
 }
 
-function SizeChoice({ sizes, size, onChange }: { sizes: readonly PosterSize[]; size: PosterSize; onChange: (size: PosterSize) => void }) {
+interface SizeChoiceProps {
+  name: string;
+  legend: string;
+  sizes?: readonly PosterSize[];
+  size: PosterSize | null;
+  onChange: (size: PosterSize) => void;
+}
+
+function SizeChoice({ name, legend, sizes = POSTER_SIZES, size, onChange }: SizeChoiceProps) {
   return (
     <fieldset className={styles.segments}>
-      <legend className="visually-hidden">Size</legend>
+      <legend className="visually-hidden">{legend}</legend>
       {sizes.map((option) => (
         <label key={option}>
-          <input type="radio" name="print-size" checked={option === size} onChange={() => onChange(option)} />
+          <input type="radio" name={name} checked={option === size} onChange={() => onChange(option)} />
           {POSTER_LABEL[option]}
         </label>
       ))}

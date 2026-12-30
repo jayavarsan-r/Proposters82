@@ -1,0 +1,65 @@
+import type { CSSProperties } from 'react';
+import type { Hmm, Size } from '~/domain/units';
+import type { Look, Room } from '~/lib/rooms';
+import styles from './room-scene.module.css';
+
+export interface RoomPrint {
+  slug: string;
+  image: string;
+  /** Empty when the words beside the picture already say it. */
+  alt: string;
+  paper: Size;
+  /** From the top left of the free wall. */
+  x: Hmm;
+  y: Hmm;
+}
+
+interface RoomSceneProps {
+  room: Room;
+  prints: readonly RoomPrint[];
+  /** Default: the whole photo, with the free wall in view. */
+  look?: Look | undefined;
+  /** For a small picture, such as a button. */
+  small?: boolean;
+  className?: string | undefined;
+}
+
+const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
+/** Prints on the wall of a real room, to scale. The photo fills the box, whatever its shape. */
+export function RoomScene({ room, prints, look, small = false, className }: RoomSceneProps) {
+  const { photo, wall } = room;
+  const x = look?.x ?? wall.x + wall.width / 2;
+  const y = look?.y ?? wall.y + wall.height / 2;
+  const view = { '--x': x / photo.width, '--y': y / photo.height, ...(look && { '--zoom': look.zoom }) } as CSSProperties;
+  return (
+    <div className={`${styles.room} ${className ?? ''}`} style={view}>
+      <div className={styles.photo} style={{ '--light': room.light ?? 'none' } as CSSProperties}>
+        <img
+          key={room.slug}
+          className={styles.wall}
+          src={room.imageSmall}
+          srcSet={small ? undefined : `${room.imageSmall} 900w, ${room.image} 1920w`}
+          sizes={small ? undefined : '(min-width: 1000px) 1400px, 130vw'}
+          alt=""
+          loading="lazy"
+        />
+        {prints.map(({ slug, image, alt, paper, x, y }) => (
+          <span
+            key={slug}
+            className={styles.print}
+            data-print={slug}
+            style={{
+              left: share(wall.x + x, photo.width),
+              top: share(wall.y + y, photo.height),
+              width: share(paper.width, photo.width),
+              height: share(paper.height, photo.height),
+            }}
+          >
+            <img src={image} alt={alt} loading="lazy" />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

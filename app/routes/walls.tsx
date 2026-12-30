@@ -21,7 +21,7 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
     title: 'Ready poster walls',
-    description: 'Poster sets drawn to scale above a 90 cm desk, with their size in centimetres. Swap any print.',
+    description: 'Poster walls drawn to scale above a desk or a sofa, with their size in centimetres. Add, swap or remove any print.',
     image: loaderData?.walls[0]?.shareImage,
     siteUrl: findSiteUrl(matches),
   });
@@ -32,16 +32,19 @@ export default function Walls({ loaderData: { walls, products, rules } }: Route.
       <div className={styles.top}>
         <div>
           <h1>Pick your wall</h1>
-          <p>Then swap any poster, or fill it with one theme. All drawn to one scale, above a 90 cm desk.</p>
+          <p>
+            Nothing on it is fixed. Add posters, take some off or change their size, and the wall lines up again by
+            itself.
+          </p>
         </div>
         <CodeForm walls={walls} />
       </div>
       <DraftList title="Your saved walls" />
-      <WallCards walls={biggestFirst(walls)} products={products} rules={rules} />
-      <div className={styles.own}>
+      <WallCards walls={biggestFirst(walls.filter(({ pack }) => !pack))} products={products} rules={rules} />
+      <div className={`panel ${styles.own}`}>
         <h2>Start with an empty wall</h2>
-        <p>Hang one poster at a time.</p>
-        <Link to="/wall/empty" className="button button-quiet">
+        <p>Add the posters you want, one at a time. The wall arranges them for you.</p>
+        <Link to="/wall/empty" className="button">
           Start empty
         </Link>
       </div>

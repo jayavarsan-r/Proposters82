@@ -61,3 +61,48 @@ export const ArrowIcon = () => (
     <path d="M12 20V5M6 11l6-6 6 6" />
   </Icon>
 );
+export const ShuffleIcon = () => (
+  <Icon>
+    <path d="M3 7h3.5c5 0 5.5 10 10.5 10H21M3 17h3.5c1.6 0 2.700-1 3.6-2.3M13.5 8.3C14.4 7.5 15.5 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" />
+  </Icon>
+);
+export const NextIcon = () => (
+  <Icon>
+    <path d="M4 12h15M13 6l6 6-6 6" />
+  </Icon>
+);
+export const CheckIcon = () => (
+  <Icon>
+    <path d="m5 12.500 4.500 4.500L19 7.500" />
+  </Icon>
+);
+export const DownIcon = () => (
+  <Icon>
+    <path d="m6 9.500 6 6 6-6" />
+  </Icon>
+);
+export const MenuIcon = () => (
+  <Icon>
+    <path d="M4 8.500h16M4 15.500h16" />
+  </Icon>
+);
+export const CloseIcon = () => (
+  <Icon>
+    <path d="m6 6 12 12M18 6 6 18" />
+  </Icon>
+);
+export const PauseIcon = () => (
+  <Icon>
+    <path d="M9 6v12M15 6v12" />
+  </Icon>
+);
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M8 5.500v13l10.500-6.500z" />
+  </Icon>
+);
+export const PackIcon = () => (
+  <Icon>
+    <path d="M8 8.5h11v11H8zM5 15.5V5h10.5" />
+  </Icon>
+);

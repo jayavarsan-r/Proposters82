@@ -1,3 +1,0 @@
-.scene { display: grid; gap: 18px; justify-items: center; padding: 28px 20px 20px; border-radius: var(--radius); background: var(--surface); }
-.scene svg { width: 100%; max-height: 250px; }
-.scene figcaption { color: var(--muted); text-align: center; text-wrap: balance; }

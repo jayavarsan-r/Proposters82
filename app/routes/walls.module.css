@@ -1,20 +1,19 @@
-.page { padding: 20px var(--margin) 72px; }
+.page { padding: 20px var(--margin) 48px; }
 .page > * { max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
 .top { display: grid; gap: 24px; padding-bottom: 28px; }
 .top h1 + p { max-width: 34em; margin-top: 10px; color: var(--muted); }
 
 .code label { display: block; margin-bottom: 6px; font-weight: 500; }
 .code > div { display: flex; gap: 8px; }
-.code input { flex: 1; min-width: 0; height: 54px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); }
+.code input { flex: 1; min-width: 0; height: 54px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 99px; padding-inline: 20px; background: var(--paper); }
 .code .error { margin-top: 8px; color: var(--error); }
 
 .page > div:has(> ul[aria-labelledby="drafts-title"]) { padding-bottom: 32px; }
 
-.own { display: grid; justify-items: start; gap: 12px; margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--rule); }
-.own h2 { font-size: clamp(26px, 2.6vw, 38px); }
-.own a { margin-top: 8px; }
+.own { display: grid; justify-items: start; gap: 14px; margin-top: 56px; padding: clamp(28px, 5vw, 72px); }
+.own a { margin-top: 6px; }
 
 @media (min-width: 768px) {
-  .page { padding: 48px var(--margin) 104px; }
+  .page { padding: 40px var(--margin) 72px; }
   .top { grid-template-columns: minmax(0, 1fr) 360px; align-items: end; gap: 40px; padding-bottom: 44px; }
 }

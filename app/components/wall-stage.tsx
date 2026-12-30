@@ -26,14 +26,17 @@ interface WallStageProps {
   /** Measured from the top left of the space. */
   prints: readonly HungPrint[];
   selected: number;
-  /** Set when prints can be moved. */
-  free: readonly FreePrint[] | null;
+  /** The same prints as they can be moved. */
+  movable: readonly FreePrint[];
+  /** Placed one by one, so the edge of the wall matters. */
+  byHand: boolean;
   /** The highest a ready wall reaches at any gap, so the picture stays put when the gap changes. */
-  highest: Hmm;
+  highest: Hmm | null;
   /** The designs the page opened with. Only later ones fade in. */
   firstDesigns: readonly string[];
   onSelect: (index: number) => void;
-  onDrop: (index: number, place: { x: Hmm; y: Hmm }) => void;
+  /** `over` is the print it was dropped on, or -1. */
+  onDrop: (index: number, place: { x: Hmm; y: Hmm }, over: number) => void;
   onNudge: (index: number, dx: number, dy: number) => void;
   onRemove: (index: number) => void;
   /** What is under the picture: Undo, Redo and how the wall fits. */
@@ -44,6 +47,8 @@ interface Drag {
   index: number;
   x: Hmm;
   y: Hmm;
+  /** The print under its middle: letting go swaps the two. -1 when there is none. */
+  over: number;
   bad: boolean;
 }
 
@@ -59,7 +64,8 @@ export function WallStage({
   space,
   prints,
   selected,
-  free,
+  movable,
+  byHand,
   highest,
   firstDesigns,
   onSelect,
@@ -68,7 +74,7 @@ export function WallStage({
   onRemove,
   children,
 }: WallStageProps) {
-  const { zoom, frame, zoomBy, handlers, mostZoom } = useZoom(() => free && onSelect(-1));
+  const { zoom, frame, zoomBy, handlers, mostZoom } = useZoom(() => onSelect(-1));
   const scene = useRef<HTMLDivElement>(null);
   const held = useRef<{ pointer: number; index: number; x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -76,7 +82,7 @@ export function WallStage({
 
   const set = boundsOf(prints);
   const left = Math.min(0, set.x) - MARGIN;
-  const top = (free || SPACES[space.over].clear === 0 ? Math.min(0, set.y) : Math.min(highest, set.y)) - ABOVE;
+  const top = (highest === null || SPACES[space.over].clear === 0 ? Math.min(0, set.y) : Math.min(highest, set.y)) - ABOVE;
   const view = {
     width: Math.max(space.width, set.x + set.width) + MARGIN - left,
     height: Math.max(space.height, set.y + set.height) + mm(BELOW[space.over]) - top,
@@ -86,15 +92,23 @@ export function WallStage({
   const roomForRuler = prints.length > 0 && !drag && space.height - set.y - set.height >= mm(110);
 
   function place(event: PointerEvent, { index, x, y }: { index: number; x: number; y: number }): Drag {
-    const print = free![index]!;
+    const print = movable[index]!;
     const scale = view.width / scene.current!.getBoundingClientRect().width;
     const at = {
       ...print,
       x: Math.round(print.x + (event.clientX - x) * scale),
       y: Math.round(print.y + (event.clientY - y) * scale),
     };
-    const snapped = snapPlace(at, free!.filter((_, other) => other !== index), space);
-    return { index, ...snapped, bad: checkPlace({ ...at, ...snapped }, free!, space, index) !== null };
+    const middle = { x: at.x + prints[index]!.width / 2, y: at.y + prints[index]!.height / 2 };
+    const over = prints.findIndex(
+      (other, slot) =>
+        slot !== index &&
+        middle.x > other.x && middle.x < other.x + other.width &&
+        middle.y > other.y && middle.y < other.y + other.height,
+    );
+    if (over >= 0) return { index, x: at.x, y: at.y, over, bad: false };
+    const snapped = snapPlace(at, movable.filter((_, other) => other !== index), space);
+    return { index, ...snapped, over, bad: checkPlace({ ...at, ...snapped }, movable, space, index) !== null };
   }
 
   function letGo() {
@@ -106,7 +120,7 @@ export function WallStage({
     dragged.current = false;
     if (held.current && held.current.pointer !== event.pointerId) return letGo();
     // With a finger only the chosen print moves, so the page can still be scrolled from the others
-    if (!free || !event.isPrimary || event.button !== 0 || (event.pointerType !== 'mouse' && index !== selected)) return;
+    if (!event.isPrimary || event.button !== 0 || (event.pointerType !== 'mouse' && index !== selected)) return;
     held.current = { pointer: event.pointerId, index, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -123,14 +137,13 @@ export function WallStage({
     const from = held.current;
     if (!from || from.pointer !== event.pointerId) return;
     if (dragged.current) {
-      const { index, x, y } = place(event, from);
-      onDrop(index, { x, y });
+      const { index, x, y, over } = place(event, from);
+      onDrop(index, { x, y }, over);
     }
     letGo();
   }
 
   function onKeyDown(event: KeyboardEvent, index: number) {
-    if (!free) return;
     const arrow = ARROWS[event.key];
     if (arrow) onNudge(index, ...arrow);
     else if (event.key === 'Delete' || event.key === 'Backspace') onRemove(index);
@@ -180,21 +193,24 @@ export function WallStage({
               aria-hidden="true"
             >
               <Scenery space={space} />
-              {free && (
+              {byHand && (
                 <rect className={styles.edge} width={space.width / 100} height={space.height / 100} vectorEffect="non-scaling-stroke" />
               )}
             </svg>
             {prints.map((print, index) => {
               const moving = drag?.index === index ? drag : null;
               const { x, y } = moving ?? print;
+              // The same design keeps its button, so it glides when the wall is arranged again
+              const again = prints.slice(0, index).filter(({ product }) => product === print.product).length;
               return (
                 <button
-                  key={index}
+                  key={`${print.product.slug} ${again}`}
                   type="button"
                   className={styles.print}
+                  data-print={print.product.slug}
                   aria-pressed={index === selected}
                   aria-label={print.label}
-                  data-free={free ? '' : undefined}
+                  data-target={drag?.over === index || undefined}
                   data-moving={moving ? (moving.bad ? 'bad' : 'good') : undefined}
                   onClick={() => {
                     if (!dragged.current) onSelect(index);
@@ -207,8 +223,7 @@ export function WallStage({
                   style={{ left: across(x - left), top: down(y - top), width: across(print.width), height: down(print.height) }}
                 >
                   <img
-                    key={print.product.slug}
-                    className={firstDesigns[index] === print.product.slug || free ? undefined : styles.swapped}
+                    className={firstDesigns.includes(print.product.slug) ? undefined : styles.swapped}
                     src={print.product.image}
                     alt=""
                     draggable={false}
@@ -225,17 +240,15 @@ export function WallStage({
           </div>
         </div>
       </div>
-      <div className={styles.strip}>
-        {children}
-        <div className={styles.zoom}>
-          <button type="button" aria-label="Zoom out" disabled={zoom.scale <= 1} onClick={() => zoomBy(1 / 1.5, lookAt())}>
-            <MinusIcon />
-          </button>
-          <button type="button" aria-label="Zoom in" disabled={mostZoom} onClick={() => zoomBy(1.5, lookAt())}>
-            <PlusIcon />
-          </button>
-        </div>
+      <div className={styles.zoom}>
+        <button type="button" aria-label="Zoom in" disabled={mostZoom} onClick={() => zoomBy(1.5, lookAt())}>
+          <PlusIcon />
+        </button>
+        <button type="button" aria-label="Zoom out" disabled={zoom.scale <= 1} onClick={() => zoomBy(1 / 1.5, lookAt())}>
+          <MinusIcon />
+        </button>
       </div>
+      {children}
     </div>
   );
 }

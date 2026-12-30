@@ -1,4 +1,4 @@
-@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource-variable/instrument-sans/wdth.css';
 @import '@fontsource-variable/anek-tamil/standard.css';
 @import './tokens.css';
 
@@ -26,10 +26,11 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 
-h1, h2 { font-weight: 500; letter-spacing: -0.04em; text-wrap: balance; }
-h1 { font-size: clamp(38px, 4.6vw, 68px); line-height: 1.02; }
-h2 { font-size: clamp(30px, 3.4vw, 50px); line-height: 1.06; }
-h3 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; }
+/* Headlines are narrow and heavy, so they can be large on a phone */
+h1, h2 { font-weight: 700; font-stretch: 80%; letter-spacing: -0.035em; text-wrap: balance; }
+h1 { font-size: clamp(46px, 6.4vw, 104px); line-height: 0.92; }
+h2 { font-size: clamp(38px, 4.8vw, 76px); line-height: 0.95; }
+h3 { font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -0.02em; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
@@ -42,8 +43,8 @@ h3 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01
   white-space: nowrap;
 }
 
-.section { padding: clamp(56px, 7.5vw, 120px) var(--margin); }
-.section > * { max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
+.section { padding: clamp(56px, 7vw, 116px) var(--margin); }
+.section > * { min-width: 0; max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }
 
 /* A plain note that something is missing or only a demo */
 .notice { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
@@ -53,23 +54,37 @@ h3 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 54px;
   padding: 0 28px;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: #fff;
-  font-weight: 600;
+  border: 1px solid var(--accent);
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 650;
   text-align: center;
   text-decoration: none;
-  transition: background 150ms;
+  transition: background 150ms, border-color 150ms, transform 250ms var(--spring);
 }
-.button:hover:not(:disabled) { background: #3a3a38; }
-.button:disabled { background: var(--muted); border-color: var(--muted); cursor: default; }
+.button:hover:not(:disabled) { background: #ff7747; border-color: #ff7747; }
+.button:active:not(:disabled) { transform: scale(0.97); }
+.button:disabled { background: var(--rule); border-color: var(--rule); color: var(--muted); cursor: default; }
 
 /* Everything beside it */
-.button-quiet { background: none; color: var(--ink); border-color: var(--edge); }
-.button-quiet:hover:not(:disabled) { background: none; border-color: var(--ink); }
+.button-quiet { background: none; color: inherit; border-color: color-mix(in srgb, currentColor 40%, transparent); font-weight: 600; }
+.button-quiet:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); border-color: currentColor; }
+
+/* A large rounded area: dark, or in the accent colour */
+.panel { margin-inline: var(--inset); border-radius: var(--panel); background: var(--ink); color: #fff; }
+.panel :focus-visible { outline-color: currentColor; }
+.panel[data-tone='accent'] { background: var(--accent); color: var(--ink); }
+.panel[data-tone='accent'] .button { background: var(--ink); border-color: var(--ink); color: #fff; }
+.panel[data-tone='accent'] .button:hover { background: #2b2b2e; }
+
+/* A title with a link at its end */
+.heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 20px; margin-bottom: clamp(20px, 2.6vw, 40px); }
+.heading > p { grid-column: 1 / -1; max-width: 40em; color: var(--muted); }
+.heading > .button { min-height: 46px; padding-inline: 20px; }
 
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .text-link:hover { text-decoration-thickness: 2px; }

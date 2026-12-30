@@ -9,7 +9,7 @@ import styles from './wall-editor.module.css';
 interface SpacePanelProps {
   wall: WallTemplate;
   space: Space;
-  /** Null on a free wall, where every gap is the customer's own. */
+  /** Null on a wall arranged by hand, where every gap is the customer's own. */
   gap: Gap | null;
   onSpace: (space: Space, run?: string | null) => void;
   onGap: (gap: Gap) => void;
@@ -32,8 +32,8 @@ export function SpacePanel({ wall, space, gap, onSpace, onGap }: SpacePanelProps
         </div>
       </fieldset>
       <div className={styles.lengths}>
-        <LengthField key={`w${space.over}${space.width}`} name="Width" value={space.width} onChange={(width) => onSpace({ ...space, width }, 'width')} />
-        <LengthField key={`h${space.over}${space.height}`} name="Height" value={space.height} onChange={(height) => onSpace({ ...space, height }, 'height')} />
+        <LengthField key={`w${space.over}${space.width}`} name="Width" value={space.width} onChange={(width) => onSpace({ ...space, width, fixed: true }, 'width')} />
+        <LengthField key={`h${space.over}${space.height}`} name="Height" value={space.height} onChange={(height) => onSpace({ ...space, height, fixed: true }, 'height')} />
       </div>
 
       <div className={styles.options}>
@@ -63,7 +63,7 @@ export function SpacePanel({ wall, space, gap, onSpace, onGap }: SpacePanelProps
           </fieldset>
         )}
       </div>
-      <p className={styles.hint}>Colours on a real wall can look different.</p>
+      <p className={styles.hint}>Type your own size and we keep the posters inside it. Colours on a real wall can look different.</p>
     </>
   );
 }

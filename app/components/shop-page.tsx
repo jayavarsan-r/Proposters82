@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import type { Collection, Product } from '~/domain/catalogue';
+import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import type { ShopRules } from '~/domain/pricing';
 import { findWallByCode, searchCatalogue } from '~/domain/search';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { fillWall, slotSizes, type WallTemplate } from '~/domain/walls';
+import { printsOf } from '~/lib/packs';
 import { readShopLink, shopLink, type ShopFilters } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
 import { startingWall, wallLink } from '~/lib/wall-link';
 import { SearchIcon } from './icons';
+import { PackCard } from './pack-card';
+import { PosterFan } from './poster-fan';
 import { PrintGrid } from './print-grid';
-import { StarBanner } from './star-banner';
 import styles from './shop-page.module.css';
-import { biggestFirst } from './wall-cards';
+import { biggestFirst, WallCards } from './wall-cards';
 import { WallRow } from './wall-row';
 
 interface ShopPageProps {
@@ -54,14 +56,24 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   const found = searchCatalogue(query, { products, collections, walls });
   const sold = found.products.filter(inSize);
   const shown = collection ? sold.filter((product) => product.collections.includes(collection.slug)) : sold;
-  // The biggest ready wall that this star alone can fill
-  const starWall = biggestFirst(collection?.star ? walls : []).flatMap((wall) => {
-    const designs = fillWall(slotSizes(wall), products.filter((product) => product.collections.includes(collection!.slug)));
-    return designs ? wallLink(wall, { ...startingWall(wall), designs }) : [];
-  })[0];
+  const inside = products.filter((product) => isListed(product) && product.collections.includes(collection?.slug ?? ''));
+  const ownWalls = biggestFirst(
+    collection
+      ? walls.filter(({ theme, defaultDesigns }) => theme === collection.slug || defaultDesigns.every((slug) => inside.some((product) => product.slug === slug)))
+      : [],
+  );
+  // Without a wall of its own, the biggest ready wall that this collection can fill
+  const buildLink = ownWalls.some(({ pack }) => !pack)
+    ? `/wall/${ownWalls.find(({ pack }) => !pack)!.slug}`
+    : biggestFirst(walls.filter(({ pack }) => !pack)).flatMap((wall) => {
+        const designs = fillWall(slotSizes(wall), inside.filter(hangs));
+        return designs ? wallLink(wall, { ...startingWall(wall), designs }) : [];
+      })[0];
+  // A search or a size is about single posters, so the sets step aside
+  const showSets = ownWalls.length > 0 && !query.trim() && size === null;
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
   const count = [
-    found.walls.length > 0 && amount(found.walls.length, 'wall'),
+    found.walls.length > 0 && amount(found.walls.length, found.walls.every(({ pack }) => pack) ? 'pack' : 'wall'),
     (shown.length > 0 || found.walls.length === 0) &&
       amount(shown.length, 'poster') + (size ? ` in ${POSTER_LABEL[size]}` : ''),
   ].filter(Boolean);
@@ -83,20 +95,24 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
 
   return (
     <main>
-      {collection?.star && (
-        <StarBanner star={collection.star}>
-          <h1>{collection.name}</h1>
-          <p>The wall in the picture is an example. The posters below are ready to order.</p>
-          {starWall && (
-            <Link to={starWall} className="button">
-              Build a {collection.name} wall
-            </Link>
-          )}
-        </StarBanner>
+      {collection && (
+        <div className={`panel ${styles.banner}`}>
+          <div>
+            <h1>{collection.name}</h1>
+            <p>{inside.length} posters</p>
+            {buildLink && (
+              <Link to={buildLink} className="button">
+                Build this wall
+              </Link>
+            )}
+          </div>
+          <PosterFan products={inside.filter(hangs)} eager />
+          <img src={inside.find(hangs)?.imageSmall} alt="" className={styles.light} />
+        </div>
       )}
       <div className={styles.page}>
+        {!collection && <h1>All posters</h1>}
         <div className={styles.top}>
-          {!collection?.star && <h1>{collection?.name ?? 'All posters'}</h1>}
           <search>
             <form action="/shop" onSubmit={submit} className={styles.search}>
               <label htmlFor="q" className="visually-hidden">
@@ -117,16 +133,6 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
               />
             </form>
           </search>
-        </div>
-
-        <div className={styles.filters}>
-          <nav aria-label="Collections" className={styles.collections}>
-            {[{ slug: undefined, name: 'All' }, ...collections].map(({ slug, name }) => (
-              <Link key={name} to={shopLink(filters, slug)} aria-current={slug === collection?.slug ? 'page' : undefined}>
-                {name}
-              </Link>
-            ))}
-          </nav>
           <fieldset className={styles.sizes}>
             <legend className="visually-hidden">Poster size</legend>
             {([null, 'a3', 'a4', 'a6'] as (PosterSize | null)[]).map((option) => (
@@ -137,6 +143,29 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
             ))}
           </fieldset>
         </div>
+
+        <nav aria-label="Collections" className={styles.collections}>
+            {[{ slug: undefined, name: 'All' }, ...collections].map(({ slug, name }) => (
+              <Link key={name} to={shopLink(filters, slug)} aria-current={slug === collection?.slug ? 'page' : undefined}>
+                {name}
+              </Link>
+            ))}
+        </nav>
+
+        {showSets && (
+          <>
+            <h2 className={styles.setsTitle}>Walls and packs</h2>
+            <div className={styles.sets}>
+              {ownWalls.some(({ pack }) => !pack) && (
+                <WallCards walls={ownWalls.filter(({ pack }) => !pack)} products={products} rules={rules} />
+              )}
+              {ownWalls.filter(({ pack }) => pack).map((pack) => (
+                <PackCard key={pack.slug} pack={pack} products={products} rules={rules} />
+              ))}
+            </div>
+            <h2 className={styles.setsTitle}>Single posters</h2>
+          </>
+        )}
 
         <p role="status" className={styles.count}>
           {count.join(' and ')}
@@ -150,7 +179,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
                 <WallRow
                   wall={wall}
                   rules={rules}
-                  prints={wall.defaultDesigns.flatMap((slug) => products.find((product) => product.slug === slug) ?? [])}
+                  prints={printsOf(wall, products)}
                 />
               </li>
             ))}

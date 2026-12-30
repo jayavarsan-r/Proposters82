@@ -14,17 +14,18 @@ import {
   sizesOf,
   type FreePrint,
 } from '~/domain/arrange';
-import type { Collection, Product } from '~/domain/catalogue';
+import { isListed, type Collection, type Product } from '~/domain/catalogue';
 import { checkFit, describeFit } from '~/domain/fit';
 import { formatRupees, type Paise } from '~/domain/money';
 import { priceWall, type ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { SPACES, type Space } from '~/domain/space';
+import { nextLook, tidyWalls } from '~/domain/tidy';
 import { formatCm, formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, fillWall, layoutWall, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
 import { useStudio, withPrints } from '~/lib/use-studio';
 import type { WallState } from '~/lib/wall-link';
-import { RedoIcon, UndoIcon } from './icons';
+import { PlusIcon, RedoIcon, ShuffleIcon, UndoIcon } from './icons';
 import { PrintsPanel } from './prints-panel';
 import { SavePanel } from './save-panel';
 import { SpacePanel } from './space-panel';
@@ -84,7 +85,8 @@ interface WallEditorProps {
 export function WallEditor({ wall, layouts, collections, rules, products, heading, lead, initial, onChange, children }: WallEditorProps) {
   const studio = useStudio(initial, onChange);
   const { state, change, tell } = studio;
-  const { designs, gap, selected, space, free } = state;
+  const { designs, gap, selected, space, free, tidy } = state;
+  const byHand = free !== null && !tidy;
   const [tab, setTab] = useState<Tab>('prints');
   const panel = useRef<HTMLDivElement>(null);
 
@@ -93,6 +95,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
   const sizes = sizesOf(wall, free);
   const layout = layoutOf(wall, state);
   const start = free ? boundsOf(free) : placeSet(layout.size, space);
+  const placed = free ?? freeSet(wall, designs, gap, space);
   const hung = layout.prints.flatMap((print, index): HungPrint[] => {
     const product = bySlug.get(designs[index] ?? '');
     if (!product) return [];
@@ -106,7 +109,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
   });
 
   const fits = checkFit(
-    free && free.length > 0 ? { width: start.x + layout.size.width, height: start.y + layout.size.height } : layout.size,
+    byHand && free.length > 0 ? { width: start.x + layout.size.width, height: start.y + layout.size.height } : layout.size,
     space,
   );
   const place = SPACES[space.over].label.toLowerCase();
@@ -115,7 +118,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
       ? 'An empty wall. Add your first poster.'
       : !fits.fits
         ? `${describeFit(fits)} for this ${place}`
-        : `${formatSizeCm(layout.size)}. ${free ? 'Fits.' : `Fits, ${formatCm(fits.freeEachSide)} cm free each side`}`;
+        : `${formatSizeCm(layout.size)}. ${byHand ? 'Fits.' : `Fits, ${formatCm(fits.freeEachSide)} cm free each side`}`;
 
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -135,65 +138,101 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
   const focusPanel = () => requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
 
   /** One step with free prints. Says so when it ends the set saving. */
-  function hang(prints: readonly FreePrint[], choose: number, text: string, shown = false) {
+  function hang(prints: readonly FreePrint[], choose: number, text: string, more: Partial<WallState> & { shown?: boolean } = {}) {
+    const { shown = false, ...part } = more;
     const before = priceWall(wall, sizes, rules).saving;
     const after = priceWall(wall, sizesOf(wall, prints), rules).saving;
     const lost = before > 0 && after === 0;
-    change(withPrints(prints, choose), lost ? `${text} The ${formatRupees(before)} set saving ended.` : text, {
+    change({ ...withPrints(prints, choose), ...part }, lost ? `${text} The ${formatRupees(before)} set saving ended.` : text, {
       shown: shown || lost,
     });
   }
 
-  function arrangeFreely() {
-    const prints = freeSet(wall, designs, gap, space);
-    change(withPrints(prints, selected), 'Now every poster moves. Drag it, or tap Move.', { shown: true });
-    focusPanel();
+  const noRoom = () =>
+    tell(`No room for that on ${space.over === 'door' ? 'this door' : `a ${formatSizeCm(space)} wall`}. Make it bigger under “Wall”, or pick a smaller size.`);
+
+  /** Hangs these prints and lines all of them up again. */
+  function arrange(prints: readonly Pick<FreePrint, 'design' | 'size'>[], choose: number, text: string, next: Partial<Pick<WallState, 'gap' | 'space'>> = {}) {
+    const [look] = tidyWalls(prints, next.gap ?? gap, next.space ?? space);
+    if (!look) return noRoom();
+    hang(look.prints, choose, text, { ...next, space: look.space, tidy: true });
   }
 
-  function drop(index: number, { x, y }: { x: number; y: number }) {
-    if (!free) return;
-    const print = { ...free[index]!, x, y };
-    const problem = checkPlace(print, free, space, index);
+  function shuffle() {
+    const look = nextLook(tidyWalls(placed, gap, space), placed);
+    if (!look) return noRoom();
+    hang(look.prints, selected, byHand ? 'Everything is lined up again.' : 'A new arrangement.', { space: look.space, tidy: true });
+  }
+
+  /** Two prints change places. Each keeps the size of the place it goes to. */
+  function trade(from: number, to: number) {
+    const [a, b] = [placed[from]!, placed[to]!];
+    const sold = (print: FreePrint, size: PosterSize) => bySlug.get(print.design)?.sizes.includes(size);
+    for (const [print, size] of [[a, b.size], [b, a.size]] as const) {
+      if (!sold(print, size)) return tell(`${titleOf(print.design)} does not come in ${POSTER_LABEL[size]}.`);
+    }
+    const text = `${titleOf(a.design)} and ${titleOf(b.design)} changed places.`;
+    const next = designs.map((slug, at) => (at === from ? b.design : at === to ? a.design : slug));
+    change({ designs: next, selected: to, free: free && free.map((print, at) => ({ ...print, design: next[at]! })) }, text);
+  }
+
+  function drop(index: number, { x, y }: { x: number; y: number }, over: number) {
+    if (over >= 0) return trade(index, over);
+    const print = { ...placed[index]!, x, y };
+    const problem = checkPlace(print, placed, space, index);
     if (problem) {
-      const why = problem.reason === 'outside' ? 'that is outside the wall' : `it covers ${titleOf(free[problem.with]!.design)}`;
+      const why = problem.reason === 'outside' ? 'that is outside the wall' : `it covers ${titleOf(placed[problem.with]!.design)}`;
       return tell(`Moved back: ${why}.`);
     }
-    const next = free.map((other, at) => (at === index ? print : other));
-    change(withPrints(next, index), `${titleOf(print.design)} is ${formatCm(x)} cm from the left, ${formatCm(y)} cm from the top.`);
+    const next = placed.map((other, at) => (at === index ? print : other));
+    const where = `${titleOf(print.design)} is ${formatCm(x)} cm from the left, ${formatCm(y)} cm from the top.`;
+    hang(next, index, byHand ? where : 'Now you place them by hand. “Tidy up” lines them up again.', { tidy: false, shown: !byHand });
   }
 
   function nudge(index: number, dx: number, dy: number) {
-    if (!free) return;
-    const print = nudgePlace(free[index]!, dx, dy, space);
-    if (print.x === free[index]!.x && print.y === free[index]!.y) return tell('That is the edge of the wall.');
-    const problem = checkPlace(print, free, space, index);
-    if (problem?.reason === 'overlap') return tell(`${titleOf(free[problem.with]!.design)} is in the way.`);
+    const print = nudgePlace(placed[index]!, dx, dy, space);
+    if (print.x === placed[index]!.x && print.y === placed[index]!.y) return tell('That is the edge of the wall.');
+    const problem = checkPlace(print, placed, space, index);
+    if (problem?.reason === 'overlap') return tell(`${titleOf(placed[problem.with]!.design)} is in the way.`);
     if (problem) return tell('That is outside the wall.');
-    const next = free.map((other, at) => (at === index ? print : other));
-    change(withPrints(next, index), `${formatCm(print.x)} cm from the left, ${formatCm(print.y)} cm from the top.`, {
+    const next = placed.map((other, at) => (at === index ? print : other));
+    change({ ...withPrints(next, index), tidy: false }, `${formatCm(print.x)} cm from the left, ${formatCm(print.y)} cm from the top.`, {
       run: `nudge-${index}`,
     });
   }
 
   function resize(size: PosterSize) {
-    if (!free) return;
-    const print = resizePrint(free, selected, size, space);
-    if (!print) return tell(`No room for ${POSTER_LABEL[size]} here. Move it first.`);
-    hang(free.map((other, at) => (at === selected ? print : other)), selected, `${titleOf(print.design)} is now ${POSTER_LABEL[size]}.`);
+    const old = placed[selected]!;
+    const text = `${titleOf(old.design)} is now ${POSTER_LABEL[size]}.`;
+    if (!byHand) return arrange(placed.map((print, at) => (at === selected ? { ...print, size } : print)), selected, text);
+    const print = resizePrint(placed, selected, size, space);
+    if (!print) return tell(`No room for ${POSTER_LABEL[size]} here. Move it first, or tap “Tidy up”.`);
+    hang(placed.map((other, at) => (at === selected ? print : other)), selected, text);
   }
 
-  /** Hangs one more print in the first free space, or says that there is none. */
+  /** Every print in one size, as far as its file allows. */
+  function resizeAll(size: PosterSize) {
+    const next = placed.map((print) => (bySlug.get(print.design)?.sizes.includes(size) ? { ...print, size } : print));
+    const kept = next.filter((print) => print.size !== size).length;
+    arrange(next, -1, kept === 0 ? `All posters are ${POSTER_LABEL[size]} now.` : `${next.length - kept} posters are ${POSTER_LABEL[size]} now. ${kept} ${kept === 1 ? 'does' : 'do'} not come in it.`);
+  }
+
+  /** Hangs one more print. The others make room for it, unless they were placed by hand. */
   function add(design: string, size: PosterSize, choose: boolean) {
-    if (!free) return;
-    if (free.length >= MOST_PRINTS) return tell(`A wall holds ${MOST_PRINTS} posters at most.`);
-    const spot = findFreePlace(size, free, space);
-    if (!spot) return tell(`No free space for ${POSTER_LABEL[size]}. Move or remove a poster first.`);
-    hang([...free, { design, size, ...spot }], choose ? free.length : -1, `${titleOf(design)} is on the wall.`);
+    if (placed.length >= MOST_PRINTS) return tell(`A wall holds ${MOST_PRINTS} posters at most.`);
+    const text = `${titleOf(design)} is on the wall.`;
+    const chosen = choose ? placed.length : -1;
+    if (!byHand) return arrange([...placed, { design, size }], chosen, text);
+    const spot = findFreePlace(size, placed, space);
+    if (!spot) return tell(`No free space for ${POSTER_LABEL[size]}. “Tidy up” makes room.`);
+    hang([...placed, { design, size, ...spot }], chosen, text);
   }
 
   function remove(index: number) {
-    if (!free) return;
-    hang(free.filter((_, at) => at !== index), -1, `${titleOf(free[index]!.design)} is off the wall.`);
+    const left = placed.filter((_, at) => at !== index);
+    const text = `${titleOf(placed[index]!.design)} is off the wall.`;
+    if (byHand) hang(left, -1, text);
+    else arrange(left, -1, text);
     focusPanel();
   }
 
@@ -209,16 +248,21 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
   }
 
   function changeGap(next: Gap) {
+    if (free) return arrange(free, selected, `The gap is now ${formatCm(next)} cm.`, { gap: next });
     change({ gap: next }, `The wall is now ${formatCm(layoutWall(wall.rows, next).size.width)} cm wide.`);
   }
 
   function changeSpace(next: Space, run: string | null = null) {
-    change({ space: next, free: free && moveIntoSpace(free, next) }, `The space is now ${formatSizeCm(next)}.`, { run });
+    const text = `The space is now ${formatSizeCm(next)}.`;
+    const [look] = free && tidy ? tidyWalls(free, gap, next) : [];
+    if (look) return change({ ...withPrints(look.prints, selected), space: look.space }, text, { run });
+    change({ space: next, free: free && moveIntoSpace(free, next) }, text, { run });
   }
 
+  const listed = products.filter(isListed);
   const themes = collections.flatMap(({ slug, name }) => {
-    const filled = fillWall(sizes, products.filter((product) => product.collections.includes(slug)));
-    return filled && sizes.length > 0 ? { slug, name, filled } : [];
+    const designsOf = listed.filter((product) => product.collections.includes(slug));
+    return designsOf.length > 0 ? { slug, name, filled: sizes.length > 0 ? fillWall(sizes, designsOf) : null } : [];
   });
 
   function onTabKey(event: KeyboardEvent) {
@@ -249,8 +293,9 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
         space={space}
         prints={hung}
         selected={selected}
-        free={free}
-        highest={placeSet(widestSet(wall), space).y}
+        movable={placed}
+        byHand={byHand}
+        highest={free ? null : placeSet(widestSet(wall), space).y}
         firstDesigns={initial.designs}
         onSelect={(index) => {
           studio.select(index);
@@ -260,17 +305,35 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
         onNudge={nudge}
         onRemove={remove}
       >
-        <button type="button" aria-label="Undo" disabled={!studio.undo} onClick={() => studio.undo?.()}>
-          <UndoIcon />
-        </button>
-        <button type="button" aria-label="Redo" disabled={!studio.redo} onClick={() => studio.redo?.()}>
-          <RedoIcon />
-        </button>
         <div className={styles.says}>
           {!studio.notice.shown && <p data-bad={!fits.fits || undefined}>{fitText}</p>}
           <p role="status" className={studio.notice.shown ? styles.notice : 'visually-hidden'}>
             {studio.notice.text}
           </p>
+        </div>
+        <div className={styles.tools} role="toolbar" aria-label="Arrange the wall">
+          <button type="button" className={styles.round} aria-label="Undo" disabled={!studio.undo} onClick={() => studio.undo?.()}>
+            <UndoIcon />
+          </button>
+          <button type="button" className={styles.round} aria-label="Redo" disabled={!studio.redo} onClick={() => studio.redo?.()}>
+            <RedoIcon />
+          </button>
+          <button type="button" className={styles.tool} disabled={designs.length < 2} onClick={shuffle}>
+            <ShuffleIcon />
+            {byHand ? 'Tidy up' : 'Shuffle'}
+          </button>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-pressed={selected < 0 && tab === 'prints'}
+            onClick={() => {
+              studio.select(-1);
+              setTab('prints');
+            }}
+          >
+            <PlusIcon />
+            Add poster
+          </button>
         </div>
       </WallStage>
 
@@ -285,19 +348,18 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
         <div ref={panel} id="wall-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1} className={styles.content}>
           {tab === 'prints' && (
             <PrintsPanel
-              products={products}
+              products={listed}
               rules={rules}
               designs={designs}
               sizes={sizes}
               selected={selected}
-              free={free !== null}
               themes={themes}
-              onArrange={arrangeFreely}
               onSwap={swapIn}
               onAdd={(product, size) => add(product.slug, size, false)}
               onCopy={() => add(designs[selected]!, sizes[selected]!, true)}
               onRemove={() => remove(selected)}
               onResize={resize}
+              onResizeAll={resizeAll}
               onNudge={(dx, dy) => nudge(selected, dx, dy)}
               onDone={() => {
                 studio.select(-1);
@@ -307,7 +369,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
             />
           )}
           {tab === 'space' && (
-            <SpacePanel wall={wall} space={space} gap={free ? null : gap} onSpace={changeSpace} onGap={changeGap} />
+            <SpacePanel wall={wall} space={space} gap={byHand ? null : gap} onSpace={changeSpace} onGap={changeGap} />
           )}
           {tab === 'save' && (
             <SavePanel

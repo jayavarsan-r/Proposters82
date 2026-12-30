@@ -1,0 +1,64 @@
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px var(--inset) 0; }
+.facts li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; min-height: 232px; padding: 16px 18px 18px; border-radius: var(--panel); overflow: hidden; background: var(--surface); }
+.facts p { position: relative; line-height: 1.25; }
+.facts strong { display: block; margin-bottom: 4px; font-size: clamp(44px, 4.7vw, 76px); line-height: 0.92; font-weight: 700; font-stretch: 78%; letter-spacing: -0.045em; }
+
+/* Posters run past, one row each way */
+.facts .designs { grid-column: 1 / -1; min-height: 300px; background: var(--ink); color: #fff; }
+.rows { position: absolute; inset: -14px 0 auto; display: grid; gap: 8px; transform: rotate(-4deg) scale(1.06); }
+.rows > div { display: flex; gap: 8px; width: max-content; }
+.rows img { width: 84px; aspect-ratio: 210 / 297; object-fit: cover; border-radius: 6px; }
+.designs::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(13 13 14 / 0) 30%, var(--ink) 80%); }
+.designs p { z-index: 1; }
+
+.facts .small { background: var(--accent); }
+.pile { position: absolute; inset: 20px 0 auto; height: 112px; }
+.pile img { position: absolute; left: calc(50% - 38px); width: 76px; aspect-ratio: 210 / 297; object-fit: cover; border-radius: 3px; box-shadow: 0 6px 14px rgb(60 14 0 / 0.36); transition: transform 500ms var(--spring); }
+.pile img:nth-child(1) { transform: translateX(-62%) rotate(-13deg); }
+.pile img:nth-child(2) { transform: translateX(62%) rotate(12deg); }
+.pile img:nth-child(3) { transform: translateY(-4%); }
+.small:hover .pile img:nth-child(1) { transform: translateX(-88%) rotate(-20deg); }
+.small:hover .pile img:nth-child(2) { transform: translateX(88%) rotate(19deg); }
+.small:hover .pile img:nth-child(3) { transform: translateY(-10%) scale(1.06); }
+
+.road { position: absolute; inset: 22px 14px auto; width: calc(100% - 28px); overflow: visible; }
+.road path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.road .way { stroke: #c9c5bf; stroke-dasharray: 0.018 0.03; }
+.road .driven { stroke-dasharray: 1; stroke: var(--accent); stroke-width: 4; }
+.road circle, .road .home { fill: var(--ink); }
+.road .door { fill: var(--accent); stroke: none; }
+.parcel { offset-path: path('M8 96C60 96 62 40 112 40s54 50 104 50 20-40 48-52'); offset-rotate: 0deg; offset-distance: 48%; }
+.parcel rect { fill: #e2b283; stroke: var(--ink); stroke-width: 3; }
+
+.facts .chat { grid-column: 1 / -1; min-height: 224px; }
+.chat > div { position: absolute; inset: 20px 18px auto; display: grid; gap: 9px; justify-items: end; line-height: 1.3; font-weight: 550; }
+.chat span { display: inline-flex; align-items: center; gap: 5px; padding: 9px 14px 10px; border-radius: 19px; }
+.chat .mine { border-bottom-right-radius: 5px; background: #cdf3d2; color: #0d2a14; }
+.chat .mine svg { width: 18px; height: 18px; color: #16743a; }
+.chat .theirs { justify-self: start; border-bottom-left-radius: 5px; background: #fff; }
+
+@media (min-width: 1000px) {
+  .facts { grid-template-columns: 1.7fr 1fr 1.25fr 1.25fr; gap: 14px; margin-top: 14px; }
+  .facts li { min-height: 350px; padding: 24px 26px 26px; font-size: 19px; }
+  .facts .designs, .facts .chat { grid-column: auto; min-height: 350px; }
+  .rows img { width: 112px; }
+  .pile { inset-block-start: 34px; }
+  .pile img { width: 104px; left: calc(50% - 52px); }
+  .road { inset: 40px 26px auto; width: calc(100% - 52px); }
+  .chat > div { inset: 30px 24px auto; }
+}
+@media (min-width: 1000px) and (max-width: 1250px) { .chat span { font-size: 17px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rows > div { animation: run 46s linear infinite; }
+  .rows > div:nth-child(2) { animation-direction: reverse; animation-duration: 58s; }
+  .parcel { animation: drive 6s ease-in-out infinite; }
+  .driven { animation: draw 6s ease-in-out infinite; }
+  .mine { animation: say 6s var(--spring) infinite; }
+  .theirs { animation: answer 6s var(--spring) infinite; }
+}
+@keyframes run { to { transform: translateX(calc(-50% - 4px)); } }
+@keyframes drive { 0%, 6% { offset-distance: 0%; } 68%, 100% { offset-distance: 96%; } }
+@keyframes draw { 0%, 6% { stroke-dashoffset: 1; } 68%, 100% { stroke-dashoffset: 0; } }
+@keyframes say { 0% { opacity: 0; transform: translateY(12px) scale(0.9); } 8%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes answer { 0%, 28% { opacity: 0; transform: translateY(12px) scale(0.9); } 38%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }

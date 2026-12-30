@@ -4,12 +4,14 @@ import { WallBuyRow } from '~/components/wall-buy-row';
 import { WallEditor } from '~/components/wall-editor';
 import { shopData } from '~/data/index.server';
 import { sizesOf } from '~/domain/arrange';
+import { hangs } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { formatSizeCm } from '~/domain/units';
 import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
 import { useDrafts } from '~/lib/drafts';
+import { toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { useHydrated } from '~/lib/use-hydrated';
 import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
@@ -25,12 +27,12 @@ export async function loader({ params }: Route.LoaderArgs) {
   ]);
   const wall = findWall(params.slug, walls);
   if (!wall) throw data(null, { status: 404 });
-  const layouts = biggestFirst(walls).map((other) => ({
+  const layouts = biggestFirst(walls.filter(({ pack }) => !pack)).map((other) => ({
     slug: other.slug,
     name: other.name,
     price: priceWall(other, slotSizes(other), rules).total,
   }));
-  return { wall, layouts, collections, products, rules };
+  return { wall, layouts, collections, products: products.filter(hangs), rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -79,15 +81,8 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
     window.history.replaceState(window.history.state, '', wallLink(wall, next, more));
   }
 
-  function putInBag({ designs, gap, free, space }: WallState) {
-    const item = {
-      kind: 'wall' as const,
-      wall: wall.slug,
-      gap,
-      designs: [...designs],
-      space,
-      ...(free && { free: [...free] }),
-    };
+  function putInBag(now: WallState) {
+    const item = toBagItem(wall, now);
     if (editing) replace(editing, item);
     else add(item);
     navigate('/cart');
@@ -129,7 +124,7 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
             <>
               <WallBuyRow price={total}>
                 <button type="button" className="button" disabled={now.designs.length === 0} onClick={() => putInBag(now)}>
-                  {editing ? 'Save changes' : 'Add wall to bag'}
+                  {editing ? 'Save changes' : wall.pack ? 'Add pack to bag' : 'Add wall to bag'}
                 </button>
               </WallBuyRow>
               {saving > 0 && (

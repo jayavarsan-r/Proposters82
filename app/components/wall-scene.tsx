@@ -1,38 +1,39 @@
 import type { Product } from '~/domain/catalogue';
 import { layoutWall, type WallTemplate } from '~/domain/walls';
-import { Furniture, ROOM } from './furniture';
+import { WALL_ROOMS, type Room } from '~/lib/rooms';
+import { RoomScene } from './room-scene';
 import styles from './wall-scene.module.css';
-
-/** How much wall shows above the desk drawing. Enough for the tallest ready wall. */
-const ABOVE = 420;
-/** The height every wall is centred on, a little above the eyes of someone at the desk. */
-const EYE_LEVEL = 92;
 
 interface WallSceneProps {
   wall: WallTemplate;
   prints: readonly Product[];
+  room?: Room;
 }
 
-/** A ready wall above a 90 cm desk. Every scene has the same scale, so walls can be compared. */
-export function WallScene({ wall, prints }: WallSceneProps) {
+/** A ready wall in the middle of a real room, to scale. */
+export function WallScene({ wall, prints, room = WALL_ROOMS[0] }: WallSceneProps) {
   const { size, prints: places } = layoutWall(wall.rows, wall.defaultGap);
-  const left = (ROOM.width - size.width / 100) / 2;
-  const top = EYE_LEVEL - size.height / 200;
+  const left = Math.round((room.wall.width - size.width) / 2);
+  const top = Math.round((room.wall.height - size.height) / 2);
+  // Close enough to see the prints, far enough to see the room
+  const zoom = Math.min((0.6 * room.photo.height) / size.width, (0.52 * room.photo.height) / size.height, 1.4);
+  const look = {
+    x: room.wall.x + room.wall.width / 2,
+    // A little below the middle of the wall, so the furniture is in the picture
+    y: room.wall.y + room.wall.height * 0.68,
+    zoom: Math.max(1.1, zoom),
+  };
   return (
-    <svg viewBox={`0 ${-ABOVE} ${ROOM.width} ${ROOM.height + ABOVE}`} className={styles.scene} aria-hidden="true">
-      <Furniture />
-      <g className={styles.prints}>
-        {places.map((place, slot) => (
-          <image
-            key={slot}
-            href={place.size === 'a6' ? prints[slot]?.imageSmall : prints[slot]?.image}
-            x={left + place.x / 100}
-            y={top + place.y / 100}
-            width={place.width / 100}
-            height={place.height / 100}
-          />
-        ))}
-      </g>
-    </svg>
+    <RoomScene
+      room={room}
+      look={look}
+      className={styles.scene}
+      prints={places.flatMap(({ x, y, width, height, size: paper }, slot) => {
+        const print = prints[slot];
+        if (!print) return [];
+        const image = paper === 'a3' ? print.image : print.imageSmall;
+        return { slug: print.slug, image, alt: '', paper: { width, height }, x: left + x, y: top + y };
+      })}
+    />
   );
 }

@@ -20,11 +20,13 @@ export function WallRow({ wall, prints, rules }: WallRowProps) {
     <Link to={`/wall/${wall.slug}`} className={styles.row}>
       <WallPicture layout={layoutWall(wall.rows, wall.defaultGap)} prints={prints} />
       <span>
-        <strong>{wall.name} wall</strong>
+        <strong>
+          {wall.name} {wall.pack ? 'pack' : 'wall'}
+        </strong>
         <span>
           {formatSizeCm(size)}, {formatRupees(priceWall(wall, slotSizes(wall), rules).total)}
         </span>
-        <span className={styles.open}>Open this wall</span>
+        <span className={styles.open}>Open it</span>
       </span>
     </Link>
   );

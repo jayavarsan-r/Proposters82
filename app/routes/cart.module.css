@@ -1,4 +1,5 @@
 .emptyText { margin-block: 14px 24px; color: var(--muted); }
+.emptyActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .bag { padding: 24px var(--margin) 0; }
 .groups { margin-top: 20px; border-top: 1px solid var(--rule); }
@@ -9,11 +10,12 @@
 .group p, .group div > ul { color: var(--muted); }
 .group div > ul { margin-top: 4px; }
 /* Single posters keep their real proportions to each other */
-.single { position: relative; align-self: start; aspect-ratio: 1; background: var(--surface); }
-.single img { position: absolute; inset: 0; margin: auto; aspect-ratio: 210 / 297; height: 88%; }
-.single[data-size='a4'] img { height: 62%; }
-.single[data-size='a6'] img { height: 31%; }
-.stepper { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: var(--radius); }
+.group > svg { align-self: start; border-radius: 16px; background: var(--surface); }
+.single { position: relative; align-self: start; aspect-ratio: 1; border-radius: 16px; background: var(--surface); }
+.single img { position: absolute; inset: 0; margin: auto; height: 84%; box-shadow: var(--print-shadow); }
+.single[data-size='a4'] img { height: 60%; }
+.single[data-size='a6'] img { height: 32%; }
+.stepper { display: flex; align-items: center; border-radius: 99px; background: var(--surface); }
 .stepper button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 20px; }
 .stepper button:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
 .stepper output { min-width: 24px; text-align: center; font-weight: 500; }
@@ -26,7 +28,7 @@
 .form { display: grid; gap: 20px; padding: 28px var(--margin) 0; }
 .handover { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .handover legend { margin-bottom: 10px; font-weight: 600; }
-.handover label { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); cursor: pointer; }
+.handover label { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); cursor: pointer; }
 .handover label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .handover label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .handover input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); outline: none; }
@@ -44,18 +46,18 @@
 .form :global(.notice) { background: var(--surface); }
 
 /* Stays in reach of the thumb while the bag scrolls behind it */
-.finish { position: sticky; bottom: var(--bottom-bar); display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 18px; padding: 10px var(--margin); background: var(--paper); border-top: 1px solid var(--rule); }
-.finish p { font-size: 26px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; white-space: nowrap; }
-.finish span { display: block; color: var(--muted); font-size: 16px; line-height: 20px; font-weight: 400; letter-spacing: 0; }
+.finish { position: sticky; bottom: var(--bottom-bar); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 12px 28px; padding: 9px 9px 9px 24px; border-radius: 99px; background: var(--paper); box-shadow: 0 2px 6px rgb(13 13 14 / 0.1), 0 10px 30px rgb(13 13 14 / 0.16); }
+.finish p { font-size: 27px; line-height: 1; font-weight: 700; font-stretch: 80%; letter-spacing: -0.03em; white-space: nowrap; }
+.finish span { display: block; font-stretch: 100%; color: var(--muted); font-size: 16px; line-height: 20px; font-weight: 400; letter-spacing: 0; }
 .finish button { flex: 1; max-width: 420px; padding: 0 16px; }
 
 @media (min-width: 1024px) {
-  .page { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 480px; column-gap: 48px; max-width: var(--content); min-height: calc(100svh - var(--header)); margin-inline: auto; padding: 48px var(--margin) 104px; }
+  .page { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 480px; column-gap: 48px; max-width: var(--content); min-height: calc(100svh - var(--header)); margin-inline: auto; padding: 40px var(--margin) 88px; }
   .bag { grid-row: 1 / 3; padding: 0; }
   .groups { margin-top: 32px; }
   .group { grid-template-columns: 200px minmax(0, 1fr) auto; gap: 24px; padding: 24px 0 16px; }
   .more { margin-top: 16px; }
-  .form { padding: 28px 32px 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); }
+  .form { padding: 28px 32px 0; border-radius: 28px 28px 0 0; background: var(--surface); }
   .form :global(.notice) { background: var(--paper); }
-  .finish { position: static; align-self: start; margin: 0; padding: 20px 32px 28px; border: 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); }
+  .finish { position: static; align-self: start; margin: 0; padding: 20px 32px 28px; border: 0; border-radius: 0 0 28px 28px; background: var(--surface); box-shadow: none; }
 }

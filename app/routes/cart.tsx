@@ -31,6 +31,7 @@ export const meta: Route.MetaFunction = () => [
   { name: 'robots', content: 'noindex' },
 ];
 
+const ENLARGED = 'Bigger than the original design. We check it before we print.';
 const NOT_SAVED = 'We could not reach the shop, so your order was not sent. Your bag is safe. Check your connection and try again.';
 
 /** The server's answer, and the bag it was about. A later change to the bag makes it out of date. */
@@ -72,15 +73,15 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     return (
       <main className="section">
         <h1>Your bag is empty</h1>
-        <p className={styles.emptyText}>Start with a ready wall and make it yours.</p>
-        <Link to="/wall/pit-lane" className="button">
-          Open Pit Lane
-        </Link>
-        <p>
-          <Link to="/shop" className="text-link">
-            Or pick single posters
+        <p className={styles.emptyText}>Take a combo pack, or pick single posters.</p>
+        <div className={styles.emptyActions}>
+          <Link to="/packs" className="button">
+            See combo packs
           </Link>
-        </p>
+          <Link to="/shop" className="button button-quiet">
+            All posters
+          </Link>
+        </div>
       </main>
     );
   }
@@ -273,6 +274,7 @@ function PosterItemRow({
           <Link to={productLink(product.slug, size)}>{name}</Link>
         </h2>
         <p>{formatSizeCm(FINISHED[size])}</p>
+        {product.enlarged?.includes(size) && <p>{ENLARGED}</p>}
         <div className={styles.actions}>
           <div className={styles.stepper} role="group" aria-label={`How many of ${name}`}>
             <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => onQuantity(quantity - 1)}>
@@ -294,7 +296,7 @@ function PosterItemRow({
 }
 
 const wallName = (template: WallTemplate, free: boolean) =>
-  template.slug === EMPTY_WALL.slug ? 'Your own wall' : `${template.name} wall${free ? ', rearranged' : ''}`;
+  template.slug === EMPTY_WALL.slug ? 'Your own wall' : `${template.name} ${template.pack ? 'pack' : 'wall'}${free ? ', your version' : ''}`;
 
 function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
   const { item, template, prints } = group;
@@ -311,6 +313,7 @@ function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
       selected: free ? -1 : start.selected,
       space: item.space ?? start.space,
       free,
+      tidy: item.tidy === true,
     },
     { edit: item.id },
   );
@@ -320,6 +323,9 @@ function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
       <div>
         <h2>{name}</h2>
         <p>{formatSizeCm(layout.size)}</p>
+        {prints.some((product, slot) => product.enlarged?.includes(sizes[slot]!)) && (
+          <p>Some prints are bigger than their original design. We check them before we print.</p>
+        )}
         <ul>
           {prints.map((product, slot) => (
             <li key={slot}>

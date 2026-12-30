@@ -1,29 +1,35 @@
 :root {
-  --ink: #111111;
+  /* Three colours do everything: near-black, a soft off-white and one accent. The posters bring the
+     rest. To change the accent, change it here. Text on it is always ink. */
+  --ink: #0d0d0e;
+  --accent: #ff5a1f;
+  --surface: #f3f2f0;
   --paper: #ffffff;
-  /* Quiet areas: picture tiles, bands */
-  --surface: #f4f4f2;
-  --muted: #62625e;
-  --rule: #e3e3df;
+  --muted: #5f5d5a;
+  --rule: #e3e1de;
   /* Borders of fields and controls, 3:1 against white */
-  --edge: #8d8d88;
+  --edge: #8c8986;
   --error: #b3201a;
-  /* The painted wall behind a star's posters: the hero and star pages */
-  --star: #78b2ac;
 
   /* The room in wall pictures: the wall, things drawn tone on tone, and the desk */
-  --wall: #f0f0ed;
-  --shade: #dcdcd7;
+  --wall: #ebe9e5;
+  --shade: #d8d5cf;
   --desk: #b99a78;
 
   /* Anek Tamil brings the Tamil letters and the rupee sign */
   --font: 'Instrument Sans Variable', 'Anek Tamil Variable', system-ui, sans-serif;
   --margin: 16px;
   --content: 1520px;
-  --radius: 6px;
-  --header: 60px;
+  /* Fields and small boxes, posters, panels. Buttons are always fully round. */
+  --radius: 14px;
+  --poster: 10px;
+  --panel: 26px;
+  /* How far panels stay from the edge of the screen */
+  --inset: 8px;
+  --header: 78px;
   --bottom-bar: 0px;
-  --print-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.12);
+  --print-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.14);
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 :root[data-paint='sand'] { --wall: #e8dfd0; --shade: #d5c9b5; }
@@ -32,11 +38,11 @@
 :root[data-paint='mist'] { --wall: #cfdae2; --shade: #b5c4cf; }
 
 @media (max-width: 767px) {
-  :root { --bottom-bar: calc(64px + env(safe-area-inset-bottom)); }
+  :root { --bottom-bar: calc(80px + env(safe-area-inset-bottom)); }
 }
 body[data-editing] { --bottom-bar: 0px; }
 @media (min-width: 768px) {
-  :root { --margin: 32px; --header: 72px; }
+  :root { --margin: 32px; --header: 94px; --panel: 36px; --inset: 12px; }
 }
 @media (min-width: 1024px) {
   :root { --margin: 48px; }
