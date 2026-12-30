@@ -3,7 +3,7 @@ import { checkDeliveryPin } from '~/domain/delivery';
 import { whatsappLink, writeOrderMessage } from '~/domain/order-message';
 import { quoteBag } from '~/domain/pricing';
 import { createReference } from '~/domain/reference';
-import { countEnlarged, readBag } from '~/lib/bag';
+import { countEnlarged, hasPhotos, readBag } from '~/lib/bag';
 import { describeBlocker, orderRequestSchema, type OrderResult } from './order';
 
 /**
@@ -15,7 +15,7 @@ export async function prepareOrder(input: unknown, shop: ShopData): Promise<Orde
   if (!request.success) {
     return { status: 'refused', message: 'We could not read this bag. Reload the page and try again.' };
   }
-  const { items, handover, firstName, pin, shownTotal } = request.data;
+  const { items, handover, firstName, pin, mayPrint, shownTotal } = request.data;
   const [walls, products, rules, findPinState, whatsappNumber] = await Promise.all([
     shop.walls(),
     shop.products(),
@@ -36,6 +36,7 @@ export async function prepareOrder(input: unknown, shop: ShopData): Promise<Orde
   const errors = {
     ...(firstName === '' && { firstName: 'Enter your first name, so we know who to ask for.' }),
     ...(pinCheck && !pinCheck.ok && { pin: pinCheck.message }),
+    ...(hasPhotos(items) && !mayPrint && { mayPrint: 'Tick this first. We only print photos you may use.' }),
   };
   if (Object.keys(errors).length > 0) return { status: 'fieldErrors', errors };
 

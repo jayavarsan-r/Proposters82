@@ -8,6 +8,8 @@ export const orderRequestSchema = z.object({
   handover: z.enum(['delivery', 'pickup']),
   firstName: z.string().trim().max(60),
   pin: z.string().max(20),
+  /** The customer says they may print these photos. Asked only when there are any. */
+  mayPrint: z.boolean().default(false),
   /** The total on the customer's screen, in paise. The server refuses to go on if it is wrong. */
   shownTotal: z.int().nonnegative(),
 });
@@ -23,7 +25,7 @@ export interface PreparedOrder {
 export type OrderResult =
   | { status: 'ready'; order: PreparedOrder }
   | { status: 'priceChanged'; quote: BagQuote }
-  | { status: 'fieldErrors'; errors: { firstName?: string; pin?: string } }
+  | { status: 'fieldErrors'; errors: { firstName?: string; pin?: string; mayPrint?: string } }
   | { status: 'refused'; message: string };
 
 const PIECES = {

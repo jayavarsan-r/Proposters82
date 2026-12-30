@@ -1,8 +1,9 @@
 import { checkPlace, MOST_PRINTS, type FreePrint } from '~/domain/arrange';
-import type { Product } from '~/domain/catalogue';
+import { hangs, type Product } from '~/domain/catalogue';
 import type { PosterSize } from '~/domain/sizes';
 import { isSpaceLength, LARGEST_SPACE, makeSpace, SPACES, type Over, type Space } from '~/domain/space';
 import { EMPTY_WALL, GAPS, layoutWall, slotSizes, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
+import { findDesign } from './own-photos';
 
 export interface WallState {
   /** Product slugs in slot order. Of a free wall: in the order of `free`. */
@@ -94,6 +95,12 @@ function readSpace(text: string | null): Space | null {
 
 const ANYWHERE = { width: LARGEST_SPACE, height: LARGEST_SPACE };
 
+/** On sale in this size, and upright. The customer's own photo always is, even before it is loaded. */
+function isSold(slug: string | undefined, size: PosterSize, products: readonly Product[]): boolean {
+  const product = findDesign(slug, products);
+  return product !== undefined && hangs(product) && product.sizes.includes(size);
+}
+
 /** Prints may hang past the space the customer typed: the studio then says by how much. */
 function readFree(text: string, products: readonly Product[]) {
   const free: FreePrint[] = [];
@@ -101,7 +108,7 @@ function readFree(text: string, products: readonly Product[]) {
   for (const part of text.split('.').filter(Boolean).slice(0, MOST_PRINTS)) {
     const [, size, x, y, design] = /^(a3|a4|a6)_(\d{1,6})_(\d{1,6})_([a-z0-9-]{1,80})$/.exec(part) ?? [];
     const print = { size: size as PosterSize, x: Number(x), y: Number(y), design: design ?? '' };
-    const sold = products.some(({ slug, sizes }) => slug === design && sizes.includes(print.size));
+    const sold = isSold(design, print.size, products);
     if (sold && checkPlace(print, free, ANYWHERE) === null) free.push(print);
     else missing += 1;
   }
@@ -145,7 +152,7 @@ export function readWallLink(search: string, wall: WallTemplate, products: reado
   const designs = slotSizes(wall).map((size, slot) => {
     const slug = asked[slot];
     if (!slug) return start.designs[slot]!;
-    if (products.some((product) => product.slug === slug && product.sizes.includes(size))) return slug;
+    if (isSold(slug, size, products)) return slug;
     missing += 1;
     return start.designs[slot]!;
   });

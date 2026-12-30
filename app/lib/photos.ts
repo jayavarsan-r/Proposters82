@@ -14,7 +14,9 @@ import sparkler from '/assets/photos/sparkler.webp';
 import sparklerSmall from '/assets/photos/sparkler-small.webp';
 import sunset from '/assets/photos/sunset.webp';
 import sunsetSmall from '/assets/photos/sunset-small.webp';
+import { FILL } from '~/domain/crop';
 import { mm, type Size } from '~/domain/units';
+import type { Picture } from './own-photos';
 
 export interface SamplePhoto {
   /** What is on it, for people who cannot see it. */
@@ -36,6 +38,9 @@ export const SAMPLE_PHOTOS: readonly SamplePhoto[] = [
   { about: 'Friends dancing at dusk', image: dancing, small: dancingSmall },
   { about: 'Three friends at the shore', image: shore, small: shoreSmall },
 ];
+
+/** A sample photo as a print shows it. The small file will do for a small picture. */
+export const samplePicture = (image: string): Picture => ({ image, width: 840, height: 1120, crop: FILL });
 
 /** A common phone, about 7.2 × 15 cm, to show how big a photo print is. */
 export const PHONE: Size = { width: mm(72), height: mm(150) };
