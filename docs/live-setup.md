@@ -3,7 +3,7 @@
 The demo needs none of this. To see the live shop on your own computer first, without any account, run
 `npm run try:live`.
 
-**Do not send customers here yet.** The shop's policy pages and final host come in Stage 8.
+Daily work in the portal is in `docs/owner-guide.md`. Going live is the last part of this page.
 
 ## Accounts, all free and without a card
 
@@ -74,8 +74,10 @@ do not work here.
    npm run add-owner
    ```
 
-9. **Fill in the settings.** Open `/admin`, then Settings: WhatsApp number, stall address and hours, what a
-   printed sheet costs you, and the policy texts.
+9. **Fill in the settings.** Open `/admin`, then Settings: stall address and hours, what a
+   printed sheet costs you, and the shop texts. The WhatsApp number is there already, from step 6. Check it, because every
+   order opens a chat with it. An empty text can start from ours. It has gaps for you to fill in and
+   is not saved while one is left. Every text is a promise to your customers.
 10. **Check everything.** It says what is still missing, and tries to read orders as a stranger.
 
     ```bash
@@ -141,3 +143,37 @@ Designs that you add in the portal bring their print file with them. Put it into
   The daily job prevents this once the shop is on its host.
 - **Never** put a `sb_secret_` key anywhere but in `.env` or the host's settings. If one gets out, make a new
   one on the API Keys page and delete the old one.
+
+## Going live
+
+The order matters. Nothing here is done yet.
+
+1. **Settle the designs.** Most show film stars, teams, brands or characters. Sell only what you may print: decision 17
+   in `docs/decisions.md`. A design is taken out of the shop on its page in the portal.
+2. **Do steps 1 to 10 above** with the real Supabase project. `npm run check-live` must have no TO DO left.
+3. **Have the four help pages read** by somebody who knows the rules for online shops in India: `/shipping`, `/returns`,
+   `/privacy` and `/contact`. We wrote them to fit what the shop does. We are no lawyers.
+4. **Host it.** Vercel is ready: import the repository, choose the branch `main`, and add every name of the table above
+   under Environment Variables, for Production. `SITE_URL` is the final address. Its free plan is
+   [not for shops](https://vercel.com/legal/terms), so this needs Pro.
+5. **Add your domain** at the host, then the same domain in the Turnstile widget. Change `SITE_URL`, and build again.
+6. **Try it like a customer**, with a phone that is not on your Wi-Fi: the list below.
+7. **Order once for real**, with a photo, from the bag to the printed sheet. Then cancel it and delete nothing by hand.
+8. **Look at the first night.** On the next morning, Storage must say that the daily job ran.
+
+### On real phones
+
+These could not be tested here. One Android phone and one iPhone are enough, 5 minutes each.
+
+- Open a wall from a link in an **Instagram** story or message, and in WhatsApp. Swap a print and order.
+- Pick 10 photos from the gallery. On an iPhone, take some that it made itself (HEIC).
+- Drag a photo in its frame, and pinch to zoom. The page itself must stay still.
+- Turn off the mobile data while photos are sent, then turn it on again. "Try again" must finish the order.
+- Order. WhatsApp must open by itself, in the chat with the shop and with the whole message typed in. Some phones show a page of
+  WhatsApp first, with a button to go on. Go back to the browser: the order's page must be there and not open the chat again.
+- On an iPhone, open the bag again a day later. The photos should still be there.
+
+### Moving to another host
+
+`deploy/vercel/` and `vercel.json` hold everything that is only for Vercel: the build preset, where the visitor's address
+is found, the headers and the time of the daily job. Another host needs its own version of these four things.

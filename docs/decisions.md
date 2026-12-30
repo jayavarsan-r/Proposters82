@@ -360,3 +360,55 @@ Choices that are hard to change later.
 - A payment counts on the day it came and a refund on the day it was given back. An unpaid order is never in it.
 - Printing counts by sheet, with the price the sheet had on the day it was printed. Packing and courier are on
   the order and count in the month of its first payment.
+
+## 47. The help pages know the rules, the owner makes the promises
+
+- **Choice:** `/shipping`, `/returns`, `/privacy` and `/contact` take prices, days and deletion times from the settings, so
+  they cannot be out of date. What the owner promises (how fast, which refunds, who sells) is their own text.
+- Our starting texts are shown in the demo and offered in Settings. The live shop never publishes them by itself, and does not
+  save a text that still has a gap. Where a text is missing, the page says so.
+- They follow what articles about the E-Commerce Rules 2020 ask for: seller, address, complaints within 48 hours and
+  a month, and refunds for goods that are damaged, wrong or late. The official text was not read, and no lawyer has seen them.
+- The privacy page describes what the code does. Whoever changes that changes the page.
+
+## 48. An order opens WhatsApp by itself
+
+- **Choice:** the order button saves the order and goes straight on to the chat with the shop, with the message typed in. The
+  owner asked for this on 30 December 2026. It replaces the link to tap in section 10 of the contract, and "Copy message", which
+  stays only for a shop without a number.
+- It happens once for each order. Whoever comes back finds "Open WhatsApp" on the order's page. WhatsApp lets nobody press Send
+  for the customer, so an order still waits under "Awaiting message" until the owner sees the message.
+
+## 49. The bag asks for the address
+
+- **Choice:** street and town are asked for in the bag, next to the PIN code, and saved with the order. The owner asked for this on
+  30 December 2026. It replaces "ask only for the first name and the PIN code" in section 10 of the contract. Without it a
+  customer who only presses Send would never give an address.
+- **Not in the message**, as section 10 says: the message travels inside a link, and links stay in browser histories. The portal
+  shows the address with the order, ready to copy for the parcel.
+- The daily job deletes it at the same times as the photos. Backups keep it for up to four weeks more, and the privacy page says so.
+- The demo saves nothing, so an address typed there reaches nobody. Real orders need the live shop.
+
+## 50. Five numbers and no visitor
+
+- **Choice:** wall opened, first edit, wall added and WhatsApp opened are counted by day and wall in `event_counts`. The fifth,
+  order saved, is counted from the orders. No id, no address, no time of day, so there is nothing to consent to or to leak.
+- A thing counts once until the page is loaded again. Owners do not count while they are signed in.
+- **Rejected:** an analytics service. It would see every visitor, and the host's own costs money.
+- Anybody can send a count, so the numbers are a guide and not a proof. Counts are deleted after 400 days.
+
+## 51. What a page may load
+
+- **Choice:** every page has a Content Security Policy (`app/config/content-policy.ts`). The portal shows what strangers typed, so
+  there only scripts with that answer's nonce run. It is sent by our own `entry.server.tsx`, which any host can run.
+- The shop's pages are made in advance, so a nonce is not possible. Their policy is a `<meta>` tag, allows inline scripts and
+  Cloudflare's check, and stops everything else.
+- Portal pages are never kept by a browser or a server on the way (`no-store`).
+- What the owner types into the order search is never in an address, because hosts log addresses.
+
+## 52. Pictures and letters for a slow phone
+
+- **Choice:** posters are WebP in two widths, 750 and 400 px. The JPEG stays for link previews only. On a phone, lists take the small
+  one although a sharp screen could show more: it is a third of the size.
+- The Tamil letters (196 KB) load only on a page that has some. The ₹ sign comes from a file of 5 KB.
+- On a slow 4G line in an emulated phone, the main picture went from 3.0 to 1.9 s on the home page and from 5.5 to 1.5 s in the shop.

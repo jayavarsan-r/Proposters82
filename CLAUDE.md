@@ -4,12 +4,14 @@ Online store and owner portal for a small print shop in Tamil Nadu. `MASTER-PROM
 contract, **except for its look** (sections 5 and 6, and the pictures it lists). The owner replaced
 that, last on 30 December 2026. The look now lives in `docs/design/README.md`: near-black, off-white and
 one orange, a turning hall of posters first, and posters shown in real rooms.
+The owner also replaced two points of section 10 that day: an order opens WhatsApp by itself, and the bag asks for the address
+(decisions 48 and 49).
 
 ## Current stage
 
-**Stage 7, the owner portal**: orders, designs, walls, settings, print sheets, money report and the daily job, on branch
-`stage-7-owner-portal` (cut from `stage-6-real-orders`), waiting for the owner's review. It has only run against the
-stand-in, never against a real Supabase project. Next is Stage 8, the launch. One stage at a time, one branch each.
+**Stage 8, the launch**: help pages, five counted events, speed, accessibility, security and the guides, on branch
+`stage-8-launch` (cut from `stage-7-owner-portal`), waiting for the owner's review and for the choice of the live host.
+Nothing is live, and nothing has run against a real Supabase project. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
 ## Commands
@@ -62,6 +64,9 @@ The owner merges.
   the server and only compares the total the browser sends.
 - Search is `searchCatalogue()` in `app/domain/search.ts`. It runs in the browser on the whole list.
 - Pages are pre-rendered without the part after "?". Read that only after `useHydrated()`.
+- An order opens the chat with the shop by itself, once (`order-sent.tsx`). The customer only presses Send. The number is `SHOP_WHATSAPP`
+  in `app/data/demo/shop.ts`, and in the live shop the one in Settings. Specs import `test` from `tests/test.ts`, which keeps every test
+  away from the real WhatsApp.
 - Never build a link to the shop's WhatsApp without its number: `whatsappLink()` throws. Sharing with
   oneself needs none and uses `whatsappShareLink()`.
 - `APP_MODE` and `SITE_URL` have no default. A build or start without them stops. On Vercel both are in the
@@ -70,6 +75,8 @@ The owner merges.
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
   test in `tests/database/`. Never edit a migration that is in use: add one.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
+- A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
+  and `tidy_up` deletes it at the same times as the photos.
 - One attempt makes one order (`app/lib/checkout.ts`). The server looks at every photo before it saves.
 - Only `owner_access()` in the database decides who is an owner. Every portal page starts with `requireOwner()`, and every
   SQL function for owners with `require_owner()`. Such a function answers null when it is done, or one word saying why not.
@@ -83,6 +90,13 @@ The owner merges.
 - Never log a request's content: no names, PIN codes, notes, photo paths or keys.
 - Vercel-only code stays in `deploy/vercel/` and `vercel.json` (headers and the time of the daily job).
 - Nothing under 16 px, tap targets at least 44 px tall, one main action per screen.
+- The help pages take prices and days from the settings. What the owner promises is their own text (`app/domain/policies.ts`). The
+  privacy page describes what the code does, so change it together with the code.
+- Count only what is in `COUNTED` (`app/lib/count.ts`), by day and wall, and never anything about who it was.
+- Every page has a Content Security Policy (`app/config/content-policy.ts`). A new address that a page loads from or sends to must
+  be added there. In the portal every inline script needs the nonce.
+- Never put a name into an address: hosts log addresses. The order search goes by POST.
+- Posters are WebP, made by `npm run import-designs`. Their JPEG is for link previews only (`shareImage`).
 - `design/` holds the owner's original print files. Never change, delete, commit or upload them.
 - Say "Polaroid-style". No fake reviews, countdowns or invented scarcity.
 - Record choices that are hard to undo in `docs/decisions.md`.
@@ -97,12 +111,13 @@ The owner merges.
 - Printing in true size and colour was checked in the PDF, not on paper.
 - The check of the cut only warns. It cannot read, and misses soft edges.
 - Pictures that were replaced in the portal stay in the store. The shop needs them until the next build.
-- The policy texts are only stored. Their pages come in Stage 8, with the counted events.
-- Stall address, hours and WhatsApp number are not known yet, and the page says so. They are typed in under Settings.
+- The owner has not written the shop texts yet, and no lawyer has read ours. In the live shop a page says so when its text is missing.
+- Stall address and hours are not known yet, and the page says so. They are typed in under Settings.
+- Demo orders open a real chat with the shop, but the message names walls and sizes, not each poster. That is in the portal, for live orders.
 - Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.
-- Touch, the photo picker and Instagram's browser were only tested in an emulated phone.
-- Links to pages from later stages open a "Not built yet" page.
+- Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
+- CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

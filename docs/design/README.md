@@ -5,7 +5,7 @@ replaced "white wall" on 30 December 2026, after the owner found that one plain 
 site with life in it.
 
 `home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
-`your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending` and `saved`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending`, `saved`, `shipping`, `returns`, `privacy` and `contact`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `portal-design`, `portal-wall`, `portal-settings` and `portal-money`.
 
 ## Ideas that must stay
@@ -55,6 +55,13 @@ Tamil supplies Tamil letters and the ₹ sign.
 - Laptop: the picture on the left, the choices on the right.
 - One orange button per screen. Everything beside it is outlined or a plain link.
 - Posters on a wall have square corners and no frame. In lists their corners are slightly round.
+- A long list of posters is one stop for the Tab key. The arrow keys move inside it (`useOneStop()`).
+
+### The help pages
+
+- A dark panel with the answer as its headline and a picture that says it without words: the parcel on its way, a bent print and
+  the new one, a photo that fades away, a chat. Below it every question has its answer beside it, between thin lines.
+- Prices are as large as a headline, because they are the question. The page ends with one way to ask us.
 
 ### The portal
 
