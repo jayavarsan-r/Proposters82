@@ -27,7 +27,6 @@ interface PlannerProps {
   margin: number;
   links: Record<string, string>;
   today: string;
-  onPrinted: () => void;
 }
 
 /** A, B, … Z, AA, AB, … */
@@ -46,7 +45,7 @@ function linesOf(sheet: Sheet<PrintPiece>) {
   return [...orders].map(([order, labels]) => ({ order, labels: [...labels].map(([label, many]) => (many > 1 ? `${many} × ${label}` : label)) }));
 }
 
-export function Planner({ orders, files, templates, margin, links, today, onPrinted }: PlannerProps) {
+export function Planner({ orders, files, templates, margin, links, today }: PlannerProps) {
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [strips, setStrips] = useState<ReadonlySet<string>>(new Set());
   const [short, setShort] = useState(false);
@@ -169,7 +168,6 @@ export function Planner({ orders, files, templates, margin, links, today, onPrin
                     template: sheet.template,
                     pieces: linesOf(sheet).map(({ order, labels }) => ({ order: chosen.find(({ id }) => id === order)!.reference, labels })),
                   }))}
-                  onDone={onPrinted}
                 />
               )}
               <button type="button" className={styles.list} onClick={() => window.print()}>Print the cutting list</button>
@@ -205,13 +203,12 @@ export function Planner({ orders, files, templates, margin, links, today, onPrin
 interface PrintedFormProps {
   orders: readonly string[];
   sheets: readonly { template: TemplateSlug; pieces: readonly { order: string; labels: readonly string[] }[] }[];
-  onDone: () => void;
 }
-function PrintedForm({ orders, sheets, onDone }: PrintedFormProps) {
+function PrintedForm({ orders, sheets }: PrintedFormProps) {
   // One plan is one print run, however often its button is pressed
   const [run] = useState(newUuid);
   return (
-    <Act what="printed" onDone={onDone}>
+    <Act what="printed">
       {(sending) => (
         <>
           <input type="hidden" name="run" value={run} />

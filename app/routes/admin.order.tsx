@@ -7,7 +7,8 @@ import { OrderHistory, OrderNext, OrderNote, OrderPayments, OrderPrice, OrderSen
 import styles from '~/components/portal/order-page.module.css';
 import { BLOCK_TEXT, ORDER_STAGES } from '~/domain/order-stage';
 import { orderPageSchema, PAYMENT_WAYS, proofFileSchema } from '~/owner/orders';
-import { answer, ask, day, jsonOf, maybeRupees, pictureAddress, readFields, refuse, someRupees, tell, todayInIndia } from '~/owner/portal.server';
+import { answer, ask, day, jsonOf, maybeRupees, pictureAddress, readFields, refuse, someRupees, tell } from '~/owner/portal.server';
+import { todayInIndia } from '~/lib/today';
 import { requireOwner } from '~/owner/session.server';
 import type { Route } from './+types/admin.order';
 

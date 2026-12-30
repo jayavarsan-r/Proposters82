@@ -262,6 +262,8 @@ begin
   select d.id, size, cost from jsonb_to_recordset(p_design -> 'sizes') as list (size text, cost integer) where cost is not null;
   if p_design ? 'files' then
     perform public.put_print_files(d.id, p_design -> 'files');
+    delete from public.print_files where product_id = d.id
+      and not (p_design -> 'files') @> jsonb_build_array(jsonb_build_object('madeFor', made_for));
   end if;
   return null;
 end

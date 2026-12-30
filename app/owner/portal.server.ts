@@ -43,8 +43,8 @@ export const maybeRupees = rupeesTyped;
 export const someRupees = rupeesTyped.transform((value) => value ?? 0);
 export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a day.');
 
-/** A list or a group of values that the page sends as one hidden field. */
-export const jsonOf = <Schema extends z.ZodType>(schema: Schema, message = 'Something in this form is missing. Load the page again.') =>
+/** A list or a group of values that the page sends as one hidden field. Without `message`, the schema's own words are used. */
+export const jsonOf = <Schema extends z.ZodType>(schema: Schema, message?: string) =>
   z.string().transform((text, context): z.output<Schema> => {
     let value: unknown;
     try {
@@ -54,7 +54,7 @@ export const jsonOf = <Schema extends z.ZodType>(schema: Schema, message = 'Some
     }
     const read = schema.safeParse(value);
     if (read.success) return read.data;
-    context.addIssue({ code: 'custom', message });
+    context.addIssue({ code: 'custom', message: message ?? (value === undefined ? undefined : read.error.issues[0]?.message) ?? 'Something in this form is missing. Load the page again.' });
     return z.NEVER;
   });
 
@@ -68,6 +68,3 @@ export function readFields<Shape extends z.ZodRawShape>(form: FormData, shape: S
 /** The small picture of a design, by the name the database keeps. Null when this build does not have it. */
 export const pictureAddress = (supabase: Supabase, picture: string | null): string | null =>
   picture && smallPicture(picture, supabase.pictures.address);
-
-/** Today in India, where the shop is. */
-export const todayInIndia = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());

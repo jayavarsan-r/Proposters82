@@ -32,6 +32,10 @@ export function withPictures({ picture, ...design }: Design, address: (path: str
 export const smallPicture = (picture: string, address: (path: string) => string = (path) => path): string | null =>
   isStored(picture) ? address(storedPicture(picture, 400)) : (small[`/assets/posters/small/${picture}.jpg`] ?? null);
 
+/** The largest web copy, to look at closely. */
+export const largePicture = (picture: string, address: (path: string) => string = (path) => path): string | null =>
+  isStored(picture) ? address(storedPicture(picture, 1600)) : (large[`/assets/posters/${picture}.jpg`] ?? null);
+
 function bundledPictures(picture: string): Pick<Product, 'image' | 'imageSmall' | 'shareImage'> {
   const image = fileOf(large, `/assets/posters/${picture}.jpg`);
   return { image, imageSmall: fileOf(small, `/assets/posters/small/${picture}.jpg`), shareImage: image };

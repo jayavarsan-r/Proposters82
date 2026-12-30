@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { data } from 'react-router';
 import { z } from 'zod';
 import { Planner } from '~/components/portal/planner';
@@ -8,7 +7,8 @@ import { formatRupees } from '~/domain/money';
 import { TEMPLATES } from '~/domain/sheets';
 import { orderSchema } from '~/owner/orders';
 import { printFileSchema } from '~/owner/pieces';
-import { answer, ask, jsonOf, pictureAddress, readFields, refuse, tell, todayInIndia } from '~/owner/portal.server';
+import { answer, ask, jsonOf, pictureAddress, readFields, refuse, tell } from '~/owner/portal.server';
+import { todayInIndia } from '~/lib/today';
 import { requireOwner } from '~/owner/session.server';
 import type { Route } from './+types/admin.print';
 
@@ -46,7 +46,6 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function AdminPrint({ loaderData: { orders, files, printed, sheetMargin, templates, links, today } }: Route.ComponentProps) {
-  const [done, setDone] = useState(false);
   return (
     <>
       <header className={styles.top}>
@@ -54,10 +53,10 @@ export default function AdminPrint({ loaderData: { orders, files, printed, sheet
         <p>{printed.sheets > 0 && `Printed today: ${printed.sheets} ${printed.sheets === 1 ? 'sheet' : 'sheets'}, ${formatRupees(printed.cost)}`}</p>
       </header>
       {orders.length === 0 ? (
-        <p role="status" className={styles.none}>{done ? 'Printed. The orders are in production now.' : 'Nothing waits for the printer. Paid and confirmed orders show up here.'}</p>
+        <p role="status" className={styles.none}>{printed.sheets > 0 ? 'All printed. The orders are in production now.' : 'Nothing waits for the printer. Paid and confirmed orders show up here.'}</p>
       ) : (
         <div className={planner.layout}>
-          <Planner orders={orders} files={files} templates={templates} margin={sheetMargin} links={links} today={today} onPrinted={() => setDone(true)} />
+          <Planner orders={orders} files={files} templates={templates} margin={sheetMargin} links={links} today={today} />
         </div>
       )}
     </>
