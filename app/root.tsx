@@ -9,12 +9,15 @@ import {
   useLocation,
   useRouteLoaderData,
 } from 'react-router';
-import latinFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
+import latinFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2?url';
 import type { Route } from './+types/root';
 import { BottomBar } from './components/bottom-bar';
+import { toTiles } from './components/collection-tiles';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
 import { env } from './config/env.server';
+import { shopData } from './data/index.server';
+import { isListed, visibleCollections } from './domain/catalogue';
 import { DEFAULT_PAINT, paintScript } from './lib/paint';
 import './styles/base.css';
 
@@ -23,8 +26,24 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
 ];
 
-export function loader() {
-  return { demo: env.APP_MODE === 'demo', siteUrl: env.SITE_URL };
+export async function loader() {
+  const [collections, all, rules] = await Promise.all([shopData.collections(), shopData.products(), shopData.rules()]);
+  const products = all.filter(isListed);
+  return {
+    demo: env.APP_MODE === 'demo',
+    siteUrl: env.SITE_URL,
+    // What the menu shows. It is on every page, so only what it needs
+    menu: {
+      total: products.length,
+      prices: rules.poster,
+      collections: toTiles(visibleCollections(collections, products), products).map(({ slug, name, count, covers }) => ({
+        slug,
+        name,
+        count,
+        image: covers[0]?.imageSmall ?? '',
+      })),
+    },
+  };
 }
 
 /** Nothing here changes while someone browses, so searching and filtering need no new request. */
@@ -32,7 +51,8 @@ export const shouldRevalidate = () => false;
 
 export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
-  const demo = useRouteLoaderData<typeof loader>('root')?.demo ?? true;
+  const data = useRouteLoaderData<typeof loader>('root');
+  const demo = data?.demo ?? true;
   // The editor needs the whole screen, so the tabs at the bottom step aside.
   const editing = useLocation().pathname.startsWith('/wall/');
   return (
@@ -46,9 +66,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body data-editing={editing || undefined}>
-        <SiteHeader demo={demo} />
+        <SiteHeader demo={demo} menu={data?.menu ?? null} />
         {children}
-        <SiteFooter />
+        <SiteFooter demo={demo} />
         {!editing && <BottomBar />}
         <ScrollRestoration />
         <Scripts />

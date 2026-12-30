@@ -1,0 +1,98 @@
+/* On a phone: the words, the table, then the choices right under it, all on one screen */
+.studio { display: grid; gap: 14px; padding: 32px 8px 20px; }
+.words { display: contents; }
+.words > * { margin-inline: 12px; }
+.words h2 { max-width: 9em; }
+.words > p { max-width: 24em; text-wrap: balance; }
+.words > a { order: 4; justify-self: start; }
+.kinds, .words > .aboutChosen { order: 3; }
+.words > .aboutChosen { margin-top: -6px; }
+
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-inline: 0; }
+.kinds label { position: relative; display: grid; padding: 9px 8px 11px; border-radius: 18px; background: rgb(13 13 14 / 0.09); text-align: center; cursor: pointer; transition: background 250ms, color 250ms; }
+.kinds input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.kinds strong, .kinds .price { font-size: 19px; line-height: 1.2; font-weight: 700; font-stretch: 80%; letter-spacing: -0.02em; white-space: nowrap; }
+.kinds .about { display: none; }
+.kinds label:not(:has(:checked)):hover { background: rgb(13 13 14 / 0.16); }
+.kinds label:has(:checked) { background: var(--ink); color: #fff; }
+.kinds label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The table. --mm is one millimetre on it, so the phone and the prints are to scale */
+.stage { position: relative; isolation: isolate; container-type: size; height: min(108vw, 560px); border-radius: calc(var(--panel) - 6px); overflow: hidden; background: #1a1512; }
+.light { position: absolute; inset: -12%; z-index: -1; width: 124%; height: 124%; object-fit: cover; filter: blur(38px) saturate(1.5) brightness(0.94); }
+.table { --mm: min(100cqw / 152, 100cqh / 194); position: absolute; inset: 0 0 34px; }
+
+.print, .phone { position: absolute; left: 50%; top: 50%; width: calc(var(--w) * var(--mm)); height: calc(var(--h) * var(--mm)); transform: translate(-50%, -50%) translate(calc(var(--x, 0) * var(--mm)), calc(var(--y, 0) * var(--mm))) rotate(var(--turn, 0deg)); transition: transform 800ms var(--spring), width 800ms var(--spring), height 800ms var(--spring); }
+.print svg { display: block; width: 100%; height: 100%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px rgb(0 0 0 / 0.36); }
+
+.phone { --x: -37; --y: 8; padding: calc(9 * var(--mm)) calc(2.4 * var(--mm)) calc(6 * var(--mm)); border: calc(1.3 * var(--mm)) solid #2c2c30; border-radius: calc(11 * var(--mm)); background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 24px 50px rgb(0 0 0 / 0.5); }
+.phone::before { content: ''; position: absolute; top: calc(2.6 * var(--mm)); left: 36%; width: 28%; height: calc(4 * var(--mm)); border-radius: 99px; background: #232326; }
+.phone > div { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); gap: calc(0.9 * var(--mm)); height: 100%; border-radius: calc(5 * var(--mm)); overflow: hidden; }
+.phone button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: #232326; cursor: pointer; overflow: hidden; }
+.phone button img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--spring), opacity 250ms; }
+.phone button:hover img { transform: scale(1.07); }
+.phone button[aria-pressed='true'] img { opacity: 0.55; transform: scale(1.07); }
+.phone button svg { position: absolute; right: 6%; bottom: 6%; width: 26px; height: 26px; padding: 3px; border-radius: 50%; background: var(--accent); color: var(--ink); stroke-width: 2.4; }
+.phone button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+/* Where the prints lie, in millimetres from the middle. The newest card is card-0 */
+.print[data-place='card-0'] { --x: 33; --y: 42; --turn: -5deg; z-index: 5; }
+.print[data-place='card-1'] { --x: 42; --y: -34; --turn: 6deg; z-index: 4; }
+.print[data-place='card-2'] { --x: 76; --y: 16; --turn: 11deg; z-index: 3; }
+.print[data-place='card-3'] { --x: 18; --y: -66; --turn: -9deg; z-index: 2; }
+.print[data-place='card-4'] { --x: 78; --y: 76; --turn: -8deg; z-index: 1; }
+.print[data-place='strip-0'] { --x: 24; --y: 6; --turn: -3deg; z-index: 3; }
+.print[data-place='strip-1'] { --x: 62; --y: -8; --turn: 5deg; z-index: 2; }
+.print[data-place='strip-2'] { --x: 98; --y: 14; --turn: -4deg; z-index: 1; }
+
+/* Posters hang in a room. A phone beside them says nothing, so its photos become a row below the wall */
+.stage > .onWall { position: absolute; inset: 0; }
+.stage[data-kind='poster'] .table { inset: 0; }
+.stage[data-kind='poster'] .phone { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; height: clamp(64px, 17cqh, 104px); max-width: 620px; margin-inline: auto; padding: 5px; border: 0; border-radius: 18px; background: rgb(13 13 14 / 0.82); box-shadow: none; transform: none; transition: none; }
+.stage[data-kind='poster'] .phone::before { content: none; }
+.stage[data-kind='poster'] .phone > div { grid-template-columns: repeat(8, 1fr); grid-template-rows: 1fr; gap: 4px; border-radius: 13px; }
+.stage[data-kind='poster'] .note { top: 12px; bottom: auto; }
+
+.note { position: absolute; z-index: 6; left: 50%; bottom: 12px; padding: 5px 14px 6px; border-radius: 99px; background: rgb(255 255 255 / 0.94); color: var(--ink); line-height: 1.3; white-space: nowrap; transform: translateX(-50%); }
+
+@media (max-width: 420px) { .note { font-size: 16px; letter-spacing: -0.015em; } }
+
+@media (min-width: 900px) {
+  .studio { grid-template-columns: minmax(340px, 0.62fr) 1fr; gap: 12px; padding: 12px; }
+  .words { display: grid; gap: 16px; align-content: center; padding: 40px 28px 40px 44px; }
+  .words > * { margin-inline: 0; }
+  .words > a { margin-top: 8px; }
+  .words > .aboutChosen { display: none; }
+  /* One line per product, like a price list */
+  .words > .kinds { grid-template-columns: none; gap: 0; margin: 6px -18px 0; }
+  .kinds label { grid-template-columns: 1fr auto; align-items: baseline; column-gap: 14px; padding: 11px 18px 13px; border-radius: 20px; background: none; text-align: left; }
+  .kinds strong, .kinds .price { font-size: clamp(23px, 1.9vw, 30px); line-height: 1.15; letter-spacing: -0.03em; }
+  .kinds .about { display: block; grid-column: 1 / -1; }
+  .stage { height: clamp(560px, 52vw, 760px); }
+}
+
+/* On a wide table everything lies further apart */
+@container (min-aspect-ratio: 1 / 1) {
+  .table { --mm: min(100cqw / 226, 100cqh / 186); }
+  .phone { --x: -66; --y: 0; }
+  .print[data-place='card-0'] { --x: 8; --y: 28; }
+  .print[data-place='card-1'] { --x: 66; --y: -30; }
+  .print[data-place='card-2'] { --x: 70; --y: 50; --turn: -7deg; }
+  .print[data-place='card-3'] { --x: 14; --y: -56; }
+  .print[data-place='card-4'] { --x: 116; --y: 14; --turn: 10deg; }
+  .print[data-place='strip-0'] { --x: -4; --y: 2; }
+  .print[data-place='strip-1'] { --x: 42; --y: -4; }
+  .print[data-place='strip-2'] { --x: 87; --y: 4; }
+}
+
+/* A new print comes out of the phone, and its picture develops */
+@media (prefers-reduced-motion: no-preference) {
+  .print { animation: come 800ms var(--spring) backwards; }
+  .print[data-place='strip-1'] { animation-delay: 90ms; }
+  .print[data-place='strip-2'] { animation-delay: 180ms; }
+  .print image { animation: develop 1500ms ease-out backwards; }
+  .light { animation: light 900ms ease backwards; }
+}
+@keyframes come { from { opacity: 0; transform: translate(-50%, -50%) translate(calc(-50 * var(--mm)), 0) rotate(-16deg) scale(0.35); } }
+@keyframes develop { from { filter: brightness(2.6) saturate(0) contrast(0.5); } }
+@keyframes light { from { opacity: 0; } }

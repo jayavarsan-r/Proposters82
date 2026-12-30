@@ -1,36 +1,256 @@
-import { Link, NavLink } from 'react-router';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
+import { formatRupees } from '~/domain/money';
+import type { ShopRules } from '~/domain/pricing';
+import { POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { countBag, useBag } from '~/lib/bag';
-import { SearchIcon } from './icons';
+import { WALL_ROOMS } from '~/lib/rooms';
+import { BagIcon, CloseIcon, DownIcon, MenuIcon, NextIcon, SearchIcon } from './icons';
 import styles from './site-header.module.css';
 
+export interface ShopMenu {
+  /** All posters in the shop. */
+  total: number;
+  prices: ShopRules['poster'];
+  collections: readonly { slug: string; name: string; count: number; image: string }[];
+}
+
+interface SiteHeaderProps {
+  demo: boolean;
+  /** Null when the shop's data could not be read. The pages can still be reached. */
+  menu: ShopMenu | null;
+}
+
 const PAGES = [
-  { to: '/shop', label: 'Shop' },
-  { to: '/collections', label: 'Collections' },
+  { to: '/packs', label: 'Combo packs' },
   { to: '/wall', label: 'Walls' },
   { to: '/customize', label: 'Your photos' },
 ];
+const POSTER_PAGES = /^\/(shop|collections|product)(\/|$)/;
 
-export function SiteHeader({ demo }: { demo: boolean }) {
+/** Floats over the page. "Posters" opens a menu with pictures. On a phone everything is behind one button. */
+export function SiteHeader({ demo, menu }: SiteHeaderProps) {
   const count = useBag(({ items }) => countBag(items));
+  const { key, pathname } = useLocation();
+  // The page it was opened on. On another page it is closed again
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === key;
+  const header = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  /** A mouse that only passes by opens and closes nothing. */
+  function soon(next: string | null, wait: number) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpenOn(next), wait);
+  }
+  function now(next: string | null) {
+    clearTimeout(timer.current);
+    setOpenOn(next);
+  }
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // A link in the phone's menu leads to another page, so the menu goes
+  useEffect(() => sheet.current?.close(), [key]);
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (event: globalThis.PointerEvent) => {
+      if (!header.current!.contains(event.target as Node)) setOpenOn(null);
+    };
+    document.addEventListener('pointerdown', onOutside);
+    return () => document.removeEventListener('pointerdown', onOutside);
+  }, [open]);
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !open) return;
+    now(null);
+    opener.current?.focus();
+  }
+  function onBlur(event: FocusEvent) {
+    if (open && event.relatedTarget && !header.current!.contains(event.relatedTarget)) now(null);
+  }
+
+  /** The light patch behind the names glides to the one under the mouse. */
+  function onNavOver(event: PointerEvent<HTMLElement>) {
+    const item = (event.target as Element).closest<HTMLElement>('a, button');
+    if (!item || event.pointerType !== 'mouse') return;
+    const { style } = event.currentTarget;
+    style.setProperty('--left', `${item.offsetLeft}px`);
+    style.setProperty('--width', `${item.offsetWidth}px`);
+    if (!menu) return;
+    if (item === opener.current) soon(key, 90);
+    else soon(null, 160);
+  }
+
   return (
-    <header className={styles.header}>
-      <div className={styles.brand}>
-        <Link to="/" className={styles.wordmark}>
-          Pro Posters
-        </Link>
-        {demo && <span className={styles.demo}>Demo</span>}
+    // The header only listens to what its own links and buttons report, it is no control itself
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <header
+      ref={header}
+      className={styles.header}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      onPointerLeave={(event) => event.pointerType === 'mouse' && soon(null, 260)}
+      // Before the names below hear of it, so a mouse that comes back keeps the menu open
+      onPointerOverCapture={() => clearTimeout(timer.current)}
+    >
+      <div className={styles.bar}>
+        <div className={styles.brand}>
+          <Link to="/" className={styles.wordmark}>
+            <Mark />
+            Pro Posters
+          </Link>
+          {demo && <span className={styles.demo}>Demo</span>}
+        </div>
+
+        <nav aria-label="Main" className={styles.nav} onPointerOver={onNavOver}>
+          {menu ? (
+            <button
+              ref={opener}
+              type="button"
+              aria-expanded={open}
+              aria-controls="posters-menu"
+              data-here={POSTER_PAGES.test(pathname) || undefined}
+              // The mouse has opened it already, so its click does not close it again
+              onClick={(event) => now(open && (event.nativeEvent as globalThis.PointerEvent).pointerType !== 'mouse' ? null : key)}
+            >
+              Posters
+              <DownIcon />
+            </button>
+          ) : (
+            <NavLink to="/shop">Posters</NavLink>
+          )}
+          {PAGES.map(({ to, label }) => (
+            <NavLink key={to} to={to}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className={styles.tools}>
+          <Link to="/shop" state={{ focusSearch: true }} aria-label="Search posters" className={styles.search}>
+            <SearchIcon />
+            <span>Search</span>
+          </Link>
+          <Link to="/cart" className={styles.bag}>
+            <BagIcon />
+            <span className={styles.bagWord}>Bag </span>
+            {/* A new number is a new element, so it jumps */}
+            <span key={count} className={count > 0 ? styles.count : undefined}>
+              {count}
+            </span>
+          </Link>
+          {menu && (
+            <button type="button" className={styles.menuButton} aria-label="Menu" aria-haspopup="dialog" onClick={() => sheet.current!.showModal()}>
+              <MenuIcon />
+            </button>
+          )}
+        </div>
       </div>
-      <nav aria-label="Main" className={styles.nav}>
-        {PAGES.map(({ to, label }) => (
-          <NavLink key={to} to={to} className={styles.wide}>
-            {label}
-          </NavLink>
-        ))}
-        <Link to="/shop" state={{ focusSearch: true }} aria-label="Search posters" className={styles.search}>
-          <SearchIcon />
-        </Link>
-        <Link to="/cart">Bag {count}</Link>
-      </nav>
+
+      {menu && (
+        <div id="posters-menu" className={styles.drop} data-open={open || undefined} inert={!open}>
+          <div className={styles.dropBox}>
+            <div className={styles.dropSide}>
+              <Link to="/shop" className={styles.all}>
+                <strong>All {menu.total}</strong> posters
+                <NextIcon />
+              </Link>
+              <p>By size</p>
+              <ul className={styles.sizes}>
+                {POSTER_SIZES.map((size) => (
+                  <li key={size}>
+                    <Link to={`/shop?size=${size}`}>
+                      <strong>{POSTER_LABEL[size]}</strong> {formatRupees(menu.prices[size])}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/wall/empty" className={styles.build}>
+                <img src={WALL_ROOMS[0].imageSmall} alt="" loading="lazy" />
+                <span className={styles.hung}>
+                  {menu.collections.slice(1, 4).map(({ slug, image }) => (
+                    <img key={slug} src={image} alt="" loading="lazy" />
+                  ))}
+                </span>
+                <strong>Build your own wall</strong>
+                <NextIcon />
+              </Link>
+            </div>
+            <CollectionLinks menu={menu} />
+          </div>
+        </div>
+      )}
+
+      {menu && (
+        <dialog ref={sheet} className={styles.sheet} aria-label="Menu">
+          <div className={styles.sheetTop}>
+            <Link to="/" className={styles.wordmark}>
+              <Mark />
+              Pro Posters
+            </Link>
+            <button type="button" className={styles.menuButton} aria-label="Close the menu" onClick={() => sheet.current!.close()}>
+              <CloseIcon />
+            </button>
+          </div>
+          <Link to="/shop" state={{ focusSearch: true }} className={styles.sheetSearch}>
+            <SearchIcon />
+            Poster, theme or wall code
+          </Link>
+          <nav aria-label="Menu" className={styles.sheetPages}>
+            <NavLink to="/shop">
+              Posters <span>{menu.total}</span>
+            </NavLink>
+            {PAGES.map(({ to, label }) => (
+              <NavLink key={to} to={to}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <h2 className={styles.sheetTitle}>Collections</h2>
+          <CollectionLinks menu={menu} />
+          <Link to="/wall/empty" className={`button ${styles.sheetBuild}`}>
+            Build your own wall
+          </Link>
+        </dialog>
+      )}
     </header>
+  );
+}
+
+/** Three posters on a wall. They change places under the mouse, like the walls in this shop. */
+const Mark = () => (
+  <svg viewBox="0 0 30 30" width="30" height="30" className={styles.mark} aria-hidden="true">
+    <rect x="1" y="9" width="7" height="12" rx="1.500" />
+    <rect x="10.500" y="3" width="9" height="24" rx="1.500" />
+    <rect x="22" y="9" width="7" height="12" rx="1.500" />
+  </svg>
+);
+
+/** Every collection with its first poster. */
+function CollectionLinks({ menu }: { menu: ShopMenu }) {
+  return (
+    <ul className={styles.collections}>
+      {menu.collections.map(({ slug, name, count, image }) => (
+        <li key={slug}>
+          <Link to={`/collections/${slug}`} prefetch="intent">
+            <img src={image} alt="" loading="lazy" width="210" height="297" />
+            <span>
+              <strong>{name}</strong>
+              <span>{count} posters</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+      <li>
+        <Link to="/collections" className={styles.allCollections}>
+          <span aria-hidden="true">
+            <NextIcon />
+          </span>
+          <strong>All collections</strong>
+        </Link>
+      </li>
+    </ul>
   );
 }

@@ -1,55 +1,84 @@
 import { Link } from 'react-router';
-import { CardPrint, StripPrint } from '~/components/photo-print';
+import { CollectionTiles, toTiles } from '~/components/collection-tiles';
+import { HERO_POSTERS, HeroWall, type HeroTheme } from '~/components/hero-wall';
+import { PackCard } from '~/components/pack-card';
+import packStyles from '~/components/pack-card.module.css';
+import { PhotoStudio } from '~/components/photo-studio';
 import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
-import { StarWall } from '~/components/star-wall';
-import { ThemeTiles, toThemes } from '~/components/theme-tiles';
-import { biggestFirst, WallCards } from '~/components/wall-cards';
+import { ShopFacts } from '~/components/shop-facts';
+import { WallDemo } from '~/components/wall-demo';
 import { shopData } from '~/data/index.server';
-import { visibleCollections } from '~/domain/catalogue';
+import { hangs, isListed, visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
+import type { PosterSize } from '~/domain/sizes';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
-const SHOWN = 8;
+/** The collections the hero goes through, one after another. Each needs HERO_POSTERS upright posters. */
+const HERO_THEMES = ['vijay', 'avengers', 'cinema', 'cricket', 'dhoni-kohli', 'spider-man', 'anime'];
+const NEW_PRINTS = [
+  'one-piece-the-crew', 'porsche-gt3', 'virat-18-back', 'five-faces',
+  'satoru-gojo', 'ronaldo-7', 'captain-america-newsprint', 'naruto-nine-tails',
+];
+/** The live wall on this page. The first ones hang there at the start. */
+const DEMO_WALL: readonly (readonly [string, PosterSize])[] = [
+  ['spider-man-red', 'a4'], ['smoke', 'a3'], ['virat-kohli-amber', 'a4'], ['zoro-red-sun', 'a3'],
+  ['porsche-racing', 'a4'], ['gojo-ink', 'a4'], ['isai', 'a4'], ['joker', 'a6'], ['cr7', 'a6'], ['winter-is-coming', 'a6'],
+  ['loki-yellow', 'a6'], ['hulk', 'a6'], ['worthy', 'a6'], ['heart-hands', 'a3'], ['tanjiro', 'a4'],
+];
+/** They run past in the first of the facts, in two rows. */
+const FACT_PRINTS = [
+  'boss', 'itachi', 'heart-hands', 'signing-off', 'loki-yellow', 'the-genius', 'ronaldo-7', 'isai-gnani',
+  'virat-kohli-goat', 'one-piece-the-crew', 'thalapathy-collage', 'porsche-gt3', 'spider-man-pop', 'dhanush', 'naruto-nine-tails', 'hulk',
+];
+const FACT_A6 = ['joker', 'hulk', 'winter-is-coming'];
 
 export async function loader() {
-  const [walls, products, collections, rules, stall] = await Promise.all([
+  const [walls, all, collections, rules, stall] = await Promise.all([
     shopData.walls(),
     shopData.products(),
     shopData.collections(),
     shopData.rules(),
     shopData.stall(),
   ]);
-  const wall = walls[0];
+  const products = all.filter(isListed);
   const shown = visibleCollections(collections, products);
-  const star = shown.find((collection) => collection.star);
-  if (!wall || !star?.star) throw new Error('The home page needs a wall and a star');
-  const starPosters = products.filter((product) => product.collections.includes(star.slug));
-  const bigWalls = biggestFirst(walls).slice(0, 3);
-  const themes = toThemes(shown, products);
   const pick = (slugs: readonly string[]) =>
     slugs.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
+  const heroThemes = HERO_THEMES.flatMap((wanted): HeroTheme[] => {
+    const collection = shown.find(({ slug }) => slug === wanted);
+    const inside = products.filter((product) => product.collections.includes(wanted));
+    // Only posters of which this is the main collection, so no poster comes back in the next theme
+    const posters = inside.filter((product) => hangs(product) && product.collections[0] === wanted).slice(0, HERO_POSTERS);
+    if (!collection || posters.length < HERO_POSTERS) return [];
+    const { slug, name } = collection;
+    return [{ slug, name, count: inside.length, posters: posters.map((product) => ({ slug: product.slug, image: product.imageSmall })) }];
+  });
+  if (heroThemes.length === 0) throw new Error('The home page needs a collection with enough posters');
+  // One pack of each theme, so the row shows the range
+  const packs = walls.filter(({ pack }) => pack);
+  const firstPacks = packs.filter((pack, at) => packs.findIndex(({ theme }) => theme === pack.theme) === at).slice(0, 4);
   return {
-    star: { slug: star.slug, name: star.name, ...star.star, count: starPosters.length },
-    starPosters: starPosters.slice(0, 4),
-    themes,
-    // Nothing the page already shows higher up
-    first: products
-      .filter(({ collections, image }) => !collections.includes(star.slug) && !themes.some(({ cover }) => cover === image))
-      .slice(0, SHOWN),
+    heroThemes,
+    packs: firstPacks,
+    packPrints: all.filter(({ slug }) => firstPacks.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),
+    packCount: packs.length,
+    tiles: toTiles(shown, products),
+    demo: DEMO_WALL.flatMap(([slug, size]) =>
+      pick([slug]).map(({ title, image, imageSmall }) => ({ product: { slug, title, image, imageSmall }, size })),
+    ),
+    fresh: pick(NEW_PRINTS),
+    factPrints: pick(FACT_PRINTS).map(({ imageSmall }) => imageSmall),
+    factA6: pick(FACT_A6).map(({ imageSmall }) => imageSmall),
     total: products.length,
-    wall,
-    bigWalls,
-    bigWallPrints: products.filter(({ slug }) => bigWalls.some((big) => big.defaultDesigns.includes(slug))),
-    layoutCount: walls.length,
+    shareImage: walls[0]?.shareImage,
     sizeSamples: {
       a3: pick(['smoke'])[0]?.image ?? '',
       a4: pick(['virat-kohli-amber'])[0]?.image ?? '',
       a6: pick(['winter-is-coming'])[0]?.image ?? '',
     },
-    photos: pick(['mirror-photo-mono', 'bicycle-ride', 'mirror-photo', 'meiyazhagan']).map(({ image }) => image),
     rules,
     stall,
   };
@@ -59,122 +88,94 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
     title: 'Posters of the stars, teams and heroes you love',
     description:
-      'Cinema, cricket, superhero, motorsport and anime posters in A3, A4 and A6, printed in Tamil Nadu. Order on WhatsApp.',
-    image: loaderData?.wall.shareImage,
+      'Cinema, cricket, superhero, motorsport and anime posters in A3, A4 and A6, combo packs and walls you build yourself. Printed in Tamil Nadu. Order on WhatsApp.',
+    image: loaderData?.shareImage,
     siteUrl: findSiteUrl(matches),
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { star, starPosters, themes, first, total, bigWalls, bigWallPrints, layoutCount, sizeSamples, photos, rules, stall } =
-    loaderData;
+  const { heroThemes, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeSamples, rules, stall } = loaderData;
   return (
     <main>
-      <section className={styles.hero} aria-labelledby="hero-title">
-        <div className={styles.stage}>
-          <div className={styles.intro}>
-            <h1 id="hero-title">Put your hero on the wall.</h1>
-            <p>Film, cricket and superhero posters from{'\u00a0'}{formatRupees(rules.poster.a6)}.</p>
-            <div className={styles.actions}>
-              <Link to="/shop" className="button">
-                Shop all posters
-              </Link>
-              <Link to="/wall" className="button button-quiet">
-                Build your wall
-              </Link>
-            </div>
-          </div>
-          <Link to={`/collections/${star.slug}`} className={styles.heroWall}>
-            <StarWall star={star} sizes="(min-width: 1024px) 88vw, 230vw" />
+      <HeroWall themes={heroThemes}>
+        <h1 id="hero-title">Put your hero on the wall.</h1>
+        <p>{total} posters from {formatRupees(rules.poster.a6)}. Buy one, take a pack, or build a whole wall.</p>
+        <div className={styles.actions}>
+          <Link to="/shop" className="button">
+            Shop all posters
           </Link>
+          <a href="#build" className="button button-quiet">
+            Build your wall
+          </a>
         </div>
-      </section>
+      </HeroWall>
 
-      <ul className={styles.promises} aria-label="How we work">
-        <li>Printed in Tamil Nadu</li>
-        <li>Order on WhatsApp, no login</li>
-        <li>Pay by UPI after we confirm</li>
-        <li>Free delivery from {formatRupees(rules.delivery.freeFrom)}</li>
-      </ul>
+      <div className={styles.build}>
+        <WallDemo id="build" pool={demo} rules={rules}>
+          <h2 id="build-title">Add a poster. The wall makes room.</h2>
+          <p>Tap any poster below. Every one finds its place by itself, close to real size.</p>
+        </WallDemo>
+      </div>
 
-      <section className="section" aria-labelledby="star-title">
+      <ShopFacts total={total} rules={rules} posters={factPrints} prints={factA6} />
+
+      <section className="section" aria-labelledby="packs-title">
         <div>
-          <div className={styles.heading}>
-            <h2 id="star-title">{star.name} posters</h2>
-            <Link to={`/collections/${star.slug}`} className="text-link">
-              See all {star.count}
+          <div className="heading">
+            <h2 id="packs-title">Combo packs</h2>
+            <Link to="/packs" className="button button-quiet">
+              All {packCount} packs
             </Link>
+            <p>A set that belongs together. Pick its size, add it with one tap, or change any poster in it.</p>
           </div>
-          <PrintGrid products={starPosters} prices={rules.poster} />
+          <div className={`${packStyles.cards} ${packStyles.rail}`}>
+            {packs.map((pack) => (
+              <PackCard key={pack.slug} pack={pack} products={packPrints} rules={rules} />
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className={styles.walls} aria-labelledby="walls-title">
+      <section className={`section ${styles.tight}`} aria-labelledby="collections-title">
         <div>
-          <div className={styles.heading}>
-            <h2 id="walls-title">Build your wall</h2>
-            <Link to="/wall" className="text-link">
-              All {layoutCount} layouts
-            </Link>
-          </div>
-          <p>Pick a layout, then swap any poster or fill it with one theme. You see the size and price as you go.</p>
-          <WallCards walls={bigWalls} products={bigWallPrints} rules={rules} />
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="themes-title">
-        <div>
-          <div className={styles.heading}>
-            <h2 id="themes-title">Shop by theme</h2>
-            <Link to="/collections" className="text-link">
+          <div className="heading">
+            <h2 id="collections-title">Who is on your wall?</h2>
+            <Link to="/collections" className="button button-quiet">
               All collections
             </Link>
           </div>
-          <ThemeTiles themes={themes} />
+          <CollectionTiles tiles={tiles} />
         </div>
       </section>
 
-      <section className={`section ${styles.next}`} aria-labelledby="prints-title">
+      <section className="section" aria-labelledby="prints-title">
         <div>
-          <div className={styles.heading}>
-            <h2 id="prints-title">More posters</h2>
-            <Link to="/shop" className="text-link">
+          <div className="heading">
+            <h2 id="prints-title">New prints</h2>
+            <Link to="/shop" className="button button-quiet">
               See all {total}
             </Link>
           </div>
-          <PrintGrid products={first} prices={rules.poster} />
+          <PrintGrid products={fresh} prices={rules.poster} />
         </div>
       </section>
 
-      <RealSizes rules={rules} images={sizeSamples} photos={photos} />
+      <RealSizes rules={rules} images={sizeSamples} />
 
-      <section className={styles.photos} aria-labelledby="photos-title">
-        <div className={styles.photoText}>
-          <h2 id="photos-title">Your own photos</h2>
-          <p>
-            Polaroid-style prints from {formatRupees(rules.card)} each, photo strips for {formatRupees(rules.strip)}, or
-            any photo as a poster.
-          </p>
-          <Link to="/customize" className="button button-quiet">
-            Print your photos
-          </Link>
-        </div>
-        <div className={styles.photoPrints} role="img" aria-label="Two Polaroid-style prints and a photo strip">
-          <div className={styles.card}><CardPrint photo={photos[1] ?? ''} /></div>
-          <div className={styles.strip}><StripPrint photos={photos} caption="Batch of 2026" /></div>
-          <div className={styles.card}><CardPrint photo={photos[2] ?? ''} /></div>
-        </div>
-      </section>
+      <PhotoStudio rules={rules} />
 
       <section className="section" aria-labelledby="order-title">
-        <div className={styles.order}>
-          <h2 id="order-title">Order on WhatsApp</h2>
+        <div>
+          <div className="heading">
+            <h2 id="order-title">Order in three steps</h2>
+          </div>
           <ol className={styles.steps}>
             <li>
               <h3>Fill your bag</h3>
               <p>No login needed.</p>
             </li>
             <li>
-              <h3>Send the order</h3>
+              <h3>Send it on WhatsApp</h3>
               <p>We open WhatsApp with the message already written.</p>
             </li>
             <li>
@@ -182,7 +183,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <p>You get a UPI request with the final amount.</p>
             </li>
           </ol>
-          <dl className={styles.facts}>
+          <dl className={styles.delivery}>
             <div>
               <dt>Delivery</dt>
               <dd>
