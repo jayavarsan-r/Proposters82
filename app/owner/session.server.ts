@@ -3,12 +3,13 @@ import { z } from 'zod';
 import type { LiveEnv } from '~/config/env';
 import { env } from '~/config/env.server';
 import { connectSupabase, SupabaseError, type Supabase } from '~/supabase/client.server';
+import { OWNER_COOKIE } from './cookie';
 
 const TWO_WEEKS = 14 * 24 * 60 * 60;
 const A_MINUTE = 60;
 
 /** Only the server can read it. Supabase signs what is inside, so it needs no seal of ours. */
-const sessionCookie = createCookie('pp-owner', {
+const sessionCookie = createCookie(OWNER_COOKIE, {
   httpOnly: true,
   secure: env.SITE_URL.startsWith('https:'),
   sameSite: 'lax',
@@ -45,14 +46,14 @@ export interface Visitor {
  * The parts of a page are loaded side by side, each with the same cookie. A refresh token works once, so they share
  * one renewal. It is kept for a few seconds, for the part that comes a little later.
  */
-const renewals = new Map<string, ReturnType<typeof keepSession>>();
+const renewals = new Map<string, { renewal: ReturnType<typeof keepSession>; until: number }>();
+const SHARED_FOR = 15;
 function renew(refresh: string, supabase: Supabase) {
+  for (const [key, { until }] of renewals) if (until < now()) renewals.delete(key);
   const going = renewals.get(refresh);
-  if (going) return going;
+  if (going) return going.renewal;
   const renewal = supabase.auth('/token?grant_type=refresh_token', { body: { refresh_token: refresh } }).then(keepSession);
-  renewals.set(refresh, renewal);
-  const forget = () => setTimeout(() => renewals.delete(refresh), 10_000).unref();
-  renewal.then(forget, forget);
+  renewals.set(refresh, { renewal, until: now() + SHARED_FOR });
   return renewal;
 }
 

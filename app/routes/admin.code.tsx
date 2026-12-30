@@ -8,12 +8,15 @@ import { SupabaseError, type Supabase } from '~/supabase/client.server';
 import type { Route } from './+types/admin.code';
 
 const userSchema = z.object({
+  id: z.string(),
   factors: z.array(z.object({ id: z.string(), factor_type: z.string(), status: z.enum(['verified', 'unverified']) })).default([]),
 });
 const newFactorSchema = z.object({ id: z.string(), totp: z.object({ qr_code: z.string(), secret: z.string() }) });
 
-const readApps = async (supabase: Supabase, token: string) =>
-  userSchema.parse(await supabase.auth('/user', { method: 'GET', token })).factors.filter(({ factor_type: type }) => type === 'totp');
+async function readApps(supabase: Supabase, token: string) {
+  const { id, factors } = userSchema.parse(await supabase.auth('/user', { method: 'GET', token }));
+  return { login: id, apps: factors.filter(({ factor_type: type }) => type === 'totp') };
+}
 
 async function requireFirstStep(request: Request) {
   const portal = openPortal();
@@ -25,7 +28,7 @@ async function requireFirstStep(request: Request) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, token, headers } = await requireFirstStep(request);
-  const apps = await readApps(supabase, token);
+  const { apps } = await readApps(supabase, token);
   return data({ known: apps.some(({ status }) => status === 'verified') }, { headers });
 }
 
@@ -33,7 +36,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const { supabase, env, token, headers } = await requireFirstStep(request);
   const form = await request.formData();
-  const apps = await readApps(supabase, token);
+  const { login, apps } = await readApps(supabase, token);
 
   if (form.get('step') === 'connect') {
     // Otherwise the password alone would be enough to connect another app
@@ -49,7 +52,9 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const refuse = (problem: string, status: number) => data({ picture: null, secret: null, problem }, { status, headers });
-  if (!(await mayGoOn('signIn', request, supabase, env))) return refuse('That was a lot of tries. Wait 15 minutes, then try again.', 429);
+  // Also by login: six digits are few enough to guess from many addresses
+  const allowed = (await mayGoOn('signIn', request, supabase, env)) && (await mayGoOn('signIn', request, supabase, env, login));
+  if (!allowed) return refuse('That was a lot of tries. Wait 15 minutes, then try again.', 429);
   const code = String(form.get('code') ?? '').replace(/\s/g, '');
   const app = apps.find(({ status }) => status === 'verified') ?? apps[0];
   if (!app || !/^\d{6}$/.test(code)) return refuse('The code has 6 digits.', 400);

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { storedPicture } from '~/data/pictures';
 import { mayTakePhotos } from '~/domain/photo-upload';
@@ -24,7 +23,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (!body.success) return reply({ problem: body.error.issues[0]?.message ?? 'Something is missing.' });
   if (body.data.do === 'start') {
     if (!mayTakePhotos(z.int().parse(await supabase.asServer('storage_used')), THREE_PICTURES)) return reply({ problem: 'The store is full. See Storage for what to do.' });
-    const picture = `${randomUUID()}.${body.data.type}`;
+    const picture = `${crypto.randomUUID()}.${body.data.type}`;
     const links = await Promise.all(PICTURE_WIDTHS.map((width) => supabase.pictures.uploadLink(storedPicture(picture, width))));
     return reply({ picture, links, keep: supabase.pictures.cacheControl });
   }
