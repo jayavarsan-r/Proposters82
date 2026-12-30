@@ -10,7 +10,7 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 ## Current stage
 
 **Stage 8, the launch**: help pages, five counted events, speed, accessibility, security and the guides, on branch
-`stage-8-launch` (cut from `stage-7-owner-portal`), waiting for the owner's review and for the choice of the live host.
+`stage-8-launch` (cut from `stage-7-owner-portal`), waiting for the owner's review. The live host is Vercel: free while only the owner tests, then Pro (decision 53).
 Nothing is live, and nothing has run against a real Supabase project. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 

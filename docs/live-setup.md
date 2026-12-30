@@ -155,7 +155,10 @@ The order matters. Nothing here is done yet.
    `/privacy` and `/contact`. We wrote them to fit what the shop does. We are no lawyers.
 4. **Host it.** Vercel is ready: import the repository, choose the branch `main`, and add every name of the table above
    under Environment Variables, for Production. `SITE_URL` is the final address. Its free plan is
-   [not for shops](https://vercel.com/legal/terms), so this needs Pro.
+   [not for shops](https://vercel.com/legal/terms), so this needs Pro. To test it alone, the free plan is enough:
+   - Settings, Deployment Protection, Vercel Authentication, also for production: then only you can open it. Whether the daily
+     job still gets through was not tried.
+   - Settings, Functions, Function Regions: Mumbai. A new project starts in Washington, far from the database.
 5. **Add your domain** at the host, then the same domain in the Turnstile widget. Change `SITE_URL`, and build again.
 6. **Try it like a customer**, with a phone that is not on your Wi-Fi: the list below.
 7. **Order once for real**, with a photo, from the bag to the printed sheet. Then cancel it and delete nothing by hand.

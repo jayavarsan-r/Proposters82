@@ -412,3 +412,10 @@ Choices that are hard to change later.
   one although a sharp screen could show more: it is a third of the size.
 - The Tamil letters (196 KB) load only on a page that has some. The ₹ sign comes from a file of 5 KB.
 - On a slow 4G line in an emulated phone, the main picture went from 3.0 to 1.9 s on the home page and from 5.5 to 1.5 s in the shop.
+
+## 53. Vercel is the live host: free while only the owner tests, then Pro
+
+- **Choice:** the owner chose this on 30 December 2026. No real customer orders before Pro: the free plan is not for shops.
+- **Rejected:** Cloudflare. Its free plan allows 10 ms of processor time for a request, and saving an order took about 23 ms on
+  a Mac. Its paid plan would need an adapter that nobody has written yet.
+- The test runs in live mode from the start. A demo on a public address would open the real WhatsApp for orders it never saves.
