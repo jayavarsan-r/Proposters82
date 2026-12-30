@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { CardPrint } from '~/components/photo-print';
+import { PhotoItemRow } from '~/components/photo-item-row';
+import { Stepper } from '~/components/stepper';
 import { WallPicture } from '~/components/wall-picture';
 import { shopData } from '~/data/index.server';
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
 import { priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
-import { FINISHED, POSTER_LABEL } from '~/domain/sizes';
+import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
-import { MOST_OF_ONE, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
+import { hasPhotos, photosFor, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
 import { useLastOrder } from '~/lib/last-order';
+import { paperOf } from '~/lib/own-photos';
+import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { productLink } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
+import { SAMPLE_PHOTOS, samplePicture } from '~/lib/photos';
 import { startingWall, wallLink } from '~/lib/wall-link';
 import { describeBlocker, type OrderRequest, type OrderResult } from '~/orders/order';
 import type { Route } from './+types/cart';
@@ -45,17 +51,21 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const [handover, setHandover] = useState<Handover>('delivery');
   const [firstName, setFirstName] = useState('');
   const [pin, setPin] = useState('');
+  const [mayPrint, setMayPrint] = useState(false);
+  const box = usePhotoBox();
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [sending, setSending] = useState(false);
   const inFlight = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
   const pinField = useRef<HTMLInputElement>(null);
+  const rightsField = useRef<HTMLInputElement>(null);
   const problem = useRef<HTMLParagraphElement>(null);
 
   // Takes the customer to the message. An effect runs after React has drawn it, so it is there.
   useEffect(() => {
     if (answer?.result.status === 'fieldErrors') {
-      (answer.result.errors.firstName ? nameField : pinField).current?.focus();
+      const { firstName: name, pin: code } = answer.result.errors;
+      (name ? nameField : code ? pinField : rightsField).current?.focus();
     } else if (answer) {
       problem.current?.focus();
     }
@@ -86,7 +96,11 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { groups, gone } = readBag(items, walls, products);
+  const { groups, gone } = readBag(items, walls, [...products, ...ownProducts(box)]);
+  const isMissing = (item: (typeof items)[number]) =>
+    box.status !== 'opening' && photosFor(item, box.cuts).some((id) => !box.photos.some((photo) => photo.id === id));
+  const missing = items.some(isMissing);
+  const withPhotos = hasPhotos(items);
   const about = JSON.stringify([items, handover]);
   const result = answer?.about === about ? answer.result : null;
   const changedQuote = result?.status === 'priceChanged' ? result.quote : null;
@@ -96,19 +110,21 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const problemText =
     result?.status === 'refused' ? result.message
     : result?.status === 'failed' ? NOT_SAVED
-    : quote.blockers.map(describeBlocker).join(' ');
+    : [...(missing ? ['A photo in your bag is not on this phone any more.'] : []), ...quote.blockers.map(describeBlocker)].join(' ');
+  const offerFour = quote.canAddPhotos && !items.some(({ kind }) => kind === 'addOn');
+  const onlyQuote = quote.quoteNeeded && quote.knownTotal === 0;
 
   async function send(event: FormEvent) {
     event.preventDefault();
     // A ref, because a second tap can arrive before the disabled button is on screen.
     if (inFlight.current) return;
-    if (quote.blockers.length > 0) {
+    if (quote.blockers.length > 0 || missing) {
       problem.current?.focus();
       return;
     }
     inFlight.current = true;
     setSending(true);
-    const request: OrderRequest = { items, handover, firstName, pin, shownTotal: quote.knownTotal };
+    const request: OrderRequest = { items, handover, firstName, pin, mayPrint, shownTotal: quote.knownTotal };
     let next: Answer['result'];
     try {
       const response = await fetch('/api/orders', {
@@ -138,17 +154,20 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         <ul className={styles.groups}>
           {groups.map((group) => {
             const { id } = group.item;
-            return group.kind === 'wall' ? (
-              <WallItemRow key={id} group={group} rules={rules} onRemove={() => remove(id)} />
-            ) : (
-              <PosterItemRow
-                key={id}
-                group={group}
-                rules={rules}
-                onRemove={() => remove(id)}
-                onQuantity={(quantity) => setQuantity(id, quantity)}
-              />
-            );
+            const row = {
+              rules,
+              missing: isMissing(group.item),
+              onRemove: () => remove(id),
+              onQuantity: (quantity: number) => setQuantity(id, quantity),
+            };
+            switch (group.kind) {
+              case 'wall':
+                return <WallItemRow key={id} group={group} {...row} />;
+              case 'poster':
+                return <PosterItemRow key={id} group={group} {...row} />;
+              case 'photos':
+                return <PhotoItemRow key={id} group={group} photos={box.photos} classes={ROW} {...row} />;
+            }
           })}
           {gone.map((item) => (
             <li key={item.id} className={styles.gone}>
@@ -163,9 +182,21 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ul>
-        <Link to="/shop" className={`text-link ${styles.more}`}>
-          Add more posters
-        </Link>
+        {offerFour && (
+          <Link to="/customize/prints?four=1" className={styles.offer}>
+            <span>
+              <strong>Add 4 of your photos for {formatRupees(rules.cardAddOn)}</strong>
+              Polaroid-style, with a caption. Only next to a poster or a wall.
+            </span>
+            <span className={styles.offerCards} aria-hidden="true">
+              {[1, 5].map((photo) => <CardPrint key={photo} picture={samplePicture(SAMPLE_PHOTOS[photo]!.small)} />)}
+            </span>
+          </Link>
+        )}
+        <div className={styles.more}>
+          <Link to="/shop" className="text-link">Add more posters</Link>
+          <Link to="/customize" className="text-link">Print your photos</Link>
+        </div>
       </div>
 
       <form id="order" className={styles.form} onSubmit={send} noValidate>
@@ -214,8 +245,29 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
           )}
         </div>
 
+        {withPhotos && (
+          <div className={styles.rights}>
+            <label>
+              <input
+                ref={rightsField}
+                type="checkbox"
+                checked={mayPrint}
+                onChange={(event) => setMayPrint(event.target.checked)}
+                aria-invalid={Boolean(errors.mayPrint) && !mayPrint}
+                aria-describedby={errors.mayPrint ? 'rights-error rights-help' : 'rights-help'}
+              />
+              These photos are mine, or I have permission to print them.
+            </label>
+            {errors.mayPrint && !mayPrint && <p id="rights-error" className={styles.error}>{errors.mayPrint}</p>}
+            <p id="rights-help" className={styles.help}>
+              We delete them 14 days after delivery, or after 7 days if you do not confirm. An order you do not finish: after 24 hours.
+            </p>
+          </div>
+        )}
+
         <dl className={styles.totals}>
-          <div><dt>Prints</dt><dd>{formatRupees(quote.prints)}</dd></div>
+          {!onlyQuote && <div><dt>Prints</dt><dd>{formatRupees(quote.prints)}</dd></div>}
+          {quote.quoteNeeded && <div><dt>Custom design</dt><dd>Quote needed</dd></div>}
           {handover === 'delivery' && (
             <div><dt>Delivery</dt><dd>{quote.delivery === 0 ? 'Free' : quote.delivery === null ? 'With your quote' : formatRupees(quote.delivery)}</dd></div>
           )}
@@ -240,7 +292,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
       {/* Outside the form, so on a phone it stays in reach along the whole bag */}
       <div className={styles.finish}>
         <p>
-          <span>Total</span> {formatRupees(quote.knownTotal)}
+          <span>{quote.quoteNeeded && !onlyQuote ? 'Total + quote' : 'Total'}</span> {onlyQuote ? 'Quote needed' : formatRupees(quote.knownTotal)}
         </p>
         <button type="submit" form="order" className="button" disabled={sending || gone.length > 0}>
           {sending ? 'Checking your order…' : changedQuote ? `Accept ${formatRupees(changedQuote.knownTotal)}` : 'Order on WhatsApp'}
@@ -253,38 +305,49 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
 interface RowProps<Group> {
   group: Group;
   rules: ShopRules;
+  /** A photo it needs is not on this phone. */
+  missing: boolean;
   onRemove: () => void;
 }
+
+const ROW = {
+  group: styles.group!,
+  actions: styles.actions!,
+  remove: styles.remove!,
+  price: styles.price!,
+  error: styles.error!,
+};
+const PHOTO_GONE = 'A photo is not on this phone any more. Edit this and pick another.';
 
 function PosterItemRow({
   group: { item, product },
   rules,
+  missing,
   onRemove,
   onQuantity,
 }: RowProps<PosterGroup> & { onQuantity: (quantity: number) => void }) {
   const { size, quantity } = item;
   const name = `${product.title}, ${POSTER_LABEL[size]}`;
+  const editOwn = product.own && `/customize/poster?edit=${encodeURIComponent(item.id)}`;
   return (
     <li className={styles.group}>
-      <div className={styles.single} data-size={size}>
+      <div className={styles.single} data-size={size} data-wide={product.wide}>
         <img src={product.imageSmall} alt="" />
       </div>
       <div>
         <h2>
-          <Link to={productLink(product.slug, size)}>{name}</Link>
+          <Link to={editOwn ?? productLink(product.slug, size)}>{name}</Link>
         </h2>
-        <p>{formatSizeCm(FINISHED[size])}</p>
-        {product.enlarged?.includes(size) && <p>{ENLARGED}</p>}
+        <p>{formatSizeCm(paperOf(size, product.wide === true))}</p>
+        {product.enlarged?.includes(size) && <p>{product.own ? 'A little soft up close in this size.' : ENLARGED}</p>}
+        {missing && <p className={styles.error}>{PHOTO_GONE}</p>}
         <div className={styles.actions}>
-          <div className={styles.stepper} role="group" aria-label={`How many of ${name}`}>
-            <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => onQuantity(quantity - 1)}>
-              −
-            </button>
-            <output>{quantity}</output>
-            <button type="button" aria-label="One more" disabled={quantity >= MOST_OF_ONE} onClick={() => onQuantity(quantity + 1)}>
-              +
-            </button>
-          </div>
+          <Stepper label={`How many of ${name}`} value={quantity} onChange={onQuantity} />
+          {editOwn && (
+            <Link to={editOwn} className="text-link">
+              Edit<span className="visually-hidden"> {name}</span>
+            </Link>
+          )}
           <button type="button" className={styles.remove} onClick={onRemove}>
             Remove<span className="visually-hidden"> {name}</span>
           </button>
@@ -298,7 +361,7 @@ function PosterItemRow({
 const wallName = (template: WallTemplate, free: boolean) =>
   template.slug === EMPTY_WALL.slug ? 'Your own wall' : `${template.name} ${template.pack ? 'pack' : 'wall'}${free ? ', your version' : ''}`;
 
-function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
+function WallItemRow({ group, rules, missing, onRemove }: RowProps<WallGroup>) {
   const { item, template, prints } = group;
   const { free = null } = item;
   const sizes = sizesOf(template, free);
@@ -323,7 +386,8 @@ function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
       <div>
         <h2>{name}</h2>
         <p>{formatSizeCm(layout.size)}</p>
-        {prints.some((product, slot) => product.enlarged?.includes(sizes[slot]!)) && (
+        {missing && <p className={styles.error}>{PHOTO_GONE}</p>}
+        {prints.some((product, slot) => !product.own && product.enlarged?.includes(sizes[slot]!)) && (
           <p>Some prints are bigger than their original design. We check them before we print.</p>
         )}
         <ul>
