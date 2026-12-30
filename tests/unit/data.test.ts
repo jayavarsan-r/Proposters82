@@ -59,6 +59,12 @@ describe('settings', () => {
     });
   });
 
+  it('takes the address of Supabase in both forms that it shows', () => {
+    for (const end of ['', '/', '/rest/v1/']) {
+      expect(parseEnv({ ...live, SUPABASE_URL: `https://example.supabase.co${end}` })).toMatchObject({ SUPABASE_URL: 'https://example.supabase.co' });
+    }
+  });
+
   it('never picks a mode by itself', () => {
     expect(() => parseEnv({ SITE_URL: 'https://example.com' })).toThrow('APP_MODE');
   });

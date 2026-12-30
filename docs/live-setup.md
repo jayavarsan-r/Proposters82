@@ -52,7 +52,9 @@ do not work here.
 
 3. **Close the door for strangers.** Supabase, Authentication, Sign In / Providers: turn off "Allow new
    users to sign up".
-4. **Make the Turnstile widget.** Mode "Managed". Add the shop's domain, and `localhost` for trying it out.
+4. **Make the Turnstile widget.** Mode "Managed". Add the shop's domain, and `localhost` for trying it out. For a test alone,
+   [Cloudflare's test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) do without an account. They let
+   everybody through, so `npm run check-live` keeps saying TO DO until your own are there.
 5. **Fill `.env`**, as above.
 6. **Add the designs, walls and prices.** Safe to run again after new designs.
 

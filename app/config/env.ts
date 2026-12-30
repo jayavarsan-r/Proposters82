@@ -11,7 +11,8 @@ const envSchema = z.discriminatedUnion('APP_MODE', [
   z.object({
     APP_MODE: z.literal('live'),
     SITE_URL: siteUrl,
-    SUPABASE_URL: siteUrl,
+    // Supabase also shows it with /rest/v1/ at its end
+    SUPABASE_URL: siteUrl.transform((url) => new URL(url).origin),
     SUPABASE_PUBLISHABLE_KEY: supabaseKey('publishable'),
     SUPABASE_SECRET_KEY: supabaseKey('secret'),
     TURNSTILE_SITE_KEY: key,

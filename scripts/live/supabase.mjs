@@ -5,7 +5,7 @@ if (missing.length > 0) {
   console.error(`These settings are missing: ${missing.join(', ')}. Copy .env.example to .env and fill them in.`);
   process.exit(1);
 }
-const address = process.env.SUPABASE_URL.replace(/\/+$/, '');
+const address = new URL(process.env.SUPABASE_URL).origin;
 
 /** Answers with { ok, status, body }. `key` is 'secret' or 'publishable'. */
 export async function ask(path, { key = 'secret', method = 'POST', body } = {}) {

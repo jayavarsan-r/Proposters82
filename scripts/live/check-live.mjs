@@ -29,6 +29,7 @@ const checks = [
   ['Pictures of new designs are public', state.picturesPublic === true, 'Supabase, Storage, design-pictures: turn on "Public bucket"'],
   ['The daily job has a long secret', (process.env.CRON_SECRET ?? '').length >= 16, 'Make one with: openssl rand -hex 32. Then set CRON_SECRET'],
   ['The Turnstile secret works', robot !== null && !robot['error-codes']?.some((code) => code.includes('secret')), 'Check TURNSTILE_SECRET_KEY'],
+  ['The robot check is a real one', !/^[123]x0{10}/.test(process.env.TURNSTILE_SECRET_KEY ?? ''), 'These are Cloudflare\'s test keys, which let everybody through. Fine for a test alone. Before customers come, make your own widget'],
   [`${Math.round(used / 1024 / 1024)} MB stored. New photos stop at 900 MB`, used < 700 * 1024 * 1024, 'Shorten the deletion times in the portal, under Settings'],
 ];
 for (const [name, good, help] of checks) console.log(good ? `  ok    ${name}` : `  TO DO ${name}\n        ${help}`);
