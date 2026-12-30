@@ -197,6 +197,11 @@ export async function startStandIn({ db, as, call }: Database, { port = 0, host 
     }
     // Plays the address that starts a new build of the shop
     if (pathname === '/stand-in/build') return { json: { builds: request.method === 'POST' ? ++builds : builds } };
+    // As if nobody had connected an authenticator app yet
+    if (pathname === '/stand-in/forget-apps') {
+      factors.length = 0;
+      return { json: true };
+    }
     if (pathname === '/stand-in/files') return { json: [...files.keys()] };
     if (pathname === '/stand-in/code') return { json: codeFor(searchParams.get('secret')!) };
 

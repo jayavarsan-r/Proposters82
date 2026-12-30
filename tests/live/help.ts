@@ -12,7 +12,7 @@ export async function sql<Row = Record<string, unknown>>(text: string, params: u
 
 export const startClean = () =>
   sql(`with a as (delete from public.orders), b as (delete from public.checkout_sessions), c as (delete from public.request_limits),
-       d as (delete from storage.objects)
+       d as (delete from storage.objects), e as (delete from public.print_sheets), f as (delete from public.job_runs)
        update public.settings set whatsapp_number = '919876543210', rules = jsonb_set(rules, '{poster,a3}', '9900')`);
 
 /** Stands in for Cloudflare's script: a new token each time, and never the same one twice. */
@@ -49,4 +49,18 @@ export async function fillForm(page: Page, { pickup = false } = {}) {
 }
 export const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on WhatsApp' });
 export const saved = (page: Page) => expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is saved.', { timeout: 15_000 });
+/** Through the whole sign-in, as an owner who connects an app for the first time. */
+export async function openPortal(page: Page, path = '/admin') {
+  await fetch(`${STAND_IN}/stand-in/forget-apps`);
+  await page.goto('/admin/sign-in');
+  await page.getByLabel('Email').fill('owner@example.com');
+  await page.getByLabel('Password').fill('only for the stand-in');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Connect my app' }).click();
+  const secret = await page.getByText(/^[A-Z2-7]{32}$/).textContent();
+  await page.getByLabel('6-digit code from your app').fill((await (await fetch(`${STAND_IN}/stand-in/code?secret=${secret}`)).json()) as string);
+  await page.getByRole('button', { name: 'Go to the portal' }).click();
+  await expect(page).toHaveURL('/admin');
+  if (path !== '/admin') await page.goto(path);
+}
 export const isWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

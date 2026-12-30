@@ -54,8 +54,10 @@ test('an owner connects an app, sees orders, and needs the code again next time'
   await page.getByRole('button', { name: 'Go to the portal' }).click();
 
   await expect(page).toHaveURL('/admin');
-  await expect(page.getByRole('listitem').filter({ hasText: reference })).toContainText('₹298');
-  await expect(page.getByRole('listitem').filter({ hasText: reference })).toContainText('Awaiting message');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+  await page.goto('/admin/orders');
+  await expect(page.getByRole('link', { name: reference })).toContainText('₹298');
+  await expect(page.getByRole('link', { name: reference })).toContainText('Awaiting message');
   await checkScreen(page);
   const cookie = (await page.context().cookies()).find(({ name }) => name === 'pp-owner')!;
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });

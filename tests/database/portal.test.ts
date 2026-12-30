@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { liveShopData } from '~/data/live';
 import { rupees } from '~/domain/money';
 import { ORDER_STAGES, stageProblem, type OrderState } from '~/domain/order-stage';
+import { runDailyJob, saveBackup } from '~/owner/daily.server';
 import type { Claims } from '../stand-in/database';
 import { catalogue, FOUR, openShop, photo, request, withFour, type Shop } from './help';
 
@@ -273,6 +274,19 @@ describe('the shop in the portal', () => {
     await portal('save_settings', { p_settings: JSON.stringify({ rules: { card: 1500 }, sheetMargin: 400, templates: [{ slug: 'a3Short', on: false }] }) });
   });
 
+  it('forgets the print file that a new picture replaced', async () => {
+    const file = (madeFor: string, name: string) => ({ madeFor, name, bytes: 5, sha256: 'c'.repeat(64), width: 3508, height: 4961 });
+    const one = design();
+    const files = async () => ((await portal('read_design', { p_id: one.id })) as { files: { name: string }[] }).files.map(({ name }) => name);
+    await save({ ...one, files: [file('a3', 'old.png')] });
+    expect(await files()).toEqual(['old.png']);
+    await save({ ...one, title: 'Without a word about files' });
+    expect(await files()).toEqual(['old.png']);
+    await save({ ...one, files: [file('a4', 'new.png')] });
+    expect(await files()).toEqual(['new.png']);
+    expect(await portal('delete_design', { p_id: one.id })).toBe(one.picture);
+  });
+
   it('registers print files by the name of the design', async () => {
     const file = { madeFor: 'a3', name: 'smoke.a3.png', bytes: 5, sha256: 'b'.repeat(64), width: 3508, height: 4961 };
     expect(await portal('save_print_files', { p_files: JSON.stringify([{ slug: 'smoke', ...file }, { slug: 'nobody', ...file }]) })).toBe(1);
@@ -347,6 +361,43 @@ describe('the daily job', () => {
       await other.standIn.close();
     }
   }, 60_000);
+
+  it('deletes the files, makes one backup, and does no harm when it runs again', async () => {
+    const reference = await shop.order(request({ items: withFour, photos: FOUR, shownTotal: rupees(347) }));
+    const before = shop.standIn.files.size;
+    expect(before).toBeGreaterThan(0);
+    await age('orders', 'created_at', 8);
+    const first = await runDailyJob(shop.supabase);
+    expect(first).toEqual({ photosDeleted: before, backup: expect.stringMatching(/^pro-posters-\d{4}-\d{2}-\d{2}\.json$/), problems: [] });
+    expect([...shop.standIn.files.keys()]).toEqual([`backups/${first.backup}`]);
+    expect((await read(reference)).events.map(({ event }) => event)).toContain('photosDeleted');
+    expect(await runDailyJob(shop.supabase)).toEqual({ photosDeleted: 0, backup: null, problems: [] });
+    // The backup is no customer photo, and stays
+    expect(shop.standIn.files.size).toBe(1);
+  });
+
+  it('writes down what failed, and does the rest', async () => {
+    await shop.order(request({ items: withFour, photos: FOUR, shownTotal: rupees(347) }));
+    await age('orders', 'created_at', 8);
+    await shop.database.db.exec('alter function public.note_deleted(text[]) rename to note_deleted_away');
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const broken = await runDailyJob(shop.supabase);
+    quiet.mockRestore();
+    await shop.database.db.exec('alter function public.note_deleted_away(text[]) rename to note_deleted');
+    expect(broken).toMatchObject({ photosDeleted: 0, backup: expect.any(String), problems: ['Some photos could not be deleted.'] });
+    expect(await portal('portal_state')).toMatchObject({ lastJob: { finished: true, problems: broken.problems } });
+    expect((await runDailyJob(shop.supabase)).problems).toEqual([]);
+    expect(await due()).toBe(0);
+  });
+
+  it('keeps the last four weekly copies, and one from the button', async () => {
+    for (const day of ['2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26', '2026-02-02']) await shop.supabase.backups.save(`pro-posters-${day}.json`, {});
+    await shop.supabase.backups.save('pro-posters-2026-02-03-by-hand.json', {});
+    const weekly = await saveBackup(shop.supabase, 'weekly');
+    const byHand = await saveBackup(shop.supabase, 'byHand');
+    expect(await shop.supabase.backups.list()).toEqual(expect.arrayContaining([weekly, byHand, 'pro-posters-2026-02-02.json', 'pro-posters-2026-01-26.json', 'pro-posters-2026-01-19.json']));
+    expect(await shop.supabase.backups.list()).toHaveLength(5);
+  });
 
   it('asks for a backup once a week', async () => {
     const run = async () => (await shop.supabase.asServer('start_job')) as { run: number; backupDue: boolean };
