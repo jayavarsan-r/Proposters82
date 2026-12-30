@@ -1,7 +1,9 @@
 import type { Product } from '~/domain/catalogue';
 
-const large = import.meta.glob<string>('/assets/posters/*.jpg', { eager: true, query: '?url', import: 'default' });
-const small = import.meta.glob<string>('/assets/posters/small/*.jpg', { eager: true, query: '?url', import: 'default' });
+const large = import.meta.glob<string>('/assets/posters/*.webp', { eager: true, query: '?url', import: 'default' });
+const small = import.meta.glob<string>('/assets/posters/small/*.webp', { eager: true, query: '?url', import: 'default' });
+// Link previews: some apps do not read WebP
+const shared = import.meta.glob<string>('/assets/posters/*.jpg', { eager: true, query: '?url', import: 'default' });
 const walls = import.meta.glob<string>('/assets/wall-previews/*.jpg', { eager: true, query: '?url', import: 'default' });
 
 function fileOf(files: Record<string, string>, path: string): string {
@@ -30,15 +32,18 @@ export function withPictures({ picture, ...design }: Design, address: (path: str
 
 /** For the portal's lists. Null for a picture that this build does not have. */
 export const smallPicture = (picture: string, address: (path: string) => string = (path) => path): string | null =>
-  isStored(picture) ? address(storedPicture(picture, 400)) : (small[`/assets/posters/small/${picture}.jpg`] ?? null);
+  isStored(picture) ? address(storedPicture(picture, 400)) : (small[`/assets/posters/small/${picture}.webp`] ?? null);
 
 /** The largest web copy, to look at closely. */
 export const largePicture = (picture: string, address: (path: string) => string = (path) => path): string | null =>
-  isStored(picture) ? address(storedPicture(picture, 1600)) : (large[`/assets/posters/${picture}.jpg`] ?? null);
+  isStored(picture) ? address(storedPicture(picture, 1600)) : (large[`/assets/posters/${picture}.webp`] ?? null);
 
 function bundledPictures(picture: string): Pick<Product, 'image' | 'imageSmall' | 'shareImage'> {
-  const image = fileOf(large, `/assets/posters/${picture}.jpg`);
-  return { image, imageSmall: fileOf(small, `/assets/posters/small/${picture}.jpg`), shareImage: image };
+  return {
+    image: fileOf(large, `/assets/posters/${picture}.webp`),
+    imageSmall: fileOf(small, `/assets/posters/small/${picture}.webp`),
+    shareImage: fileOf(shared, `/assets/posters/${picture}.jpg`),
+  };
 }
 
 /** Made by `npm run share-pictures`. Null for a wall that is newer than the last run. */

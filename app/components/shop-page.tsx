@@ -186,7 +186,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
           </ul>
         )}
 
-        {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} />}
+        {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} first />}
 
         {shown.length === 0 && found.walls.length === 0 && (
           <div className={styles.empty}>

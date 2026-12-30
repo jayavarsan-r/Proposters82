@@ -5,6 +5,7 @@ import { formatRupees, type Paise } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { useBag } from '~/lib/bag';
+import { posterSet } from '~/lib/poster-image';
 import { productLink } from '~/lib/shop-link';
 import { CheckIcon, PlusIcon } from './icons';
 import styles from './print-grid.module.css';
@@ -14,23 +15,29 @@ interface PrintGridProps {
   prices: ShopRules['poster'];
   /** Shows the price of this size only, opens the poster in it, and adds it with one tap. */
   size?: PosterSize | null;
+  /** The first thing on its page, so its first posters load at once. */
+  first?: boolean;
 }
 
-export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
+/** One row on a laptop, two on a phone. */
+const AT_ONCE = 4;
+
+export function PrintGrid({ products, prices, size = null, first = false }: PrintGridProps) {
   const priceOf = (product: Product, sold: PosterSize) => product.prices?.[sold] ?? prices[sold];
   return (
     <ul className={styles.grid}>
-      {products.map((product) => {
+      {products.map((product, at) => {
         const cheapest = Math.min(...product.sizes.map((sold) => priceOf(product, sold)));
         return (
           <li key={product.slug}>
             <div className={styles.paper} data-wide={product.wide}>
               <img
                 src={product.imageSmall}
-                srcSet={`${product.imageSmall} 400w, ${product.image} 750w`}
-                sizes="(min-width: 1024px) 23vw, (min-width: 768px) 30vw, 46vw"
+                srcSet={posterSet(product)}
+                // On a phone a little less than it is: the small copy is sharp enough there, and a third of the size
+                sizes="(min-width: 1024px) 23vw, (min-width: 768px) 30vw, 34vw"
                 alt={product.description}
-                loading="lazy"
+                {...(first && at < AT_ONCE ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
                 width={product.wide ? 297 : 210}
                 height={product.wide ? 210 : 297}
               />

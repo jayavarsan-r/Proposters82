@@ -81,7 +81,7 @@ def strip() -> None:
     half = len(STRIP) // 2
     sheet = Image.new('RGB', (tile[0] * half, tile[1] * 2))
     for index, name in enumerate(STRIP):
-        poster = ImageOps.fit(Image.open(SMALL / f'{name}.jpg').convert('RGB'), tile, Image.Resampling.LANCZOS)
+        poster = ImageOps.fit(Image.open(SMALL / f'{name}.webp').convert('RGB'), tile, Image.Resampling.LANCZOS)
         sheet.paste(poster, ((index % half) * tile[0], (index // half) * tile[1]))
     sheet.save(OUT / 'poster-strip.webp', quality=72, method=6)
 

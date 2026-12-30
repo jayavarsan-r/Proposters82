@@ -124,8 +124,8 @@ export function WallDemo({ id, pool, rules, children }: WallDemoProps) {
         room={room}
         className={styles.room}
         prints={hung.map(({ design, size, x, y }) => {
-          const { image, title } = productOf(design);
-          return { slug: design, image, alt: title, paper: FINISHED[size], x, y };
+          const { image, imageSmall, title } = productOf(design);
+          return { slug: design, image, imageSmall, alt: title, paper: FINISHED[size], x, y };
         })}
       />
 

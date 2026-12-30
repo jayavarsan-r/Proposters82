@@ -29,7 +29,7 @@ export function PosterGallery({ product, size, at, onShow }: PosterGalleryProps)
     const y = Math.round(middle.y - room.wall.y - paper.height / 2);
     const image = small ? product.imageSmall : product.image;
     const view = small ? { ...middle, zoom: look.zoom * 2 } : look;
-    return <RoomScene room={room} look={view} small={small} className={styles.room} prints={[{ slug: product.slug, image, alt: '', paper, x, y }]} />;
+    return <RoomScene room={room} look={view} small={small} className={styles.room} prints={[{ slug: product.slug, image, ...(!small && { imageSmall: product.imageSmall }), alt: '', paper, x, y }]} />;
   };
 
   // All sizes on one line, in percent of a box that is as wide and as high as they are together

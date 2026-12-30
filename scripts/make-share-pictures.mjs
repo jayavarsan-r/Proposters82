@@ -27,7 +27,7 @@ const font = await inline(
   'font/woff2',
 );
 const art = (slug) =>
-  inline(demoProducts.find((product) => product.slug === slug).image.split('?')[0].slice(1), 'image/jpeg');
+  inline(demoProducts.find((product) => product.slug === slug).shareImage.split('?')[0].slice(1), 'image/jpeg');
 
 const page = (title, line, prints) => `<!doctype html><style>
 @font-face { font-family: Instrument; src: url(${font}); font-weight: 400 700; font-stretch: 75% 100%; }

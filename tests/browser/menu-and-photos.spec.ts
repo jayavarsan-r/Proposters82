@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { fillBag, savedPosters } from './bag';
 
 const postersButton = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Posters' });

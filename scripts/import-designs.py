@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the web copies of the owner's print files: assets/posters/<name>.jpg and small/<name>.jpg.
+"""Makes the web copies of the owner's print files, in assets/posters: <name>.webp (750 px wide) and
+small/<name>.webp (400 px) for the pages, and <name>.jpg for link previews, which not every app reads as WebP.
 
 Only designs with a line in app/data/demo/designs.ts are made, and only when their picture is not
 there yet. Delete a picture to have it made again. The print files are only read, never changed.
@@ -93,9 +94,11 @@ def make(name: str) -> str:
     shape = (1061, 750) if name[-1] in 'wv' else (750, 1061)
     keep = KEEP.get(name, (0.5, 0.5))
     large = ImageOps.fit(picture, shape, Image.LANCZOS, centering=keep)
-    large.save(OUT / f'{name}.jpg', quality=78, optimize=True, progressive=True)
+    if not (OUT / f'{name}.jpg').exists():
+        large.save(OUT / f'{name}.jpg', quality=78, optimize=True, progressive=True)
+    large.save(OUT / f'{name}.webp', quality=76, method=6)
     small = large.resize((round(shape[0] * 400 / 750), round(shape[1] * 400 / 750)), Image.LANCZOS)
-    small.save(OUT / 'small' / f'{name}.jpg', quality=74, optimize=True, progressive=True)
+    small.save(OUT / 'small' / f'{name}.webp', quality=74, method=6)
     return name
 
 
@@ -103,7 +106,7 @@ if __name__ == '__main__':
     (OUT / 'small').mkdir(parents=True, exist_ok=True)
     lines = re.findall(r"^  \['([^']+)'", (ROOT / 'app/data/demo/designs.ts').read_text(), re.M)
     # Only the first file of a line is shown
-    missing = [name for name in (line.split()[0] for line in lines) if not (OUT / f'{name}.jpg').exists()]
+    missing = [name for name in (line.split()[0] for line in lines) if not all((OUT / file).exists() for file in (f'{name}.jpg', f'{name}.webp', f'small/{name}.webp'))]
     files = sorted({name for line in lines for name in line.split()})
     with ProcessPoolExecutor(4) as workers:
         made = list(workers.map(make, missing))
