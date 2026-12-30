@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { fillBag } from './bag';
+import { bagLink, fillBag } from './bag';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -10,10 +10,10 @@ const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on W
 
 test('searches in English and Tamil, and keeps the search in the address', async ({ page }) => {
   await page.goto('/shop');
-  await expect(prints(page)).toHaveCount(151);
+  await expect(prints(page)).toHaveCount(297);
   await field(page).pressSequentially('luffy');
-  await expect(prints(page)).toHaveCount(1);
-  await expect(prints(page)).toContainText('Straw Hat');
+  await expect(prints(page)).toHaveCount(10);
+  await expect(prints(page).first()).toContainText('Luffy');
   await expect(page).toHaveURL(/\/shop\/?\?q=luffy$/);
   await field(page).fill('வேல்');
   await expect(prints(page)).toContainText('Vel');
@@ -25,13 +25,13 @@ test('searches in English and Tamil, and keeps the search in the address', async
 test('filters by collection and size together', async ({ page }) => {
   await page.goto('/shop');
   await page.getByRole('radio', { name: 'A6' }).check();
-  await expect(page.getByRole('status')).toHaveText('101 posters in A6');
-  await expect(prints(page).first()).toContainText('A6 ₹20');
+  await expect(page.getByRole('status').first()).toHaveText('297 posters in A6');
+  await expect(page.locator('main li', { has: page.locator('a[href^="/product/"]') }).first()).toContainText('A6 ₹20');
   await page.getByRole('link', { name: 'Anime & games' }).click();
   await expect(page).toHaveURL('/collections/anime?size=a6');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anime & games');
   await expect(page.getByRole('radio', { name: 'A6' })).toBeChecked();
-  await expect(prints(page)).toHaveCount(3);
+  await expect(prints(page)).toHaveCount(28);
   await prints(page).first().click();
   await expect(page.getByRole('radio', { name: /^A6/ })).toBeChecked();
 });
@@ -43,7 +43,7 @@ test('Back returns to the same search and the same place in the list', async ({ 
   // Playwright may scroll a little before it taps, so the page notes where it was at the tap.
   await page.evaluate(() => addEventListener('click', () => sessionStorage.setItem('at-tap', String(scrollY)), true));
   await last.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stop Overthinking');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Duality of Tony');
   await page.goBack();
   await expect(page.getByRole('radio', { name: 'A4' })).toBeChecked();
   const atTap = await page.evaluate(() => Number(sessionStorage.getItem('at-tap')));
@@ -58,7 +58,7 @@ test('the Shop link clears a search that is only in the address', async ({ page 
   await expect(prints(page)).toHaveCount(1);
   await page.getByRole('navigation', { name: 'Shop sections' }).getByRole('link', { name: 'Shop' }).click();
   await expect(field(page)).toHaveValue('');
-  await expect(prints(page)).toHaveCount(151);
+  await expect(prints(page)).toHaveCount(297);
 });
 
 test('typing a wall code opens that wall', async ({ page }) => {
@@ -73,36 +73,97 @@ test('typing a wall code opens that wall', async ({ page }) => {
 
 test('an empty search offers a way out', async ({ page }) => {
   await page.goto('/collections/anime?q=messi');
-  await expect(page.getByText('There is 1 match outside Anime & games.')).toBeVisible();
+  await expect(page.getByText('There are 2 matches outside Anime & games.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
   await page.getByRole('link', { name: 'Search all posters' }).click();
-  await expect(prints(page)).toContainText('Lionel');
+  await expect(prints(page)).toHaveCount(2);
+  await expect(prints(page).first()).toContainText('Lionel');
   await field(page).fill('zebra');
   await expect(page.getByRole('link', { name: 'Ask us to make it' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear filters' }).click();
-  await expect(prints(page)).toHaveCount(151);
+  await expect(prints(page)).toHaveCount(297);
 });
 
 test('orders a single print', async ({ page }) => {
   await page.goto('/product/discipline');
   await page.getByRole('radio', { name: /^A6/ }).check();
   await page.getByRole('radio', { name: /^A3/ }).check();
-  await expect(page.getByText('29.7 × 42 cm').first()).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'A3 29.7 × 42 cm ₹99' })).toBeChecked();
   await expect(page).toHaveURL(/\/product\/discipline\?size=a3$/);
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('status')).toContainText('Discipline, A3 in your bag.');
+  await expect(page.getByRole('status').first()).toContainText('Discipline, A3 in your bag.');
   await page.getByRole('link', { name: 'Go to bag' }).click();
 
   // One A3 is under the delivery minimum, and the page says by how much.
   await expect(page.getByText('Add ₹100 more for delivery, or choose stall pickup.')).toBeVisible();
   await page.getByRole('button', { name: 'One more' }).click();
   await page.getByRole('button', { name: 'One more' }).click();
-  await expect(page.getByRole('link', { name: 'Bag 3' })).toBeVisible();
+  await expect(bagLink(page, 3)).toBeVisible();
   await page.getByLabel('First name').fill('Kavya');
   await page.getByLabel('PIN code').fill('600001');
   await orderButton(page).click();
   await expect(page.getByText(/I'd like 3 A3 prints, reference PP-\w{6}\. ₹346 with delivery\./)).toBeVisible();
+});
+
+test('shows a poster in real rooms, to scale and in the chosen size', async ({ page }) => {
+  await page.goto('/product/smoke');
+  const pictures = page.getByRole('region', { name: 'Pictures of Smoke' });
+  const thumbs = page.getByRole('group', { name: 'Choose a picture' }).getByRole('button');
+  await expect(thumbs).toHaveCount(5);
+  await expect(pictures.getByRole('img', { name: /surrounded by smoke/ })).toBeInViewport();
+  const room = pictures.locator('figure').filter({ hasText: 'Living room' });
+  const printed = async () => (await room.locator('[data-print] img').boundingBox())!.width;
+  // A new size opens the room, because the poster alone would look the same
+  await page.getByRole('radio', { name: /^A6/ }).check();
+  await expect(room).toBeInViewport({ ratio: 0.9 });
+  await expect(room).toContainText('A6, 10.5 × 14.85 cm');
+  await expect.poll(printed).toBeGreaterThan(20);
+  await page.waitForTimeout(700);
+  const small = await printed();
+  await page.getByRole('radio', { name: /^A3/ }).check();
+  await expect.poll(async () => (await printed()) / small).toBeCloseTo(297 / 105, 1);
+  await thumbs.last().click();
+  await expect(pictures.getByText('All sizes')).toBeInViewport();
+  await expect(thumbs.last()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('says what is known about a poster, and builds a wall around it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/product/smoke');
+  await expect(page.getByText(/From our Tamil cinema collection\. Code PP-A3-15\./)).toBeVisible();
+  await page.getByText('Size and print', { exact: true }).click();
+  await expect(page.getByText('Square corners, no border added, frame not included')).toBeVisible();
+  const wall = page.getByRole('region', { name: 'Build a wall around it' });
+  await expect(wall.getByRole('button', { name: /^Smoke, A4/ })).toHaveAttribute('aria-pressed', 'true');
+  await wall.getByRole('link', { name: 'Open it in the studio' }).click();
+  await expect(page.locator('button[data-print=smoke]')).toBeVisible();
+});
+
+test('adds a poster from the list with one or two taps', async ({ page }) => {
+  await page.goto('/shop?q=kratos');
+  await page.getByRole('button', { name: 'Add Kratos to bag' }).click();
+  await page.getByRole('group', { name: 'Size of Kratos' }).getByRole('button', { name: /^A4/ }).click();
+  await expect(page.getByText('A4 in your bag')).toBeVisible();
+  await page.getByRole('radio', { name: 'A6' }).check();
+  await page.getByRole('button', { name: 'Add Kratos to bag, A6' }).click();
+  await expect(bagLink(page, 2)).toBeVisible();
+});
+
+test('puts a combo pack in the bag in another size, and opens it in the studio', async ({ page }) => {
+  await page.goto('/packs');
+  await expect(page.getByRole('article')).toHaveCount(12);
+  await page.getByRole('group', { name: 'Show one collection' }).getByRole('button', { name: 'Cricket' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  const pack = page.getByRole('article', { name: 'Hitman 45' });
+  await pack.getByRole('radio', { name: 'All A4' }).check();
+  await pack.getByRole('button', { name: /^Add to bag/ }).click();
+  await expect(pack.getByRole('status')).toHaveText('Hitman 45 is in your bag.');
+  await expect(bagLink(page, 1)).toBeVisible();
+  await pack.getByRole('link', { name: /^Change it/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hitman 45');
+  await expect(page.locator('[data-print]')).toHaveCount(6);
+  await expect(page.locator('[data-print]').first()).toHaveAccessibleName(/, A4, ₹79/);
 });
 
 test('counts A6 prints towards the minimum across designs', async ({ page }) => {
@@ -110,16 +171,16 @@ test('counts A6 prints towards the minimum across designs', async ({ page }) => 
   await page.goto('/product/discipline?size=a6');
   await expect(page.getByText('A6 posters start at 6 pieces. Mix any designs.')).toBeVisible();
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('status')).toContainText('1 more A6 to go, any design.');
+  await expect(page.getByRole('status').first()).toContainText('1 more A6 to go, any design.');
   await page.getByRole('button', { name: 'Add to bag' }).click();
-  await expect(page.getByRole('status')).toHaveText('2 × Discipline, A6 in your bag.');
+  await expect(page.getByRole('status').first()).toHaveText('2 × Discipline, A6 in your bag.');
 });
 
 test('tries a print on a wall, in the size that was chosen', async ({ page }) => {
   await page.goto('/product/discipline?size=a3');
-  await page.getByRole('link', { name: 'Try on my wall' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pit Lane');
-  await expect(page.getByRole('button', { name: 'Swap the centre print: Discipline, A3, ₹99' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Try it on a wall' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Double Feature');
+  await expect(page.getByRole('button', { name: 'Swap the left print: Discipline, A3, ₹99' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('lists the walls with their sizes and prices', async ({ page }) => {
@@ -154,10 +215,18 @@ test('opens a wall from its Reel code and explains a wrong one', async ({ page }
   await expect(page).toHaveURL('/wall/double-feature');
 });
 
-test('Mini Grid names its prints, and offers only designs sold in A6', async ({ page }) => {
+test('offers only designs that are sold in the size of the place', async ({ page }) => {
+  await page.goto('/wall/double-feature');
+  await page.getByRole('button', { name: /^Swap the left print/ }).click();
+  await expect(page.getByRole('button', { name: 'Discipline', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'The Whistle', exact: true })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'A6' }).check();
+  await expect(page.getByRole('button', { name: 'The Whistle', exact: true })).toBeVisible();
+});
+
+test('Mini Grid names its prints, and says what is missing for delivery', async ({ page }) => {
   await page.goto('/wall/mini-grid');
   await page.getByRole('button', { name: /^Swap the bottom right print: Worthy, A6/ }).click();
-  await expect(page.getByRole('button', { name: 'Kratos', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Itachi', exact: true }).click();
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
   await expect(page.getByText('Add ₹79 more for delivery, or choose stall pickup.')).toBeVisible();

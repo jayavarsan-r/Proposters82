@@ -30,3 +30,7 @@ export const saveOrder = (page: Page, whatsappUrl: string | null = null) =>
     const order = { reference: 'PP-7K2M9Q', message: 'Hi Pro Posters! I’d like Pit Lane.', whatsappUrl: url };
     sessionStorage.setItem('pp-last-order', JSON.stringify({ state: { order }, version: 0 }));
   }, whatsappUrl);
+
+/** The bag button in the header. On a phone the bar at the bottom has one too. */
+export const bagLink = (page: Page, count: number) =>
+  page.getByRole('banner').getByRole('link', { name: `Bag ${count}` });

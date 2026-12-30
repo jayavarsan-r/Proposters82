@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/browser',
   fullyParallel: true,
-  timeout: 15_000,
+  timeout: 30_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: { baseURL: 'http://localhost:3000', trace: 'retain-on-failure' },

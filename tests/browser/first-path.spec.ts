@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { fillBag, saveOrder, savedWall } from './bag';
+import { bagLink, fillBag, saveOrder, savedWall } from './bag';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -21,7 +21,7 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
 
   await expect(page).toHaveURL('/cart');
-  await expect(page.getByRole('link', { name: 'Bag 1' })).toBeVisible();
+  await expect(bagLink(page, 1)).toBeVisible();
   await expect(page.getByText('Kratos, A4')).toBeVisible();
   await expect(page.getByText('Add ₹100 more for free delivery.')).toBeVisible();
   await fillForm(page);
@@ -63,7 +63,7 @@ test('editing changes the same wall in the bag', async ({ page }) => {
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL('/cart');
   await expect(page.getByText('Dhanush, A4')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Bag 1' })).toBeVisible();
+  await expect(bagLink(page, 1)).toBeVisible();
   await page.reload();
   await expect(page.getByText('Dhanush, A4')).toBeVisible();
   await page.getByRole('button', { name: 'Remove Pit Lane wall' }).click();

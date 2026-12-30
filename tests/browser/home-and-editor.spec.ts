@@ -61,58 +61,98 @@ for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
   });
 }
 
-for (const [width, height] of [[1024, 700], [1366, 650], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1024, 700], [1366, 650], [1440, 900], [1920, 1080]] as const) {
   test(`the hero words stay clear of the posters at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const wall = (await page.locator('main section').first().getByRole('img').boundingBox())!;
-    // Where each step of the wall starts, measured on the picture (1982 × 1012)
-    const steps = [[388, 194], [194, 468], [0, 741]].map(([x, y]) => ({
-      x: wall.x + (x! * wall.width) / 1982,
-      y: wall.y + (y! * wall.height) / 1012,
-    }));
-    const words = await page.evaluate(() => {
-      const intro = document.querySelector('#hero-title')!.parentElement!;
-      return [...intro.children].map((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const { right, bottom } = (element.matches('.button') ? element : range).getBoundingClientRect();
-        return { right, bottom };
-      });
+    const hero = page.locator('main section').first();
+    await expect(hero.getByRole('link', { name: 'Build your wall' })).toBeInViewport({ ratio: 1 });
+    const { words, posters } = await hero.evaluate((section) => {
+      const box = (element: Element) => element.getBoundingClientRect().toJSON() as DOMRect;
+      const cards = [...section.querySelectorAll<HTMLElement>('a[href^="/product/"]')];
+      return {
+        words: [...section.querySelectorAll('h1, h1 + p, h1 ~ div a')].map(box),
+        posters: cards.filter((card) => getComputedStyle(card).visibility === 'visible').map(box),
+      };
     });
-    expect(words).toHaveLength(3);
-    for (const { right, bottom } of words) {
-      for (const step of steps) expect(right < step.x || bottom < step.y).toBe(true);
+    expect(words).toHaveLength(4);
+    expect(posters.length).toBeGreaterThan(4);
+    for (const word of words) {
+      for (const poster of posters) {
+        expect(word.bottom <= poster.top + 1 || word.right < poster.left || word.left > poster.right).toBe(true);
+      }
     }
   });
 }
 
-test('the hero wall opens the star, with every poster of theirs', async ({ page }) => {
+test('the hero goes to the next theme once every poster has gone by', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
-  await page.locator('main section').first().getByRole('link', { name: /Vijay posters/ }).click();
-  await expect(page).toHaveURL('/collections/vijay');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vijay');
-  await expect(page.getByRole('status')).toHaveText('13 posters');
+  const themes = page.locator('main section').first().getByRole('group', { name: 'Show one collection' });
+  const open = themes.locator('[aria-pressed=true]');
+  await expect(open).toHaveText('Vijay');
+  await page.clock.runFor(8_000);
+  await expect(open).toHaveText('Vijay');
+  // The pictures of the next theme have to be there first
+  await page.waitForLoadState('networkidle');
+  await page.clock.runFor(13_000);
+  await expect(open).toHaveText('Avengers');
 });
 
-test('the home page shows the three biggest walls, and opens the one that is chosen', async ({ page }) => {
+test('the hero shows the theme that is picked, stops when asked, and opens it', async ({ page }) => {
   await page.goto('/');
-  const cards = page.getByRole('region', { name: 'Build your wall' }).getByRole('listitem');
-  await expect(cards).toHaveCount(3);
-  await cards.filter({ hasText: 'House Full' }).getByRole('link').click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('House Full');
-  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(18);
+  const hero = page.locator('main section').first();
+  await hero.getByRole('button', { name: 'Dhoni & Kohli' }).click();
+  await expect(hero.getByRole('button', { name: 'Dhoni & Kohli' })).toHaveAttribute('aria-pressed', 'true');
+  await hero.getByRole('button', { name: 'Stop the moving posters' }).click();
+  await expect(hero.getByRole('button', { name: 'Move the posters' })).toBeVisible();
+  await hero.getByRole('link', { name: 'See all 15 Dhoni & Kohli posters' }).click();
+  await expect(page).toHaveURL('/collections/dhoni-kohli');
+  await expect(page.getByRole('status').first()).toHaveText('15 posters');
 });
 
-test('fills the whole wall with one theme, and offers only themes with enough designs', async ({ page }) => {
+test('the wall on the home page fills by itself until someone touches it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Build your wall' }).click();
+  const wall = page.getByRole('region', { name: 'Add a poster. The wall makes room.' });
+  await expect(wall).toBeInViewport();
+  const hung = wall.getByRole('list', { name: 'Posters for this wall' }).locator('[aria-pressed=true]');
+  await expect.poll(() => hung.count(), { timeout: 10_000 }).toBeGreaterThan(4);
+  await hung.first().click();
+  const left = await hung.count();
+  await page.waitForTimeout(1600);
+  await expect(hung).toHaveCount(left);
+});
+
+test('builds a wall on the home page and goes on in the studio', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const wall = page.getByRole('region', { name: 'Add a poster. The wall makes room.' });
+  const choices = wall.getByRole('list', { name: 'Posters for this wall' });
+  await expect(wall.getByText('1 A3 and 2 A4 prints, 75.7 × 42 cm')).toBeVisible();
+  await choices.getByRole('button').nth(3).click();
+  await expect(wall.getByRole('status')).toContainText('₹356 2 A3 and 2 A4 prints');
+  await wall.getByRole('button', { name: 'Study desk' }).click();
+  await expect(wall.getByRole('button', { name: 'Study desk' })).toHaveAttribute('aria-pressed', 'true');
+  await wall.getByRole('button', { name: 'Shuffle' }).click();
+  await wall.getByRole('link', { name: 'Open it in the studio' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your wall');
+  await expect(page.locator('[data-print]')).toHaveCount(4);
+  await expect(page.getByText('₹356', { exact: true })).toBeVisible();
+});
+
+test('fills the whole wall with one theme', async ({ page }) => {
   await page.goto('/wall/star-wall');
-  const themes = page.getByRole('list', { name: 'Fill the wall with' });
-  await expect(themes.getByRole('button')).toHaveText(['Vijay', 'Cinema', 'Cricket', 'Superheroes']);
-  await themes.getByRole('button', { name: 'Superheroes' }).click();
-  await expect(page.getByRole('status')).toHaveText('The wall is now all Superheroes.');
-  await expect(page.getByRole('button', { name: /^Swap the number \d+ print: Loki, Engraved, A3/ })).toBeVisible();
+  await page.getByRole('group', { name: 'Show one theme' }).getByRole('button', { name: 'Superheroes' }).click();
+  await page.getByRole('button', { name: 'Fill the whole wall with Superheroes' }).click();
+  await expect(page.getByRole('status').first()).toHaveText('The wall is now all Superheroes.');
+  const designs = () => page.locator('[data-print]').evaluateAll((prints) => prints.map((print) => (print as HTMLElement).dataset.print));
+  const filled = await designs();
+  expect(new Set(filled).size).toBe(13);
+  expect(filled).not.toContain('heart-hands');
   await page.reload();
-  await expect(page.getByRole('button', { name: /^Swap the number \d+ print: Loki, Engraved, A3/ })).toBeVisible();
+  await expect.poll(designs).toEqual(filled);
   await page.getByRole('button', { name: 'Add wall to bag' }).click();
   await expect(page.getByText('₹575').first()).toBeVisible();
 });
@@ -124,29 +164,24 @@ test('changes to another layout, and shows which one is open', async ({ page }) 
   await expect(layouts.getByRole('link', { name: 'Double Feature' })).toBeInViewport({ ratio: 1 });
   await layouts.getByRole('link', { name: 'Mini Grid' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mini Grid');
-  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(6);
+  await expect(page.locator('[data-print]')).toHaveCount(6);
   await expect(layouts.getByRole('link', { name: 'Mini Grid' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('a star page opens a wall of only that star', async ({ page }) => {
   await page.goto('/collections/vijay');
-  await page.getByRole('link', { name: 'Build a Vijay wall' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Star Wall');
-  await expect(page.locator('button[aria-label^="Swap the"]')).toHaveCount(13);
-  await expect(page.getByRole('button', { name: /print: Heart Hands, A3/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Build this wall' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thalapathy');
+  await expect(page.locator('[data-print]')).toHaveCount(22);
 });
 
-test('collections lists the stars and the themes', async ({ page }) => {
+test('collections shows every collection, and one opens from the home page', async ({ page }) => {
   await page.goto('/collections');
-  await expect(page.getByRole('link', { name: 'See Vijay posters' })).toBeVisible();
-  await expect(page.locator('main li')).toHaveCount(8);
-});
-
-test('a theme opens its collection', async ({ page }) => {
+  await expect(page.locator('main li')).toHaveCount(14);
   await page.goto('/');
   await page.getByRole('link', { name: /^Football/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Football');
-  await expect(page.getByRole('status')).toHaveText('2 posters');
+  await expect(page.getByRole('status').first()).toHaveText('8 posters');
 });
 
 test('demo mode is labelled and stays out of search engines', async ({ page }) => {

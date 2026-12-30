@@ -7,15 +7,32 @@ test.use({ viewport: { width: 1440, height: 900 } });
 /** A poster on the wall. Its name also tells where it hangs. */
 const poster = (page: Page, title: string) =>
   page.getByRole('button', { name: new RegExp(`^${title}, A\\d, ₹\\d+, .* from the left`) });
-const onWall = (page: Page) => page.locator('button[aria-pressed]');
+const onWall = (page: Page) => page.locator('[data-print]');
+const tray = (page: Page) => page.getByRole('list', { name: /posters, ₹\d+ each$/ }).getByRole('button');
 const says = (page: Page) => page.getByRole('status').first();
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 
+/** Pit Lane, placed by hand. */
+const BY_HAND = '/wall/pit-lane?free=a4_5150_14650_with-great-responsibility.a3_30150_8500_porsche-racing.a4_63850_14650_cr7&space=desk_90000_90000';
+
 async function arrange(page: Page) {
-  await page.goto('/wall/pit-lane');
-  await press(page, 'Arrange freely');
+  await page.goto(BY_HAND);
   await expect(poster(page, 'Porsche Racing')).toBeVisible();
+}
+
+/** Where every print hangs, in pixels, after they stopped moving. */
+async function boxes(page: Page) {
+  await page.waitForTimeout(600);
+  return onWall(page).evaluateAll((prints) => prints.map((print) => print.getBoundingClientRect().toJSON() as DOMRect));
+}
+
+function expectNoOverlap(prints: readonly DOMRect[]) {
+  for (const [index, a] of prints.entries()) {
+    for (const b of prints.slice(index + 1)) {
+      expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1).toBe(true);
+    }
+  }
 }
 
 /** Drags by millimetres on the wall. An A3 is 297 mm wide. */
@@ -30,14 +47,64 @@ async function drag(page: Page, print: Locator, dx: number, dy: number) {
   await page.mouse.up();
 }
 
-test('a ready wall stays locked until it is arranged freely', async ({ page }) => {
+test('a ready wall makes room for every poster that is added, and closes up when one goes', async ({ page }) => {
+  await page.goto('/wall/pit-lane');
+  await press(page, 'Add poster');
+  await tray(page).first().click();
+  await expect(onWall(page)).toHaveCount(4);
+  await page.getByRole('radio', { name: 'A6' }).first().check();
+  for (let count = 5; count <= 10; count += 1) {
+    await tray(page).first().click();
+    await expect(onWall(page)).toHaveCount(count);
+  }
+  expectNoOverlap(await boxes(page));
+  await expect(page.getByText(/Fits, .* free each side/)).toBeVisible();
+  await poster(page, 'Porsche Racing').click();
+  await press(page, 'Remove');
+  await expect(says(page)).toHaveText(/^Porsche Racing is off the wall\./);
+  await expect(onWall(page)).toHaveCount(9);
+  const after = await boxes(page);
+  expectNoOverlap(after);
+  await page.reload();
+  await expect(onWall(page)).toHaveCount(9);
+  await press(page, 'Shuffle');
+  await expect(says(page)).toHaveText('A new arrangement.');
+  const shuffled = await boxes(page);
+  expect(shuffled).not.toEqual(after);
+  expectNoOverlap(shuffled);
+});
+
+test('any poster can change its size, and all of them at once', async ({ page }) => {
+  await page.goto('/wall/pit-lane');
+  await page.getByRole('radio', { name: 'A6' }).check();
+  await expect(says(page)).toHaveText('Porsche Racing is now A6. The ₹8 set saving ended.');
+  await expect(poster(page, 'Porsche Racing')).toHaveAccessibleName(/^Porsche Racing, A6, ₹20/);
+  await press(page, 'Add poster');
+  await page.getByRole('group', { name: 'Size of every poster' }).getByRole('radio', { name: 'A4' }).check();
+  await expect(says(page)).toHaveText('All posters are A4 now.');
+  await expect(page.getByText('₹237', { exact: true })).toBeVisible();
+  expectNoOverlap(await boxes(page));
+});
+
+test('two posters change places when one is dropped on the other', async ({ page }) => {
   await page.goto('/wall/pit-lane');
   const left = page.getByRole('button', { name: /^Swap the left print/ });
-  const before = await left.boundingBox();
-  await left.dragTo(page.getByRole('tab', { name: 'Wall' }));
-  expect(await left.boundingBox()).toEqual(before);
-  await press(page, 'Arrange freely');
-  await expect(poster(page, 'CR7')).toHaveAccessibleName('CR7, A4, ₹79, 63.85 cm from the left, 14.65 cm from the top');
+  await expect(left).toHaveAccessibleName(/With Great Responsibility/);
+  await left.dragTo(page.getByRole('button', { name: /^Swap the right print/ }));
+  await expect(says(page)).toHaveText('With Great Responsibility and CR7 changed places.');
+  await expect(left).toHaveAccessibleName(/CR7, A4/);
+  await press(page, 'Undo');
+  await expect(left).toHaveAccessibleName(/With Great Responsibility/);
+});
+
+test('a poster can hang anywhere by hand, and “Tidy up” lines them up again', async ({ page }) => {
+  await page.goto('/wall/pit-lane?free=a3_30150_8500_porsche-racing.a4_63850_14650_cr7&space=desk_90000_90000&tidy=1&gap=4');
+  await drag(page, poster(page, 'CR7'), 10, 250);
+  await expect(says(page)).toHaveText('Now you place them by hand. “Tidy up” lines them up again.');
+  await expect(poster(page, 'CR7')).not.toHaveAccessibleName(/14\.65 cm from the top/);
+  await press(page, 'Tidy up');
+  await expect(says(page)).toHaveText('Everything is lined up again.');
+  await expect(page.getByRole('button', { name: 'Shuffle' })).toBeVisible();
 });
 
 test('drags a poster, snaps it to a neat place, and undoes and redoes it', async ({ page }) => {
@@ -58,7 +125,8 @@ test('a bad drop goes back, and says why', async ({ page }) => {
   await arrange(page);
   const print = poster(page, 'CR7');
   const before = await print.getAttribute('aria-label');
-  await drag(page, print, -200, 0);
+  // Half over the A3. With its middle on it, the two would change places
+  await drag(page, print, -70, 0);
   await expect(says(page)).toHaveText('Moved back: it covers Porsche Racing.');
   await expect(print).toHaveAttribute('aria-label', before!);
   await drag(page, print, 150, 0);
@@ -88,38 +156,40 @@ test('copies and removes, with the price, and says when the set saving ends', as
   await expect(price).toHaveText('₹249');
   await poster(page, 'CR7').click();
   await press(page, 'Copy');
-  await expect(says(page)).toHaveText('CR7 is on the wall. The ₹8 set saving ended.');
+  await expect(says(page)).toHaveText('CR7 is on the wall.');
   await expect(onWall(page)).toHaveCount(4);
-  await expect(price).toHaveText('₹336');
+  await expect(price).toHaveText('₹328');
   await press(page, 'Remove');
   await expect(onWall(page)).toHaveCount(3);
   await expect(price).toHaveText('₹249');
   await poster(page, 'CR7').focus();
   await page.keyboard.press('Delete');
   await expect(onWall(page)).toHaveCount(2);
+  await expect(says(page)).toHaveText('CR7 is off the wall. The ₹8 set saving ended.');
   await expect(price).toHaveText('₹178');
 });
 
-test('starts empty, adds posters into free space, and says when there is none', async ({ page }) => {
+test('starts empty, and says so when a measured wall is full', async ({ page }) => {
   await page.goto('/wall');
   await page.getByRole('link', { name: 'Start empty' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your wall');
   await expect(page.getByRole('button', { name: 'Add wall to bag' })).toBeDisabled();
-  await page.getByText('A3', { exact: true }).click();
-  const choices = page.getByRole('list', { name: /^A3 posters/ }).getByRole('button');
-  for (let count = 1; count <= 6; count += 1) {
-    await choices.first().click();
-    if (await page.getByText('No free space for A3. Move or remove a poster first.').isVisible()) break;
+  await tab(page, 'Wall').click();
+  await page.getByLabel('Width').fill('80');
+  await page.getByLabel('Width').press('Enter');
+  await tab(page, 'Posters').click();
+  await page.getByRole('radio', { name: 'A3' }).first().check();
+  const full = page.getByText(/^No room for that on a 80 × \d+ cm wall\./);
+  for (let count = 1; count <= 8; count += 1) {
+    await tray(page).first().click();
+    await page.waitForTimeout(50);
+    if (await full.isVisible()) break;
     await expect(onWall(page)).toHaveCount(count);
   }
-  await expect(says(page)).toHaveText('No free space for A3. Move or remove a poster first.');
-  const boxes = await onWall(page).evaluateAll((prints) => prints.map((print) => print.getBoundingClientRect().toJSON()));
-  expect(boxes.length).toBeGreaterThanOrEqual(2);
-  for (const [index, a] of boxes.entries()) {
-    for (const b of boxes.slice(index + 1)) {
-      expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1).toBe(true);
-    }
-  }
+  await expect(full).toBeVisible();
+  const hung = await boxes(page);
+  expect(hung.length).toBeGreaterThanOrEqual(2);
+  expectNoOverlap(hung);
 });
 
 test('puts a free wall in the bag, orders it and edits it there', async ({ page }) => {
@@ -127,13 +197,13 @@ test('puts a free wall in the bag, orders it and edits it there', async ({ page 
   await poster(page, 'CR7').click();
   await press(page, 'Remove');
   await press(page, 'Add wall to bag');
-  await expect(page.getByRole('heading', { name: 'Pit Lane wall, rearranged' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pit Lane wall, your version' })).toBeVisible();
   await page.getByLabel('First name').fill('Kavya');
   await page.getByRole('radio', { name: /pick it up/ }).check();
   await press(page, 'Order on WhatsApp');
   await expect(page.getByText(/^Hi Pro Posters! I'd like a wall of 1 A3 and 1 A4 prints, reference .* ₹178, stall pickup\./)).toBeVisible();
   await page.getByRole('link', { name: 'Change my order' }).click();
-  await page.getByRole('link', { name: 'Edit Pit Lane wall, rearranged' }).click();
+  await page.getByRole('link', { name: 'Edit Pit Lane wall, your version' }).click();
   await poster(page, 'Porsche Racing').click();
   await press(page, 'Copy');
   await expect(says(page)).toHaveText(/No free space for A3|is on the wall/);
@@ -288,6 +358,9 @@ test.describe('on a phone', () => {
       for (const part of [0.25, 0.5, 0.75, 1]) await touch('touchMove', [{ x, y: y + dy * part }]);
       await touch('touchEnd', []);
     };
+    // Only a chosen poster moves with a finger
+    await poster(page, 'Porsche Racing').tap();
+    await page.evaluate(() => scrollTo(0, 0));
     await slide(poster(page, 'Porsche Racing'), 60);
     await expect(poster(page, 'Porsche Racing')).not.toHaveAccessibleName(/8\.5 cm from the top/);
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -300,15 +373,18 @@ test.describe('on a phone', () => {
   for (const name of ['Posters', 'Wall', 'Save and share']) {
     test(`${name} has no accessibility problems, small text or small buttons`, async ({ page }) => {
       await arrange(page);
-      if (name === 'Posters') await press(page, 'Move');
       await tab(page, name).click();
+      if (name === 'Posters') {
+        await poster(page, 'CR7').click();
+        await press(page, 'Move');
+      }
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map(({ id }) => id)).toEqual([]);
       const small = await page.evaluate(() => {
         const main = document.querySelector('main')!;
         const seen = [...main.querySelectorAll<HTMLElement>('*')].filter((element) => element.offsetParent && !element.closest('.visually-hidden'));
         const text = seen.filter((element) => element.childNodes.length > 0 && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()) && parseFloat(getComputedStyle(element).fontSize) < 16);
-        const targets = seen.filter((element) => element.matches('a, button, label:has(input), input:not([type="radio"])') && !element.matches('[aria-pressed]') && element.getBoundingClientRect().height < 44);
+        const targets = seen.filter((element) => element.matches('a, button, label:has(input), input:not([type="radio"])') && !element.matches('[data-print]') && element.getBoundingClientRect().height < 44);
         return [...text, ...targets].map((element) => element.outerHTML.slice(0, 90));
       });
       expect(small).toEqual([]);

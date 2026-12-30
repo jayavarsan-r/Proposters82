@@ -18,11 +18,14 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
   { path: '/wall/double-feature', button: 'Add wall to bag' },
   { path: '/wall/star-wall', button: 'Add wall to bag' },
   { path: '/wall/house-full', button: 'Add wall to bag' },
+  { path: '/wall/thalapathy-wall', button: 'Add wall to bag' },
+  { path: '/wall/the-big-picture', button: 'Add pack to bag' },
   { path: '/product/discipline', button: 'Add to bag' },
   { path: '/product/virat-kohli-the-run-machine', button: 'Add to bag' },
   { path: '/shop' },
   { path: '/collections' },
-  { path: '/collections/vijay', button: 'Build a Vijay wall' },
+  { path: '/collections/vijay', button: 'Build this wall' },
+  { path: '/packs' },
   { path: '/wall' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
   { path: '/order-sent', button: 'Copy message', ready: (page) => saveOrder(page) },
@@ -43,6 +46,7 @@ for (const { path, button, ready } of PAGES) {
         test.use({ viewport });
 
         test('main button in view, nothing sideways, no small text or touch targets', async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
           await page.goto(path);
           await waitUntilReady(page, button);
           if (button) {
@@ -71,10 +75,16 @@ for (const { path, button, ready } of PAGES) {
                 visible(element) &&
                 parseFloat(getComputedStyle(element).fontSize) < 16,
             );
-            // A label above a text field is not the target. The field is.
+            // A label above a text field is not the target. The field is. Prints on a wall are drawn to
+            // scale, so a small one is chosen by zooming in or with the keyboard.
             const targets = [
-              ...document.querySelectorAll('a, button, label:not([for]), input:not([type=radio])'),
-            ].filter((element) => visible(element) && element.getBoundingClientRect().height < 43.5);
+              ...document.querySelectorAll('a, button:not([data-print]), summary, label:not([for]), input:not([type=radio])'),
+            ].filter((element) => {
+              // The link in a poster's title covers its whole card
+              const covers = getComputedStyle(element, '::after').position === 'absolute' && element.matches('[class*=title]');
+              const target = covers ? (element as HTMLElement).offsetParent! : element;
+              return visible(element) && target.getBoundingClientRect().height < 43.5;
+            });
             return [...text, ...targets].map((element) => element.outerHTML.slice(0, 120));
           });
           expect(small).toEqual([]);
