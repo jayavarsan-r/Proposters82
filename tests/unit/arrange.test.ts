@@ -5,9 +5,11 @@ import {
   findFreePlace,
   findGaps,
   freeSet,
+  hangsWell,
   layoutFree,
   moveIntoSpace,
   nudgePlace,
+  placeSet,
   readingOrder,
   resizePrint,
   snapPlace,
@@ -15,9 +17,12 @@ import {
 } from '~/domain/arrange';
 import { addStep, MOST_STEPS, redo, startHistory, undo } from '~/domain/history';
 import { FINISHED, type PosterSize } from '~/domain/sizes';
-import { DEFAULT_SPACE } from '~/domain/space';
+import { makeSpace, SPACES } from '~/domain/space';
 import { mm, sizeMm } from '~/domain/units';
-import { layoutWall } from '~/domain/walls';
+import { layoutWall, widestSet } from '~/domain/walls';
+import { makeGuide } from '~/domain/hanging-guide';
+import { writeGuidePdf } from '~/lib/guide-pdf';
+import { zoomAt } from '~/lib/use-zoom';
 
 const pitLane = demoWalls[0]!;
 const print = (size: PosterSize, x: number, y: number, design = 'apex'): FreePrint => ({
@@ -29,12 +34,12 @@ const print = (size: PosterSize, x: number, y: number, design = 'apex'): FreePri
 const desk = sizeMm(900, 800);
 
 describe('arranging freely', () => {
-  const free = freeSet(pitLane, pitLane.defaultDesigns, 4000, DEFAULT_SPACE);
+  const free = freeSet(pitLane, pitLane.defaultDesigns, 4000, makeSpace('desk'));
 
   it('starts exactly where the ready wall was', () => {
     expect(layoutFree(free)).toEqual(layoutWall(pitLane.rows, 4000));
-    expect(free[0]).toMatchObject({ design: 'apex', x: mm(51.5) });
-    for (const [index, at] of free.entries()) expect(checkPlace(at, free, desk, index)).toBeNull();
+    expect(free[0]).toMatchObject({ design: pitLane.defaultDesigns[0], x: mm(51.5) });
+    expect(hangsWell(free, makeSpace('desk'))).toBe(true);
   });
 
   it('refuses overlaps and places outside the wall, but lets prints touch', () => {
@@ -135,5 +140,77 @@ describe('undo', () => {
     expect(undo(history).present).toBe('c');
     expect(undo(undo(history)).present).toBe('a');
     expect(addStep(undo(history), 'e', 'nudge-1').past).toHaveLength(2);
+  });
+});
+
+describe('the space', () => {
+  it('leaves the desk clear under every ready wall, at every gap', () => {
+    for (const wall of demoWalls) {
+      const space = makeSpace('desk', widestSet(wall));
+      for (const gap of [2000, 4000, 6000] as const) {
+        const { size } = layoutWall(wall.rows, gap);
+        const { y } = placeSet(size, space);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(space.height - y - size.height).toBe(SPACES.desk.clear);
+      }
+      expect(space.width).toBe(mm(900));
+    }
+  });
+
+  it('starts a set that is too wide at the left edge, never outside it', () => {
+    const free = freeSet(pitLane, pitLane.defaultDesigns, 4000, makeSpace('door'));
+    expect(Math.min(...free.map(({ x }) => x))).toBe(0);
+    expect(hangsWell(free, makeSpace('door'))).toBe(false);
+  });
+});
+
+describe('hanging guide', () => {
+  const words = { name: 'Pit Lane', start: { x: mm(51.5), y: mm(85) }, space: makeSpace('desk') };
+  const textOf = (pdf: Uint8Array) => Array.from(pdf, (byte) => String.fromCharCode(byte)).join('');
+
+  it('numbers the prints and measures each corner from the starting point', () => {
+    const guide = makeGuide(layoutWall(pitLane.rows, 4000), ['One', 'Two', 'Three']);
+    expect(guide.sameGap).toBe(4000);
+    expect(guide.steps).toMatchObject([
+      { number: 1, title: 'One', label: 'A4', x: 0, y: mm(61.5) },
+      { number: 2, title: 'Two', label: 'A3', x: mm(250), y: 0 },
+      { number: 3, title: 'Three', label: 'A4', x: mm(587), y: mm(61.5) },
+    ]);
+  });
+
+  it('writes every print of the biggest wall on one page, inside its edges', () => {
+    const many = Array.from({ length: 24 }, (_, index) => print('a6', (index % 6) * 125, Math.floor(index / 6) * 168.5));
+    const text = textOf(writeGuidePdf(makeGuide(layoutFree(many), many.map(() => 'A very long poster title (part two)')), words));
+    expect(text.match(/\/Type \/Page /g)).toHaveLength(1);
+    const places = [...text.matchAll(/Tf ([\d.-]+) ([\d.-]+) Td/g)].map(([, x, y]) => [Number(x), Number(y)]);
+    expect(places.length).toBeGreaterThan(24 * 3);
+    for (const [x, y] of places) {
+      expect(x).toBeGreaterThanOrEqual(42);
+      expect(x).toBeLessThan(553);
+      expect(y).toBeGreaterThanOrEqual(40);
+      expect(y).toBeLessThan(800);
+    }
+  });
+
+  it('is a sound PDF file, and leaves out a title its font cannot write', () => {
+    const text = textOf(writeGuidePdf(makeGuide(layoutWall(pitLane.rows, 4000), ['மழை', 'Two (2)', 'Three']), words));
+    const table = Number(/startxref\n(\d+)/.exec(text)![1]);
+    expect(text.slice(table, table + 4)).toBe('xref');
+    for (const [index, [, at]] of [...text.slice(table).matchAll(/^(\d{10}) 00000 n/gm)].entries()) {
+      expect(text.slice(Number(at))).toMatch(new RegExp(`^${index + 1} 0 obj`));
+    }
+    expect(text).toContain('(A4, 21 \xd7 29.7 cm)');
+    expect(text).toContain('Two \\(2\\), A3');
+    expect(text).toContain('It is 5.15 cm from the left end of the desk and 81.5 cm above the desk top.');
+  });
+});
+
+describe('zoom', () => {
+  it('keeps the point under the fingers and never leaves an empty edge', () => {
+    const fit = { scale: 1, x: 0, y: 0 };
+    expect(zoomAt(fit, 2, { x: 0.5, y: 0.25 })).toEqual({ scale: 2, x: -0.5, y: -0.25 });
+    expect(zoomAt(fit, 100, { x: 1, y: 1 })).toEqual({ scale: 4, x: -3, y: -3 });
+    expect(zoomAt({ scale: 2, x: -1, y: -1 }, 1, { x: 0.5, y: 0.5 }, { x: 9, y: 9 })).toMatchObject({ x: 0, y: 0 });
+    expect(zoomAt({ scale: 2, x: -1, y: -1 }, 0.1, { x: 0.5, y: 0.5 })).toMatchObject({ scale: 1, x: 0, y: 0 });
   });
 });

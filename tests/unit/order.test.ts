@@ -3,10 +3,10 @@ import { demoShopData } from '~/data/demo';
 import { demoRules, demoWalls } from '~/data/demo/shop';
 import type { ShopData } from '~/data/shop-data';
 import { rupees } from '~/domain/money';
-import { whatsappLink, writeOrderMessage } from '~/domain/order-message';
+import { whatsappLink, whatsappShareLink, writeOrderMessage } from '~/domain/order-message';
 import { quoteBag, type BagLine, type Handover } from '~/domain/pricing';
 import { createReference } from '~/domain/reference';
-import { slotSizes } from '~/domain/walls';
+import { EMPTY_WALL, slotSizes } from '~/domain/walls';
 import { bagSchema, readBag, type BagItem } from '~/lib/bag';
 import { readWallLink, startingWall, wallLink } from '~/lib/wall-link';
 import { prepareOrder } from '~/orders/prepare.server';
@@ -44,6 +44,11 @@ describe('WhatsApp message', () => {
     );
   });
 
+  it('names what is on a wall the customer arranged', () => {
+    const own: BagLine = { kind: 'wall', template: pitLane, sizes: ['a3', 'a4'], quantity: 1, free: true };
+    expect(write([wallLine(), own])).toContain("I'd like Pit Lane and a wall of 1 A3 and 1 A4 prints, reference");
+  });
+
   it('has no PIN code for stall pickup', () => {
     expect(write([wallLine()], 'pickup')).toBe(
       "Hi Pro Posters! I'd like Pit Lane, reference PP-7K2M9Q. ₹249, stall pickup. Could you confirm the final amount and date?",
@@ -70,6 +75,12 @@ describe('WhatsApp message', () => {
     expect(message).not.toContain('Pit Lane');
   });
 
+  it('shares with the customer without any number', () => {
+    expect(whatsappShareLink('My wall: https://x.test/wall/a?b=1&c=2')).toBe(
+      'https://wa.me/?text=My%20wall%3A%20https%3A%2F%2Fx.test%2Fwall%2Fa%3Fb%3D1%26c%3D2',
+    );
+  });
+
   it('builds a link only with a real number', () => {
     expect(whatsappLink('919876543210', "I'd like ₹249 & more")).toBe(
       "https://wa.me/919876543210?text=I'd%20like%20%E2%82%B9249%20%26%20more",
@@ -84,13 +95,14 @@ describe('wall link', () => {
   const read = (search: string) => readWallLink(search, pitLane, products);
 
   it('reads back what it wrote', () => {
-    const wall = { designs: ['kratos', 'smoke', 'dhanush'], gap: 6000 as const, selected: 2 };
-    const link = wallLink('pit-lane', wall, 'abc');
-    expect(read(new URL(link, 'https://x.test').search)).toEqual({ ...wall, missing: 0, editing: 'abc' });
+    const wall = { ...startingWall(pitLane), designs: ['kratos', 'smoke', 'dhanush'], gap: 6000 as const, selected: 2 };
+    const link = wallLink(pitLane, wall, { edit: 'abc' });
+    expect(link).toBe('/wall/pit-lane?prints=kratos.smoke.dhanush&gap=6&selected=3&edit=abc');
+    expect(read(new URL(link, 'https://x.test').search)).toEqual({ ...wall, missing: 0, editing: 'abc', draft: null });
   });
 
   it('opens the wall as designed when the link says nothing or nonsense', () => {
-    const asDesigned = { ...startingWall(pitLane), missing: 0, editing: null };
+    const asDesigned = { ...startingWall(pitLane), missing: 0, editing: null, draft: null };
     expect(asDesigned.selected).toBe(1);
     expect(read('')).toEqual(asDesigned);
     expect(read('?gap=5&selected=9')).toEqual(asDesigned);
@@ -104,12 +116,66 @@ describe('wall link', () => {
   });
 });
 
+describe('link of a free wall', () => {
+  const free = [
+    { design: 'kratos', size: 'a4' as const, x: 1000, y: 2000 },
+    { design: 'smoke', size: 'a3' as const, x: 30000, y: 2050 },
+  ];
+  const state = {
+    ...startingWall(EMPTY_WALL),
+    free,
+    designs: ['kratos', 'smoke'],
+    selected: 1,
+    space: { over: 'sofa' as const, width: 180000, height: 95050 },
+  };
+  const read = (query: string) => readWallLink(query, EMPTY_WALL, products);
+
+  it('keeps every print where it hangs', () => {
+    const link = wallLink(EMPTY_WALL, state);
+    expect(link).toBe('/wall/empty?free=a4_1000_2000_kratos.a3_30000_2050_smoke&selected=2&space=sofa_180000_95050');
+    expect(read(link.split('?')[1]!)).toEqual({ ...state, missing: 0, editing: null, draft: null });
+  });
+
+  it('keeps an arranged ready wall apart from the ready one, also with nothing left on it', () => {
+    const none = { ...startingWall(pitLane), free: [], designs: [], selected: -1 };
+    expect(readWallLink(wallLink(pitLane, none).split('?')[1]!, pitLane, products)).toMatchObject({ free: [], designs: [] });
+  });
+
+  it('leaves out prints that are gone, covered or nonsense, and counts them', () => {
+    expect(read('free=a4_0_0_kratos.a4_100_100_smoke.a4_90000_0_retired.a9_1_1_smoke.a4_-5_0_smoke&selected=1&space=bed_1_1')).toMatchObject({
+      designs: ['kratos'],
+      selected: -1,
+      missing: 4,
+      space: { over: 'desk' },
+    });
+  });
+});
+
 describe('bag', () => {
   const item: BagItem = { id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['dhanush', 'smoke', 'kratos'] };
 
   it('refuses saved data it does not recognise', () => {
     expect(bagSchema.safeParse([item]).success).toBe(true);
     expect(bagSchema.safeParse([{ ...item, gap: 5000 }]).success).toBe(false);
+  });
+
+  it('prices a free wall by its prints, and refuses one that cannot hang', () => {
+    const free = [
+      { design: 'dhanush', size: 'a4' as const, x: 0, y: 0 },
+      { design: 'smoke', size: 'a3' as const, x: 25000, y: 0 },
+    ];
+    const own: BagItem = { ...item, wall: 'empty', designs: ['dhanush', 'smoke'], free };
+    expect(bagSchema.safeParse([own]).success).toBe(true);
+    const { groups } = readBag([own], demoWalls, products);
+    expect(quoteBag(groups.map(({ line }) => line), 'pickup', demoRules).prints).toBe(rupees(178));
+    const wrong: BagItem[] = [
+      { ...own, free: [free[0]!, { ...free[1]!, x: 20000 }] },
+      { ...own, designs: ['smoke', 'dhanush'] },
+      { ...own, free: [] },
+    ];
+    expect(readBag(wrong, demoWalls, products).gone).toHaveLength(3);
+    const outside = { ...own, free: [{ ...free[0]!, x: -1 }, free[1]!] };
+    expect(bagSchema.safeParse([outside]).success).toBe(false);
   });
 
   it('sets aside walls and designs that are gone', () => {

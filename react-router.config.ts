@@ -16,6 +16,7 @@ export default {
     ...paths('product', demoProducts),
     '/wall',
     ...paths('wall', demoWalls),
+    '/wall/empty',
     '/cart',
     '/order-sent',
   ],

@@ -7,7 +7,6 @@ export default [
   route('collections/:slug', 'routes/collection.tsx'),
   route('product/:slug', 'routes/product.tsx'),
   route('wall', 'routes/walls.tsx'),
-  route('wall/empty', 'routes/not-found.tsx', { id: 'start-empty' }),
   route('wall/:slug', 'routes/wall.tsx'),
   route('cart', 'routes/cart.tsx'),
   route('order-sent', 'routes/order-sent.tsx'),

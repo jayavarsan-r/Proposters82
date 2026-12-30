@@ -1,16 +1,15 @@
 import type { Product } from '~/domain/catalogue';
-import { layoutWall, type Gap, type WallTemplate } from '~/domain/walls';
+import type { WallLayout } from '~/domain/walls';
 import styles from './wall-picture.module.css';
 
 interface WallPictureProps {
-  wall: WallTemplate;
-  gap: Gap;
+  layout: WallLayout;
   prints: readonly Product[];
 }
 
 /** One wall, as large as fits, with its prints to scale with each other. Decorative: the text beside it says what it is. */
-export function WallPicture({ wall, gap, prints }: WallPictureProps) {
-  const { size, prints: places } = layoutWall(wall.rows, gap);
+export function WallPicture({ layout, prints }: WallPictureProps) {
+  const { size, prints: places } = layout;
   // The picture is 4:3, so a tall wall needs more room at its sides
   const width = Math.max(size.width, (size.height * 4) / 3) * 1.18;
   return (

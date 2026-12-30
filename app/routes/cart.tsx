@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { WallPicture } from '~/components/wall-picture';
 import { shopData } from '~/data/index.server';
+import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
 import { priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
-import { layoutWall, slotSizes } from '~/domain/walls';
+import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
 import { MOST_OF_ONE, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
 import { useLastOrder } from '~/lib/last-order';
 import { productLink } from '~/lib/shop-link';
@@ -292,20 +293,33 @@ function PosterItemRow({
   );
 }
 
+const wallName = (template: WallTemplate, free: boolean) =>
+  template.slug === EMPTY_WALL.slug ? 'Your own wall' : `${template.name} wall${free ? ', rearranged' : ''}`;
+
 function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
   const { item, template, prints } = group;
-  const sizes = slotSizes(template);
+  const { free = null } = item;
+  const sizes = sizesOf(template, free);
+  const layout = layoutOf(template, item);
+  const name = wallName(template, free !== null);
+  const start = startingWall(template);
   const editLink = wallLink(
-    template.slug,
-    { designs: item.designs, gap: item.gap, selected: startingWall(template).selected },
-    item.id,
+    template,
+    {
+      designs: item.designs,
+      gap: item.gap,
+      selected: free ? -1 : start.selected,
+      space: item.space ?? start.space,
+      free,
+    },
+    { edit: item.id },
   );
   return (
     <li className={styles.group}>
-      <WallPicture wall={template} gap={item.gap} prints={prints} />
+      <WallPicture layout={layout} prints={prints} />
       <div>
-        <h2>{template.name} wall</h2>
-        <p>{formatSizeCm(layoutWall(template.rows, item.gap).size)}</p>
+        <h2>{name}</h2>
+        <p>{formatSizeCm(layout.size)}</p>
         <ul>
           {prints.map((product, slot) => (
             <li key={slot}>
@@ -315,10 +329,10 @@ function WallItemRow({ group, rules, onRemove }: RowProps<WallGroup>) {
         </ul>
         <div className={styles.actions}>
           <Link to={editLink} className="text-link">
-            Edit<span className="visually-hidden"> {template.name} wall</span>
+            Edit<span className="visually-hidden"> {name}</span>
           </Link>
           <button type="button" className={styles.remove} onClick={onRemove}>
-            Remove<span className="visually-hidden"> {template.name} wall</span>
+            Remove<span className="visually-hidden"> {name}</span>
           </button>
         </div>
       </div>

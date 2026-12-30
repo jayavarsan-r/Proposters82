@@ -57,7 +57,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   // The biggest ready wall that this star alone can fill
   const starWall = biggestFirst(collection?.star ? walls : []).flatMap((wall) => {
     const designs = fillWall(slotSizes(wall), products.filter((product) => product.collections.includes(collection!.slug)));
-    return designs ? wallLink(wall.slug, { ...startingWall(wall), designs }) : [];
+    return designs ? wallLink(wall, { ...startingWall(wall), designs }) : [];
   })[0];
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
   const count = [

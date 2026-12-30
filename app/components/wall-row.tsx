@@ -18,7 +18,7 @@ export function WallRow({ wall, prints, rules }: WallRowProps) {
   const { size } = layoutWall(wall.rows, wall.defaultGap);
   return (
     <Link to={`/wall/${wall.slug}`} className={styles.row}>
-      <WallPicture wall={wall} gap={wall.defaultGap} prints={prints} />
+      <WallPicture layout={layoutWall(wall.rows, wall.defaultGap)} prints={prints} />
       <span>
         <strong>{wall.name} wall</strong>
         <span>

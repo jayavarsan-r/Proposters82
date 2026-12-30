@@ -17,7 +17,14 @@ export interface ShopRules {
 
 export type BagLine =
   | { kind: 'poster'; size: PosterSize; quantity: number }
-  | { kind: 'wall'; template: WallTemplate; sizes: readonly PosterSize[]; quantity: number }
+  | {
+      kind: 'wall';
+      template: WallTemplate;
+      sizes: readonly PosterSize[];
+      quantity: number;
+      /** Arranged by the customer, so the template's name no longer says what it is. */
+      free?: boolean;
+    }
   | { kind: 'card'; quantity: number }
   | { kind: 'strip'; quantity: number }
   | { kind: 'cardAddOn'; quantity: number }

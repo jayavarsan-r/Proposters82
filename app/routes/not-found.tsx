@@ -3,7 +3,6 @@ import type { Route } from './+types/not-found';
 
 /** Pages the home page already links to, with the stage that builds each one. */
 const COMING: Record<string, number> = {
-  'wall/empty': 4,
   customize: 5,
   admin: 7,
   shipping: 8,

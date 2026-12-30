@@ -4,13 +4,24 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Product } from '~/domain/catalogue';
 import type { BagLine } from '~/domain/pricing';
 import type { PosterSize } from '~/domain/sizes';
-import { GAPS, slotSizes, type WallTemplate } from '~/domain/walls';
+import { hangsWell, MOST_PRINTS, sizesOf } from '~/domain/arrange';
+import { isSpaceLength, LARGEST_SPACE, SPACES, type Over } from '~/domain/space';
+import { findWall, GAPS, type WallTemplate } from '~/domain/walls';
+import { newId } from './new-id';
 
 /** The most of one print in one size. Bigger orders are better agreed on WhatsApp. */
 export const MOST_OF_ONE = 99;
 
 const id = z.string().min(1).max(40);
 const slug = z.string().max(80);
+
+const place = z.int().min(0).max(LARGEST_SPACE);
+const freePrintSchema = z.object({ design: slug, size: z.enum(['a3', 'a4', 'a6']), x: place, y: place });
+const spaceSchema = z.object({
+  over: z.enum(Object.keys(SPACES) as [Over, ...Over[]]),
+  width: z.int().refine(isSpaceLength),
+  height: z.int().refine(isSpaceLength),
+});
 
 /** What the bag remembers. There is no price here, so a changed one can never be missed. */
 const wallItemSchema = z.object({
@@ -19,6 +30,9 @@ const wallItemSchema = z.object({
   wall: slug,
   gap: z.literal([...GAPS]),
   designs: z.array(slug).min(1).max(40),
+  /** Where each print hangs, once the customer arranged them. In the order of `designs`. */
+  free: z.array(freePrintSchema).max(MOST_PRINTS).optional(),
+  space: spaceSchema.optional(),
 });
 const posterItemSchema = z.object({
   id,
@@ -47,9 +61,6 @@ interface Bag {
 }
 
 const limit = (quantity: number) => Math.min(MOST_OF_ONE, Math.max(1, quantity));
-
-/** crypto.randomUUID needs HTTPS, which a phone on the shop's Wi-Fi test address does not have. */
-const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('');
 
 export const useBag = create<Bag>()(
   persist(
@@ -112,7 +123,10 @@ export interface PosterGroup {
 }
 export type BagGroup = WallGroup | PosterGroup;
 
-/** Matches the bag to the catalogue. A wall or design that has gone puts the item in `gone`. */
+/**
+ * Matches the bag to the catalogue. A wall or design that has gone puts the item in `gone`, and so
+ * does a free wall that cannot hang: the server reads bags with this too.
+ */
 export function readBag(
   items: readonly BagItem[],
   walls: readonly WallTemplate[],
@@ -131,10 +145,15 @@ export function readBag(
       else gone.push(item);
       continue;
     }
-    const template = walls.find((wall) => wall.slug === item.wall);
-    const sizes = template ? slotSizes(template) : [];
+    const { free } = item;
+    const template = findWall(item.wall, walls);
+    const sizes = template ? sizesOf(template, free) : [];
+    const sound =
+      !free ||
+      (free.every(({ design }, slot) => design === item.designs[slot]) &&
+        hangsWell(free, { width: LARGEST_SPACE, height: LARGEST_SPACE }));
     const prints = sizes.flatMap((size, slot) => findPrint(item.designs[slot], size) ?? []);
-    if (!template || prints.length !== sizes.length || item.designs.length !== sizes.length) {
+    if (!template || !sound || prints.length !== sizes.length || item.designs.length !== sizes.length) {
       gone.push(item);
     } else {
       groups.push({
@@ -142,7 +161,7 @@ export function readBag(
         item,
         template,
         prints,
-        line: { kind: 'wall', template, sizes, quantity: 1 },
+        line: { kind: 'wall', template, sizes, quantity: 1, ...(free && { free: true }) },
       });
     }
   }

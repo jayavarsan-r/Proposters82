@@ -1,0 +1,43 @@
+.stage { display: grid; min-width: 0; }
+.room { position: relative; overflow: hidden; background: var(--wall); touch-action: pan-y; }
+.room[data-zoomed] { cursor: grab; }
+.canvas { display: grid; justify-items: center; align-content: end; height: 100%; transform-origin: 0 0; }
+/* A tall space, such as a door, gets narrower instead of filling the whole phone. Not
+   below 460 px, or an A6 on the tallest ready wall is too small to tap. */
+.scene { position: relative; width: min(100%, 560px, max(54svh, 460px) / var(--tall)); }
+.scenery { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.edge { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-dasharray: 5 5; }
+
+.print { position: absolute; z-index: 1; padding: 0; border: 0; background: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.print img { width: 100%; height: 100%; box-shadow: var(--print-shadow); }
+.print[aria-pressed='true'] { outline: calc(2px / var(--zoom)) solid var(--ink); outline-offset: calc(3px / var(--zoom)); }
+.print:focus-visible { outline: calc(2px / var(--zoom)) dashed var(--ink); outline-offset: calc(5px / var(--zoom)); }
+.print[data-free] { cursor: grab; }
+.print[data-free][aria-pressed='true'] { touch-action: none; }
+.print[data-moving] { z-index: 2; cursor: grabbing; opacity: 0.92; }
+.print[data-moving='bad'] { outline: calc(3px / var(--zoom)) solid var(--error); }
+
+/* A dimension line, as on a drawing */
+.ruler { position: absolute; height: 1px; background: var(--ink); }
+.ruler::before, .ruler::after { content: ''; position: absolute; top: -5px; width: 1px; height: 11px; background: var(--ink); }
+.ruler::before { left: 0; }
+.ruler::after { right: 0; }
+.ruler p { position: absolute; left: 50%; top: 0; padding: 0 0.5em; background: var(--wall); font-size: clamp(18px, 1.7vw, 24px); line-height: 1.2; font-weight: 600; white-space: nowrap; transform: translate(-50%, -50%); }
+
+.strip { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 6px calc(var(--margin) - 10px); border-bottom: 1px solid var(--rule); }
+.strip button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: none; }
+.strip button:hover:not(:disabled) { background: var(--surface); }
+.strip button:disabled { color: var(--edge); cursor: default; opacity: 0.55; }
+.zoom { display: flex; margin-left: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .print img.swapped { animation: appear 220ms ease-out; }
+  .print:not([data-free]), .ruler { transition: left 200ms ease-out, width 200ms ease-out; }
+}
+@keyframes appear { from { opacity: 0; } }
+
+@media (min-width: 1024px) {
+  .stage { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  .scene { width: min(100%, (min(100svh, 1032px) - var(--header) - 74px) / var(--tall)); }
+  .strip { padding-inline: 20px; border-top: 1px solid var(--rule); border-bottom: 0; }
+}

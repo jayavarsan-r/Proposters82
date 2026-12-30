@@ -1,6 +1,7 @@
 import { formatRupees } from './money';
 import type { BagLine, BagQuote, Handover } from './pricing';
 import { POSTER_LABEL } from './sizes';
+import { countSizes } from './walls';
 
 export interface OrderMessage {
   reference: string;
@@ -20,6 +21,7 @@ const count = (quantity: number, one: string, many = `${one}s`) =>
 function describe(line: BagLine): string {
   switch (line.kind) {
     case 'wall':
+      if (line.free) return `a wall of ${countSizes(line.sizes)}`;
       return line.quantity === 1 ? line.template.name : `${line.quantity} × ${line.template.name}`;
     case 'poster':
       return count(line.quantity, `${POSTER_LABEL[line.size]} print`);
@@ -43,7 +45,11 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
     const at = merged.findIndex(
       (other) =>
         (line.kind === 'poster' && other.kind === 'poster' && line.size === other.size) ||
-        (line.kind === 'wall' && other.kind === 'wall' && line.template.slug === other.template.slug),
+        (line.kind === 'wall' &&
+          other.kind === 'wall' &&
+          !line.free &&
+          !other.free &&
+          line.template.slug === other.template.slug),
     );
     const same = merged[at];
     if (same && same.kind !== 'designRequest' && line.kind !== 'designRequest') {
@@ -99,6 +105,9 @@ export function writeOrderMessage(order: OrderMessage): string {
     'Could you confirm the final amount and date?',
   ].join(' ');
 }
+
+/** Opens WhatsApp with this text and lets the customer choose the chat. It never reaches the shop. */
+export const whatsappShareLink = (text: string): string => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 /** The number needs its country code, digits only: 919876543210. Without one there is no link. */
 export function whatsappLink(shopNumber: string, message: string): string {

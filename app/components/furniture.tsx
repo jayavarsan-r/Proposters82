@@ -12,11 +12,15 @@ const DARK_LEAVES = [
 ];
 
 /**
- * A desk 90 cm wide with everyday things on it, lit from the lamp. Goes inside an SVG measured in
+ * A desk, 90 cm wide unless told otherwise, with everyday things on it, lit from the lamp. Goes inside an SVG measured in
  * millimetres. The light fades out before the edges, so the wall colour carries on beside it.
  */
-export function Furniture() {
+export function Furniture({ deskWidth = ROOM.deskWidth }: { deskWidth?: number }) {
   const top = ROOM.deskTop;
+  const wider = deskWidth - ROOM.deskWidth;
+  // On a narrow desk there is room for the screen, not for everything beside it
+  const lamp = deskWidth >= 700;
+  const plant = deskWidth >= 800;
   return (
     <>
       <defs>
@@ -52,39 +56,53 @@ export function Furniture() {
       </defs>
 
       {/* Light and shadow on the wall */}
-      <ellipse cx="845" cy="690" rx="150" ry="170" fill="url(#room-glow)" />
-      <ellipse cx="505" cy="770" rx="270" ry="150" fill="url(#room-shade)" />
-      <ellipse cx="170" cy="750" rx="150" ry="140" fill="url(#room-shade)" opacity="0.7" />
+      {lamp && <ellipse cx={845 + wider} cy="690" rx="150" ry="170" fill="url(#room-glow)" />}
+      <ellipse cx={505 + wider / 2} cy="770" rx="270" ry="150" fill="url(#room-shade)" />
+      {plant && <ellipse cx="170" cy="750" rx="150" ry="140" fill="url(#room-shade)" opacity="0.7" />}
 
       {/* Plant */}
+      {plant && (
+        <>
       <g fill="#3d5540">{DARK_LEAVES.map((leaf) => <path key={leaf} d={leaf} />)}</g>
       <g fill="#587556">{LEAVES.map((leaf) => <path key={leaf} d={leaf} />)}</g>
       <path d={`M112 742h92l-10 ${top - 742}h-72z`} fill="url(#room-pot)" />
+        </>
+      )}
 
       {/* Screen, stand and keyboard */}
+      <g transform={`translate(${wider / 2} 0)`}>
       <path d={`M470 800h64l8 ${top - 806}h-80z`} fill="url(#room-metal)" />
       <rect x="420" y={top - 7} width="164" height="7" rx="3" fill="#1b1b1d" />
       <rect x="330" y="622" width="344" height="196" rx="8" fill="#141416" />
       <rect x="337" y="629" width="330" height="180" rx="3" fill="url(#room-screen)" />
       <path d="M337 768l62-46 44 30 66-62 74 66 40-28 44 34v44q0 3-3 3H340q-3 0-3-3z" fill="#1d2937" opacity="0.8" />
+      </g>
 
       {/* Books and a mug */}
+      {plant && (
+        <g transform={`translate(${wider / 2} 0)`}>
       <rect x="226" y={top - 20} width="86" height="20" rx="2" fill="#7c3b32" />
       <rect x="232" y={top - 38} width="76" height="18" rx="2" fill="#e4dccb" />
       <rect x="229" y={top - 53} width="80" height="15" rx="2" fill="#2f4354" />
       <path d={`M706 ${top - 46}h42v38q0 8-8 8h-26q-8 0-8-8z`} fill="url(#room-pot)" />
       <path d={`M748 ${top - 38}q16 0 16 13t-18 13`} fill="none" stroke="#b9b1a3" strokeWidth="6" />
+        </g>
+      )}
 
       {/* Lamp */}
+      {lamp && (
+        <g transform={`translate(${wider} 0)`}>
       <rect x="841" y="650" width="8" height={top - 656} fill="url(#room-metal)" />
       <rect x="800" y={top - 9} width="90" height="9" rx="4" fill="url(#room-metal)" />
       <path d="M770 684C770 632 802 600 845 600S920 632 920 684z" fill="url(#room-metal)" />
       <ellipse cx="845" cy="684" rx="75" ry="6" fill="#ffe9b8" />
+        </g>
+      )}
 
       {/* Desk */}
-      <rect x="50" y={top} width={ROOM.deskWidth} height="24" rx="3" fill="url(#room-wood)" />
+      <rect x="50" y={top} width={deskWidth} height="24" rx="3" fill="url(#room-wood)" />
       <rect x="84" y={top + 24} width="22" height="36" fill="#1d1d1f" />
-      <rect x="894" y={top + 24} width="22" height="36" fill="#1d1d1f" />
+      <rect x={894 + wider} y={top + 24} width="22" height="36" fill="#1d1d1f" />
     </>
   );
 }

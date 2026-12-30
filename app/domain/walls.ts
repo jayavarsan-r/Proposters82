@@ -24,6 +24,21 @@ export interface WallTemplate {
   shareImage: string | null;
 }
 
+/** A wall that starts with nothing on it. It is not in the shop's list, and only holds free prints. */
+export const EMPTY_WALL: WallTemplate = {
+  slug: 'empty',
+  code: '',
+  name: 'Your wall',
+  rows: [],
+  defaultGap: 4000,
+  setSaving: 0,
+  defaultDesigns: [],
+  shareImage: null,
+};
+
+export const findWall = (slug: string, walls: readonly WallTemplate[]): WallTemplate | undefined =>
+  slug === EMPTY_WALL.slug ? EMPTY_WALL : walls.find((wall) => wall.slug === slug);
+
 export interface PlacedPrint {
   size: PosterSize;
   /** Measured from the top left of the set. */
@@ -109,3 +124,7 @@ export function fillWall(sizes: readonly PosterSize[], theme: readonly Design[])
   });
   return designs.length === sizes.length ? designs : null;
 }
+
+/** The size of a ready wall with the most space between its prints. */
+export const widestSet = (wall: WallTemplate): Size =>
+  wall.rows.length > 0 ? layoutWall(wall.rows, GAPS[GAPS.length - 1]!).size : { width: 0, height: 0 };

@@ -14,6 +14,7 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
   { path: '/', button: 'Shop all posters' },
   { path: '/wall/pit-lane', button: 'Add wall to bag' },
   { path: '/wall/mini-grid', button: 'Add wall to bag' },
+  { path: '/wall/empty', button: 'Add wall to bag' },
   { path: '/wall/double-feature', button: 'Add wall to bag' },
   { path: '/wall/star-wall', button: 'Add wall to bag' },
   { path: '/wall/house-full', button: 'Add wall to bag' },

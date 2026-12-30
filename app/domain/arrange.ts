@@ -1,7 +1,7 @@
 import { FINISHED, type PosterSize } from './sizes';
-import type { Space } from './space';
+import { SPACES, type Space } from './space';
 import { mm, type Hmm, type Size } from './units';
-import { GAPS, layoutWall, type Gap, type WallLayout, type WallTemplate } from './walls';
+import { GAPS, layoutWall, slotSizes, type Gap, type WallLayout, type WallTemplate } from './walls';
 
 /** A print the customer hung. x and y are measured from the top left of the space. */
 export interface FreePrint {
@@ -17,8 +17,6 @@ export const NUDGE = mm(5);
 
 /** How close a dragged print has to be before it jumps to a neat position. */
 const SNAP = mm(10);
-/** Free space under a ready wall, so it does not touch what stands below. */
-const CLEAR_BELOW = mm(240);
 
 interface Box extends Size {
   x: Hmm;
@@ -174,12 +172,13 @@ export function resizePrint(
   return place ? { ...print, size, ...place } : null;
 }
 
-/** Where a ready wall hangs in its space: in the middle, a little above what stands below. */
-export function placeSet(set: Size, space: Size): { x: Hmm; y: Hmm } {
+/** Where a ready wall hangs in its space: in the middle, clear of what stands below. */
+export function placeSet(set: Size, space: Space): { x: Hmm; y: Hmm } {
   const spare = space.height - set.height;
+  const { clear } = SPACES[space.over];
   return {
     x: Math.floor((space.width - set.width) / 2),
-    y: spare > CLEAR_BELOW ? spare - CLEAR_BELOW : Math.floor(spare / 2),
+    y: clear > 0 && spare >= clear ? spare - clear : Math.floor(spare / 2),
   };
 }
 
@@ -188,16 +187,17 @@ export function freeSet(
   wall: WallTemplate,
   designs: readonly string[],
   gap: Gap,
-  space: Size,
+  space: Space,
 ): FreePrint[] {
   const { size, prints } = layoutWall(wall.rows, gap);
   const start = placeSet(size, space);
-  return prints.map((print, slot) => ({
+  const free = prints.map((print, slot) => ({
     design: designs[slot]!,
     size: print.size,
     x: start.x + print.x,
     y: start.y + print.y,
   }));
+  return moveIntoSpace(free, space);
 }
 
 /** After the space changed: moves all prints together, only as far as needed to be inside it. */
@@ -223,6 +223,20 @@ export function layoutFree(prints: readonly FreePrint[]): WallLayout {
     })),
   };
 }
+
+/** Do all these prints hang without covering each other? Used for walls that come from outside. */
+export const hangsWell = (prints: readonly FreePrint[], space: Size): boolean =>
+  prints.every((print, index) => checkPlace(print, prints, space, index) === null);
+
+/** The layout of a wall, ready or free. */
+export const layoutOf = (
+  wall: WallTemplate,
+  { gap, free }: { gap: Gap; free?: readonly FreePrint[] | null | undefined },
+): WallLayout => (free ? layoutFree(free) : layoutWall(wall.rows, gap));
+
+/** The paper sizes on a wall, ready or free, in the order of its designs. */
+export const sizesOf = (wall: WallTemplate, free?: readonly FreePrint[] | null): PosterSize[] =>
+  free ? free.map(({ size }) => size) : slotSizes(wall);
 
 /** The order people read a wall in: rows from the top, each from left to right. */
 export function readingOrder(prints: readonly Box[]): number[] {

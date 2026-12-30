@@ -1,0 +1,7 @@
+.drafts h2 { font-size: 17px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.drafts li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--rule); }
+.drafts li:last-child { border-bottom: 0; }
+.drafts a { flex: 1; min-width: 0; padding-block: 11px; font-weight: 500; overflow-wrap: anywhere; }
+.drafts span { color: var(--muted); }
+.drafts button { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.drafts p { margin-top: 4px; }

@@ -3,11 +3,13 @@ import { biggestFirst } from '~/components/wall-cards';
 import { WallBuyRow } from '~/components/wall-buy-row';
 import { WallEditor } from '~/components/wall-editor';
 import { shopData } from '~/data/index.server';
+import { sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { formatSizeCm } from '~/domain/units';
-import { countSizes, layoutWall, slotSizes } from '~/domain/walls';
+import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
+import { useDrafts } from '~/lib/drafts';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { useHydrated } from '~/lib/use-hydrated';
 import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
@@ -21,46 +23,71 @@ export async function loader({ params }: Route.LoaderArgs) {
     shopData.products(),
     shopData.rules(),
   ]);
-  const wall = walls.find(({ slug }) => slug === params.slug);
+  const wall = findWall(params.slug, walls);
   if (!wall) throw data(null, { status: 404 });
   const layouts = biggestFirst(walls).map((other) => ({
     slug: other.slug,
     name: other.name,
     price: priceWall(other, slotSizes(other), rules).total,
   }));
-  return { wall, layouts, collections, products, prices: rules.poster, price: priceWall(wall, slotSizes(wall), rules) };
+  return { wall, layouts, collections, products, rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
-  const { wall, price } = loaderData;
+  const { wall, rules } = loaderData;
+  const siteUrl = findSiteUrl(matches);
+  if (wall.slug === EMPTY_WALL.slug) {
+    return pageMeta({
+      title: 'Build your own poster wall',
+      description: 'Start with an empty wall, hang A3, A4 and A6 posters where you like, and see the real size and price.',
+      image: null,
+      siteUrl,
+    });
+  }
   const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
+  const { total } = priceWall(wall, slotSizes(wall), rules);
   return pageMeta({
     title: `${wall.name} poster wall, ${size}`,
-    description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(price.total)}. Swap any print and see if it fits.`,
+    description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
     image: wall.shareImage,
-    siteUrl: findSiteUrl(matches),
+    siteUrl,
   });
 };
 
 export default function WallPage({ loaderData }: Route.ComponentProps) {
-  const { wall, layouts, collections, products, prices, price } = loaderData;
+  const { wall, layouts, collections, products, rules } = loaderData;
   const hydrated = useHydrated();
-  const { search } = useLocation();
+  const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const { items, add, replace } = useBag();
+  const { drafts } = useDrafts();
+  const empty = wall.slug === EMPTY_WALL.slug;
 
   // The page is pre-rendered without knowing what comes after "?", so the first render ignores it.
   const link = readWallLink(hydrated ? search : '', wall, products);
   const editing = link.editing !== null && items.some(({ id }) => id === link.editing) ? link.editing : undefined;
+  const draft = hydrated ? drafts.find(({ id }) => id === link.draft) : undefined;
+  const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules);
+  // Only for a wall that is still as it was saved: after a change, another price is no surprise
+  const asSaved = draft !== undefined && link.missing === 0 && draft.link === pathname + search.split('&draft=')[0]!;
+  const newPrice = asSaved ? price(link).total : null;
 
   /** Keeps the address up to date, so Back, reload and a copied link all bring this wall back. */
   function remember(next: WallState) {
-    window.history.replaceState(window.history.state, '', wallLink(wall.slug, next, editing));
+    const more = { ...(editing && { edit: editing }), ...(draft && { draft: draft.id }) };
+    window.history.replaceState(window.history.state, '', wallLink(wall, next, more));
   }
 
-  function putInBag({ designs, gap }: WallState) {
-    const item = { kind: 'wall' as const, wall: wall.slug, gap, designs: [...designs] };
+  function putInBag({ designs, gap, free, space }: WallState) {
+    const item = {
+      kind: 'wall' as const,
+      wall: wall.slug,
+      gap,
+      designs: [...designs],
+      space,
+      ...(free && { free: [...free] }),
+    };
     if (editing) replace(editing, item);
     else add(item);
     navigate('/cart');
@@ -71,36 +98,49 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
       {link.missing > 0 && (
         <p className={styles.missing} role="alert">
           {link.missing === 1 ? 'One print' : `${link.missing} prints`} in this link{' '}
-          {link.missing === 1 ? 'is' : 'are'} no longer sold. We put the original back.
+          {link.missing === 1 ? 'is' : 'are'} no longer sold. We{' '}
+          {link.free ? `took ${link.missing === 1 ? 'it' : 'them'} off the wall.` : 'put the original back.'}
+        </p>
+      )}
+      {draft && newPrice !== null && newPrice !== draft.price && (
+        <p className={styles.missing} role="alert">
+          This wall was {formatRupees(draft.price)} when you saved it. It is now {formatRupees(newPrice)}.
         </p>
       )}
       <WallEditor
-        key={wall.slug + (hydrated ? search : '')}
+        key={`${wall.slug} ${key} ${hydrated}`}
         wall={wall}
         layouts={layouts}
         collections={collections}
-        prices={prices}
+        rules={rules}
         products={products}
         initial={link}
         onChange={remember}
         heading={wall.name}
-        lead={`${countSizes(slotSizes(wall))}, drawn to scale above a 90\u00a0cm desk. Tap a poster to change it.`}
+        lead={
+          empty
+            ? 'Add posters one at a time and hang them where you like. Everything is drawn to scale.'
+            : `${countSizes(slotSizes(wall))}, drawn to scale. Tap a poster to change it.`
+        }
       >
-        {(now) => (
-          <>
-            <WallBuyRow price={price.total}>
-              <button type="button" className="button" onClick={() => putInBag(now)}>
-                {editing ? 'Save changes' : 'Add wall to bag'}
-              </button>
-            </WallBuyRow>
-            {price.saving > 0 && (
-              <p className={styles.saving}>
-                {formatRupees(price.separately)} if bought one by one. The set saves you{' '}
-                {formatRupees(price.saving)}, also when you swap designs.
-              </p>
-            )}
-          </>
-        )}
+        {(now) => {
+          const { total, saving, separately } = price(now);
+          return (
+            <>
+              <WallBuyRow price={total}>
+                <button type="button" className="button" disabled={now.designs.length === 0} onClick={() => putInBag(now)}>
+                  {editing ? 'Save changes' : 'Add wall to bag'}
+                </button>
+              </WallBuyRow>
+              {saving > 0 && (
+                <p className={styles.saving}>
+                  {formatRupees(separately)} if bought one by one. The set saves you {formatRupees(saving)}, also when
+                  you swap designs.
+                </p>
+              )}
+            </>
+          );
+        }}
       </WallEditor>
     </main>
   );

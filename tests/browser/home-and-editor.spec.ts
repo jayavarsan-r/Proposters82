@@ -30,6 +30,7 @@ test('swaps the selected print and keeps it in the address', async ({ page }) =>
 test('changes the measurement with the gap, using only the keyboard', async ({ page }) => {
   await page.goto('/wall/pit-lane');
   await expect(page.getByText('79.7 cm', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Wall' }).click();
   await page.getByRole('radio', { name: '4 cm' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByText('83.7 cm', { exact: true })).toBeVisible();
@@ -41,16 +42,19 @@ test('changes the measurement with the gap, using only the keyboard', async ({ p
 
 test('repaints the wall and remembers the colour before the page draws', async ({ page }) => {
   await page.goto('/wall/pit-lane');
+  await page.getByRole('tab', { name: 'Wall' }).click();
   await page.getByRole('radio', { name: 'Mist' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-paint', 'mist');
   await page.reload({ waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-paint', 'mist');
+  await page.getByRole('tab', { name: 'Wall' }).click();
   await expect(page.getByRole('radio', { name: 'Mist' })).toBeChecked();
 });
 
 for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
   test(`${paint} keeps enough contrast`, async ({ page }) => {
     await page.goto('/wall/pit-lane');
+    await page.getByRole('tab', { name: 'Wall' }).click();
     await page.getByRole('radio', { name: paint }).check();
     const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
     expect(violations).toEqual([]);

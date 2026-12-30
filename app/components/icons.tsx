@@ -35,3 +35,29 @@ export const BagIcon = () => (
     <path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2" />
   </Icon>
 );
+export const UndoIcon = () => (
+  <Icon>
+    <path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3" />
+  </Icon>
+);
+export const RedoIcon = () => (
+  <Icon>
+    <path d="m15 5 5 5-5 5M20 10H10a5.5 5.5 0 0 0 0 11h3" />
+  </Icon>
+);
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+export const MinusIcon = () => (
+  <Icon>
+    <path d="M5 12h14" />
+  </Icon>
+);
+/** Points up. Turn it with CSS for the other three. */
+export const ArrowIcon = () => (
+  <Icon>
+    <path d="M12 20V5M6 11l6-6 6 6" />
+  </Icon>
+);

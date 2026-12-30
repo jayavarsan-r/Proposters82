@@ -137,7 +137,7 @@ test('lists the walls with their sizes and prices', async ({ page }) => {
     await expect(wall).toContainText(price);
   }
   await page.getByRole('link', { name: 'Start empty' }).click();
-  await expect(page.getByText('This page arrives in Stage 4 of the build.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your wall');
 });
 
 test('opens a wall from its Reel code and explains a wrong one', async ({ page }) => {

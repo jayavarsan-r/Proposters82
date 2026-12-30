@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { biggestFirst, WallCards } from '~/components/wall-cards';
+import { DraftList } from '~/components/draft-list';
 import { shopData } from '~/data/index.server';
 import { findWallByCode } from '~/domain/search';
 import type { WallTemplate } from '~/domain/walls';
@@ -35,6 +36,7 @@ export default function Walls({ loaderData: { walls, products, rules } }: Route.
         </div>
         <CodeForm walls={walls} />
       </div>
+      <DraftList title="Your saved walls" />
       <WallCards walls={biggestFirst(walls)} products={products} rules={rules} />
       <div className={styles.own}>
         <h2>Start with an empty wall</h2>
