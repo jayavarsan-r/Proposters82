@@ -24,8 +24,10 @@ export type AppMode = Env['APP_MODE'];
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);
   if (result.success) return result.data;
-  const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
+  const names = new Set(result.error.issues.map((issue) => String(issue.path[0])));
+  // Without a mode the check stops there, but every mode needs an address
+  if (!siteUrl.safeParse(source.SITE_URL).success) names.add('SITE_URL');
   throw new Error(
-    `These settings are missing or wrong: ${names.join(', ')}. See .env.example for what each one is.`,
+    `These settings are missing or wrong: ${[...names].join(', ')}. See .env.example for what each one is.`,
   );
 }

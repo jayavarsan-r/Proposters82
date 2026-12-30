@@ -63,6 +63,10 @@ describe('settings', () => {
     expect(() => parseEnv({ SITE_URL: 'https://example.com' })).toThrow('APP_MODE');
   });
 
+  it('names every missing setting at once', () => {
+    expect(() => parseEnv({})).toThrow('APP_MODE, SITE_URL');
+  });
+
   it.each(Object.keys(live).filter((name) => name !== 'APP_MODE'))(
     'stops live mode when %s is missing or empty',
     (name) => {
