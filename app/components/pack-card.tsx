@@ -6,6 +6,7 @@ import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { countSizes, layoutWall, slotSizes, type WallTemplate } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
+import { useCount } from '~/lib/count';
 import { packChoices, packWall, printsOf, toBagItem } from '~/lib/packs';
 import { wallLink } from '~/lib/wall-link';
 import { CheckIcon } from './icons';
@@ -24,6 +25,7 @@ export function PackCard({ pack, products, rules }: PackCardProps) {
   const [size, setSize] = useState<PosterSize | null>(null);
   const [added, setAdded] = useState(false);
   const add = useBag((bag) => bag.add);
+  const count = useCount();
   const prints = printsOf(pack, products);
   const choices = packChoices(pack, prints, rules);
   const { price } = choices.find((choice) => choice.size === size) ?? choices[0]!;
@@ -79,6 +81,7 @@ export function PackCard({ pack, products, rules }: PackCardProps) {
             className={styles.add}
             onClick={() => {
               add(toBagItem(pack, packWall(pack, size)));
+              count('wallAdded', pack.slug, true);
               setAdded(true);
             }}
           >

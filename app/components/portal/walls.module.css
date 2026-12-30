@@ -1,0 +1,29 @@
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.section { margin-top: 28px; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 30px 22px; margin-top: 14px; }
+.list li { min-width: 0; }
+.list a { display: block; text-decoration: none; line-height: 1.4; }
+.list a > span, .list a > strong, .list em { display: block; }
+.list a > span:not(.picture) { color: var(--muted); }
+.list strong { margin-top: 10px; font-size: 20px; font-weight: 650; }
+.list em { font-style: normal; font-weight: 550; }
+.picture { border-radius: 18px; overflow: hidden; }
+.picture svg { display: block; }
+.list li[data-off] .picture { opacity: 0.5; }
+.list button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 550; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; padding: 18px var(--margin) 22px; border-top: 1px solid var(--rule); background: var(--paper); }
+.form > :is(p, .links, .buttons, .check) { grid-column: 1 / -1; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 550; cursor: pointer; }
+.check input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.buttons :global(.button) { flex: 1; min-height: 50px; padding-inline: 18px; }
+.problem { color: var(--error); font-weight: 550; }
+.form p:empty { display: none; }
+.sum strong { font-size: 24px; font-stretch: 82%; letter-spacing: -0.03em; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.links > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 550; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.about { max-width: 720px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.about p { color: var(--muted); }
+.about form { margin-top: 12px; }
+.about :global(.button) { margin-top: 10px; }

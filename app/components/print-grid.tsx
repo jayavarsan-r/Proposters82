@@ -1,10 +1,11 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { Product } from '~/domain/catalogue';
-import { formatRupees } from '~/domain/money';
+import { formatRupees, type Paise } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { useBag } from '~/lib/bag';
+import { posterSet } from '~/lib/poster-image';
 import { productLink } from '~/lib/shop-link';
 import { CheckIcon, PlusIcon } from './icons';
 import styles from './print-grid.module.css';
@@ -14,22 +15,29 @@ interface PrintGridProps {
   prices: ShopRules['poster'];
   /** Shows the price of this size only, opens the poster in it, and adds it with one tap. */
   size?: PosterSize | null;
+  /** The first thing on its page, so its first posters load at once. */
+  first?: boolean;
 }
 
-export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
+/** One row on a laptop, two on a phone. */
+const AT_ONCE = 4;
+
+export function PrintGrid({ products, prices, size = null, first = false }: PrintGridProps) {
+  const priceOf = (product: Product, sold: PosterSize) => product.prices?.[sold] ?? prices[sold];
   return (
     <ul className={styles.grid}>
-      {products.map((product) => {
-        const cheapest = Math.min(...product.sizes.map((sold) => prices[sold]));
+      {products.map((product, at) => {
+        const cheapest = Math.min(...product.sizes.map((sold) => priceOf(product, sold)));
         return (
           <li key={product.slug}>
             <div className={styles.paper} data-wide={product.wide}>
               <img
                 src={product.imageSmall}
-                srcSet={`${product.imageSmall} 400w, ${product.image} 750w`}
-                sizes="(min-width: 1024px) 23vw, (min-width: 768px) 30vw, 46vw"
+                srcSet={posterSet(product)}
+                // On a phone a little less than it is: the small copy is sharp enough there, and a third of the size
+                sizes="(min-width: 1024px) 23vw, (min-width: 768px) 30vw, 34vw"
                 alt={product.description}
-                loading="lazy"
+                {...(first && at < AT_ONCE ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
                 width={product.wide ? 297 : 210}
                 height={product.wide ? 210 : 297}
               />
@@ -38,11 +46,11 @@ export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
               {product.title}
             </Link>
             <p className={styles.price}>
-              {size ? `${POSTER_LABEL[size]} ${formatRupees(prices[size])}`
+              {size ? `${POSTER_LABEL[size]} ${formatRupees(priceOf(product, size))}`
               : product.sizes.length > 1 ? `From ${formatRupees(cheapest)}`
               : `${POSTER_LABEL[product.sizes[0]!]} ${formatRupees(cheapest)}`}
             </p>
-            <QuickAdd product={product} prices={prices} size={size} />
+            <QuickAdd product={product} priceOf={priceOf} size={size} />
           </li>
         );
       })}
@@ -51,7 +59,12 @@ export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
 }
 
 /** The plus on every poster. With more than one size it asks which one, right on the picture. */
-function QuickAdd({ product, prices, size }: { product: Product; prices: ShopRules['poster']; size: PosterSize | null }) {
+interface QuickAddProps {
+  product: Product;
+  priceOf: (product: Product, size: PosterSize) => Paise;
+  size: PosterSize | null;
+}
+function QuickAdd({ product, priceOf, size }: QuickAddProps) {
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState<PosterSize | null>(null);
   const addPoster = useBag((bag) => bag.addPoster);
@@ -79,7 +92,7 @@ function QuickAdd({ product, prices, size }: { product: Product; prices: ShopRul
         <div className={styles.sizes} role="group" aria-label={`Size of ${product.title}`}>
           {product.sizes.map((option) => (
             <button key={option} type="button" onClick={() => add(option)} onKeyDown={onKeyDown}>
-              {POSTER_LABEL[option]} <span>{formatRupees(prices[option])}</span>
+              {POSTER_LABEL[option]} <span>{formatRupees(priceOf(product, option))}</span>
             </button>
           ))}
         </div>

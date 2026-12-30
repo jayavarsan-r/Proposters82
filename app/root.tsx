@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import {
   isRouteErrorResponse,
   Links,
@@ -15,9 +15,11 @@ import { BottomBar } from './components/bottom-bar';
 import { toTiles } from './components/collection-tiles';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
+import { contentPolicy } from './config/content-policy';
 import { env } from './config/env.server';
 import { shopData } from './data/index.server';
 import { isListed, visibleCollections } from './domain/catalogue';
+import { NonceContext } from './lib/nonce';
 import { DEFAULT_PAINT, paintScript } from './lib/paint';
 import './styles/base.css';
 
@@ -32,6 +34,8 @@ export async function loader() {
   return {
     demo: env.APP_MODE === 'demo',
     siteUrl: env.SITE_URL,
+    /** The public address of the store for photos and pictures. */
+    store: env.APP_MODE === 'live' ? new URL(env.SUPABASE_URL).origin : null,
     // What the menu shows. It is on every page, so only what it needs
     menu: {
       total: products.length,
@@ -53,22 +57,31 @@ export function Layout({ children }: { children: ReactNode }) {
   // Null when the root loader itself failed. Demo is the safe guess: it stays out of search.
   const data = useRouteLoaderData<typeof loader>('root');
   const demo = data?.demo ?? true;
-  // The editor needs the whole screen, so the tabs at the bottom step aside.
-  const editing = useLocation().pathname.startsWith('/wall/');
+  const { pathname } = useLocation();
+  const nonce = useContext(NonceContext);
+  // The editor needs the whole screen, so the tabs at the bottom step aside. The owner is not shopping, so
+  // the portal has a menu of its own.
+  const portal = /^\/admin(\/|$)/.test(pathname);
+  const editing = portal || /^\/(wall|customize)\/./.test(pathname);
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        {/* The portal has a stricter one, in a header. The dev server needs more than both allow */}
+        {!portal && !import.meta.env.DEV && <meta httpEquiv="Content-Security-Policy" content={contentPolicy({ store: data?.store ?? null })} />}
         {demo && <meta name="robots" content="noindex, nofollow" />}
-        <script dangerouslySetInnerHTML={{ __html: paintScript }} />
+        {/* The build makes each page with a "/" at its end */}
+        {!demo && !portal && <link rel="canonical" href={`${data!.siteUrl}${pathname.replace(/\/$/, '') || '/'}`} />}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paintScript }} />
         <Meta />
         <Links />
       </head>
       <body data-editing={editing || undefined}>
-        <SiteHeader demo={demo} menu={data?.menu ?? null} />
-        {children}
-        <SiteFooter demo={demo} />
+        <a href="#content" className="skip" style={{ top: 10, left: 10 }}>Skip to the page</a>
+        {!portal && <SiteHeader demo={demo} menu={data?.menu ?? null} />}
+        <div id="content" tabIndex={-1}>{children}</div>
+        {!portal && <SiteFooter demo={demo} />}
         {!editing && <BottomBar />}
         <ScrollRestoration />
         <Scripts />
@@ -88,7 +101,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <h1>{missing ? 'This page does not exist.' : 'Something broke on our side.'}</h1>
       <p style={{ marginTop: 16 }}>
         {missing ? 'The link may be old. ' : 'Reload the page to try again. '}
-        <a href="/">Go to the home page</a>
+        <a href="/">Go to the home page</a> or <a href="/contact">write to us</a>.
       </p>
     </main>
   );

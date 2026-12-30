@@ -13,12 +13,23 @@
     "start": "react-router-serve ./build/server/index.js",
     "build:demo": "APP_MODE=demo SITE_URL=http://localhost:3000 npm run build",
     "start:demo": "APP_MODE=demo SITE_URL=http://localhost:3000 npm run start",
+    "dev:live": "node --env-file=.env node_modules/@react-router/dev/bin.js dev",
+    "build:live": "node --env-file=.env node_modules/@react-router/dev/bin.js build",
+    "start:live": "node --env-file=.env node_modules/@react-router/serve/bin.js ./build/server/index.js",
+    "fill-database": "node --env-file=.env scripts/live/fill-database.mjs",
+    "import-pins": "node --env-file=.env scripts/live/import-pins.mjs",
+    "add-owner": "node --env-file=.env scripts/live/add-owner.mjs",
+    "try:live": "node scripts/local-live.mjs --try",
+    "restore-backup": "node --env-file=.env scripts/live/restore-backup.mjs",
+    "check-live": "node --env-file=.env scripts/live/check-live.mjs",
     "typecheck": "react-router typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "test:live": "node scripts/local-live.mjs",
     "share-pictures": "node scripts/make-share-pictures.mjs",
-    "import-designs": "python3 scripts/import-designs.py"
+    "import-designs": "python3 scripts/import-designs.py",
+    "print-files": "python3 scripts/print-files.py"
   },
   "dependencies": {
     "@fontsource-variable/anek-tamil": "6.0.0",
@@ -35,6 +46,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
+    "@electric-sql/pglite": "0.6.4",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.63.0",
     "@react-router/dev": "7.18.8",

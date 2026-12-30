@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { fillBag, savedPosters, savedWall, saveOrder } from './bag';
 
 const SIZES = [
@@ -27,8 +27,17 @@ const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<un
   { path: '/collections/vijay', button: 'Build this wall' },
   { path: '/packs' },
   { path: '/wall' },
+  { path: '/customize' },
+  { path: '/customize/prints', button: 'Choose photos' },
+  { path: '/customize/strip', button: 'Choose 4 photos' },
+  { path: '/customize/poster', button: 'Choose a photo' },
+  { path: '/customize/design', button: 'Add to bag' },
+  { path: '/shipping' },
+  { path: '/returns' },
+  { path: '/privacy' },
+  { path: '/contact', button: 'Open WhatsApp' },
   { path: '/cart', button: 'Order on WhatsApp', ready: (page) => fillBag(page) },
-  { path: '/order-sent', button: 'Copy message', ready: (page) => saveOrder(page) },
+  { path: '/order-sent', button: 'Open WhatsApp', ready: (page) => saveOrder(page, 'https://wa.me/917603824404?text=Hi') },
 ];
 
 /** Pages that show what is on this phone draw their main button a moment later. */
@@ -114,8 +123,8 @@ for (const { path, button, ready } of PAGES) {
 
 test('a full bag stays in its columns on a phone and a laptop', async ({ page }) => {
   await fillBag(page, [savedWall, ...savedPosters]);
-  for (const width of [360, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
+  for (const [width, height] of [[360, 800], [1366, 650], [1440, 800]] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto('/cart');
     await expect(page.getByRole('button', { name: 'Order on WhatsApp' })).toBeInViewport({ ratio: 1 });
     const pictures = page.locator('main li img');

@@ -28,11 +28,10 @@ export function WallScene({ wall, prints, room = WALL_ROOMS[0] }: WallSceneProps
       room={room}
       look={look}
       className={styles.scene}
-      prints={places.flatMap(({ x, y, width, height, size: paper }, slot) => {
+      prints={places.flatMap(({ x, y, width, height }, slot) => {
         const print = prints[slot];
         if (!print) return [];
-        const image = paper === 'a3' ? print.image : print.imageSmall;
-        return { slug: print.slug, image, alt: '', paper: { width, height }, x: left + x, y: top + y };
+        return { slug: print.slug, image: print.image, imageSmall: print.imageSmall, alt: '', paper: { width, height }, x: left + x, y: top + y };
       })}
     />
   );

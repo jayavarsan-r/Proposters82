@@ -5,6 +5,7 @@ import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { countBag, useBag } from '~/lib/bag';
 import { WALL_ROOMS } from '~/lib/rooms';
+import { BrandMark } from './brand-mark';
 import { BagIcon, CloseIcon, DownIcon, MenuIcon, NextIcon, SearchIcon } from './icons';
 import styles from './site-header.module.css';
 
@@ -98,7 +99,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
       <div className={styles.bar}>
         <div className={styles.brand}>
           <Link to="/" className={styles.wordmark}>
-            <Mark />
+            <BrandMark className={styles.mark} />
             Pro Posters
           </Link>
           {demo && <span className={styles.demo}>Demo</span>}
@@ -187,7 +188,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
         <dialog ref={sheet} className={styles.sheet} aria-label="Menu">
           <div className={styles.sheetTop}>
             <Link to="/" className={styles.wordmark}>
-              <Mark />
+              <BrandMark className={styles.mark} />
               Pro Posters
             </Link>
             <button type="button" className={styles.menuButton} aria-label="Close the menu" onClick={() => sheet.current!.close()}>
@@ -218,15 +219,6 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
     </header>
   );
 }
-
-/** Three posters on a wall. They change places under the mouse, like the walls in this shop. */
-const Mark = () => (
-  <svg viewBox="0 0 30 30" width="30" height="30" className={styles.mark} aria-hidden="true">
-    <rect x="1" y="9" width="7" height="12" rx="1.500" />
-    <rect x="10.500" y="3" width="9" height="24" rx="1.500" />
-    <rect x="22" y="9" width="7" height="12" rx="1.500" />
-  </svg>
-);
 
 /** Every collection with its first poster. */
 function CollectionLinks({ menu }: { menu: ShopMenu }) {

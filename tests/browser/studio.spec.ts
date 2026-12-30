@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '../test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -8,7 +8,9 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const poster = (page: Page, title: string) =>
   page.getByRole('button', { name: new RegExp(`^${title}, A\\d, ₹\\d+, .* from the left`) });
 const onWall = (page: Page) => page.locator('[data-print]');
-const tray = (page: Page) => page.getByRole('list', { name: /posters, ₹\d+ each$/ }).getByRole('button');
+/** The shop's posters. The first place in the list belongs to "Use my photo". */
+const tray = (page: Page) =>
+  page.getByRole('list', { name: /posters, ₹\d+ each$/ }).getByRole('button').filter({ hasNotText: 'Use my photo' });
 const says = (page: Page) => page.getByRole('status').first();
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();

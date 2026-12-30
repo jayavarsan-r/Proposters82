@@ -1,0 +1,247 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '../test';
+import { addPrints, fillForm, isWide, openPortal, orderButton, passRobotCheck, PHOTOS, saved, sql, STAND_IN, startClean } from './help';
+
+test.beforeEach(async ({ page }) => {
+  await startClean();
+  await passRobotCheck(page);
+});
+
+const SECRET = 'only for the stand-in';
+const files = async () => (await (await fetch(`${STAND_IN}/stand-in/files`)).json()) as string[];
+/** Of this test only: the files of earlier ones are still in the stand-in. */
+const photosOf = async (reference: string) =>
+  (await sql<{ path: string }>('select a.path from public.assets a join public.orders o on o.id = a.order_id where o.reference = $1 order by a.path', [reference])).map(({ path }) => `customer-photos/${path}`);
+const referenceOn = async (page: Page) => (await page.getByText(/^Reference/).locator('strong').textContent())!;
+const stageOf = async (reference: string) => (await sql<{ stage: string }>('select stage from public.orders where reference = $1', [reference]))[0]!.stage;
+
+async function orderPrints(page: Page, pickup = true) {
+  await addPrints(page);
+  await fillForm(page, { pickup });
+  await page.getByRole('checkbox', { name: /permission to print/ }).check();
+  await orderButton(page).click();
+  await saved(page);
+  return referenceOn(page);
+}
+async function checkScreen(page: Page, name: string) {
+  await expect(page.getByRole('heading', { level: 1 }), name).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html.slice(0, 120)}`), name).toEqual([]);
+  for (const width of [360, 768, 1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await isWide(page), `${name} at ${width} px`).toBe(0);
+  }
+  const small = await page.locator('main :is(a, button, input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea, summary)').evaluateAll((all) =>
+    all.filter((one) => one.getClientRects().length > 0 && one.getBoundingClientRect().height < 43.5 && getComputedStyle(one).position !== 'absolute').map((one) => `${one.tagName} "${one.textContent?.trim().slice(0, 40)}" ${Math.round(one.getBoundingClientRect().height)} px`));
+  expect(small, name).toEqual([]);
+  const tiny = await page.locator('main *').evaluateAll((all) =>
+    all.filter((one) => one instanceof HTMLElement && one.getClientRects().length > 0 && [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim()) && parseFloat(getComputedStyle(one).fontSize) < 16 && !one.closest('[aria-hidden=true], svg')).map((one) => one.outerHTML.slice(0, 120)));
+  expect(tiny, name).toEqual([]);
+}
+
+test('an order goes from the message to the customer', async ({ page }) => {
+  test.setTimeout(90_000);
+  const reference = await orderPrints(page);
+  await openPortal(page);
+  await page.goto(`/admin/orders/${reference}`);
+  // The photos come through links that end after ten minutes
+  const picture = page.locator('main img[src*="/object/sign/customer-photos/"]').first();
+  await expect(picture).toBeVisible();
+  expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'The message arrived' }).click();
+
+  // Nothing is printed before it is paid
+  await page.goto('/admin/print');
+  await expect(page.getByText('Nothing waits for the printer.')).toBeVisible();
+  await page.goto(`/admin/orders/${reference}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Start production' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Record a payment' }).click();
+  await expect(page.getByLabel('You received')).toHaveValue('150');
+  await page.getByRole('button', { name: 'Save the payment' }).dblclick();
+  await expect(page.getByText('₹150 of ₹150 received')).toBeVisible();
+  expect(await sql('select amount from public.payments')).toEqual([{ amount: 15000 }]);
+  expect(await stageOf(reference)).toBe('confirmed');
+
+  await page.getByRole('link', { name: 'Plan the print sheets' }).click();
+  await expect(page.getByRole('heading', { name: '1 sheet' })).toContainText('₹25');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save the PDF' }).click();
+  const pdf = await readFile(await (await download).path());
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdf.toString('latin1')).toContain('/MediaBox [0 0 936 1368]');
+  await page.getByRole('button', { name: 'They are printed' }).click();
+  await expect(page.getByText('All printed. The orders are in production now.')).toBeVisible();
+  expect(await stageOf(reference)).toBe('in_production');
+
+  await page.goto(`/admin/orders/${reference}`);
+  await page.getByLabel('Packing costs you').fill('10');
+  await page.locator('#sending').getByRole('button', { name: 'Save' }).click();
+  for (const step of ['It is packed', 'It is ready for pickup', 'The customer has it']) await page.getByRole('button', { name: step }).click();
+  await expect.poll(() => stageOf(reference)).toBe('delivered');
+  await page.reload();
+  for (const line of ['saved the order', 'recorded ₹150', 'printed it', 'moved it to “Delivered”']) await expect(page.getByText(line).first()).toBeAttached();
+
+  // 150 came in, a sheet cost 25 and packing 10
+  await page.goto('/admin/money');
+  await expect(page.getByText('left after costs')).toContainText('₹115');
+});
+
+test('a new design is checked, published and told to the shop', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openPortal(page, '/admin/designs');
+  const name = `Night ${randomUUID().slice(0, 6)}`;
+  await page.locator('header input[type=file]').setInputFiles([{ ...PHOTOS[0]!, name: `${name}.png`, mimeType: 'image/png', buffer: await readFile('tests/stand-in/design.png') }, { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('no picture') }]);
+  await expect(page.getByText('Open each one to finish it.')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^broken\.png/)).toBeVisible();
+  const [design] = await sql<{ slug: string; picture: string; status: string }>('select slug, picture, status from public.products where title = $1', [name]);
+  expect(design!.status).toBe('draft');
+  // Only three web copies went out, never the file itself
+  expect((await files()).filter((file) => file.startsWith('design-pictures/')).length).toBeGreaterThanOrEqual(3);
+
+  await page.getByRole('link', { name: new RegExp(name) }).click();
+  await expect(page.getByText('Too close to the cut').or(page.getByText(/within 4 mm of the edge|within 4 mm of/)).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  await page.getByLabel('What the picture shows').fill('A white frame around a dark square');
+  await page.getByLabel('Main collection').selectOption({ index: 1 });
+  await page.getByLabel('Search words').fill('night, இரவு');
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  await page.getByLabel('I looked at the cut line').check();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('link', { name: 'See it in the shop' })).toBeVisible();
+
+  await page.getByLabel('A6 price in rupees').fill('25');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByLabel('A6 price in rupees')).toHaveValue('25');
+
+  // The pages of the shop are made by a build, and one button asks for it
+  const builds = async () => ((await (await fetch(`${STAND_IN}/stand-in/build`)).json()) as { builds: number }).builds;
+  const before = await builds();
+  await page.getByRole('button', { name: 'Update the shop' }).click();
+  await expect.poll(builds).toBe(before + 1);
+  await expect(page.getByText('The shop is being updated.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Take it out of the shop' }).click();
+  await expect(page.getByRole('button', { name: 'Put it back in the shop' })).toBeVisible();
+});
+
+test('a wall is built, published twice, and refused while it is out of line', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openPortal(page, '/admin/walls/new');
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  const tray = page.locator('#wall-panel ul[aria-labelledby] button');
+  for (const [at, count] of [[1, 1], [3, 2], [5, 3]] as const) {
+    await page.getByRole('button', { name: 'Add poster' }).click();
+    await tray.nth(at).click();
+    await expect.poll(async () => (JSON.parse(await page.locator('input[name=wall]').inputValue()) as { defaultDesigns: string[] }).defaultDesigns.length).toBe(count);
+  }
+  const code = `T${randomUUID().slice(0, 6).toUpperCase()}`;
+  await page.getByLabel('Name', { exact: true }).fill(`Wall ${code}`);
+  await page.getByLabel('Code for Reels').fill('pitlane');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Another wall has this code.')).toBeVisible();
+  await page.getByLabel('Code for Reels').fill(code);
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page).toHaveURL(/walls\/[0-9a-f-]{36}$/);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('Version 1 is in the shop.')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy Reel link' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:3100/wall/wall-${code.toLowerCase()}`);
+
+  // A print moved with the keyboard is out of line
+  const print = page.locator('[class*=stage] button[aria-label]').first();
+  await print.focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText('These posters were placed by hand.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Tidy up' }).click();
+  await page.getByRole('button', { name: 'Shuffle' }).click();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('Version 2 is in the shop.')).toBeVisible();
+  expect(await sql('select count(*)::int as versions from public.wall_versions v join public.walls w on w.id = v.wall_id where w.code = $1', [code])).toEqual([{ versions: 2 }]);
+  await page.getByRole('button', { name: 'Take it out of the shop' }).click();
+  await expect(page).toHaveURL('/admin/walls');
+});
+
+test('settings are saved together, and a wrong one is named', async ({ page }) => {
+  await openPortal(page, '/admin/settings');
+  await page.getByLabel('WhatsApp number').fill('12345');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('alert')).toHaveText('WhatsApp number: 10 digits, or more with a country code.');
+  await page.getByLabel('WhatsApp number').fill('98765 00000');
+  await page.getByLabel('Sides').fill('4.5');
+  await page.getByLabel('Privacy').fill('We keep little.');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(await sql(`select whatsapp_number as whatsapp, rules -> 'stripBorders' ->> 'side' as side, rules -> 'poster' ->> 'a3' as a3, policies ->> 'privacy' as privacy from public.settings`))
+    .toEqual([{ whatsapp: '919876500000', side: '450', a3: '9900', privacy: 'We keep little.' }]);
+  await page.reload();
+  await expect(page.getByLabel('Sides')).toHaveValue('4.5');
+  await page.getByLabel('Sides').fill('3');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+});
+
+test('the daily job is refused without its secret, and deletes photos in time', async ({ page, request }) => {
+  const reference = await orderPrints(page);
+  const photos = await photosOf(reference);
+  expect(photos.length).toBe(3);
+  expect(await files()).toEqual(expect.arrayContaining(photos));
+  for (const said of ['', 'Bearer wrong', SECRET]) {
+    const refused = await request.get('/api/daily', { headers: { Authorization: said } });
+    expect(refused.status()).toBe(401);
+    expect(await refused.json()).toEqual({ problem: 'Refused.' });
+  }
+  await sql(`update public.orders set created_at = now() - interval '6 days'`);
+  const run = async () => (await request.get('/api/daily', { headers: { Authorization: `Bearer ${SECRET}` } })).json();
+  expect(await run()).toMatchObject({ photosDeleted: 0, problems: [], backup: expect.stringMatching(/^pro-posters-/) });
+  await sql(`update public.orders set created_at = now() - interval '8 days'`);
+  expect(await run()).toMatchObject({ photosDeleted: 3, problems: [], backup: null });
+  expect(await run()).toMatchObject({ photosDeleted: 0, problems: [], backup: null });
+  expect((await files()).filter((name) => photos.includes(name))).toEqual([]);
+
+  await openPortal(page, `/admin/orders/${reference}`);
+  await expect(page.getByText('deleted 3 photos, as promised')).toBeAttached();
+  await page.goto('/admin/more');
+  await expect(page.getByText(/^Last run on/)).toContainText('no photo was due');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8')) as { shop: string; tables: { orders: { reference: string }[] } };
+  expect(backup).toMatchObject({ shop: 'Pro Posters', tables: { orders: [{ reference }] } });
+});
+
+test('a visitor opens no order, photo or backup', async ({ page, browser }) => {
+  const reference = await orderPrints(page);
+  const [photo] = await photosOf(reference);
+  const visitor = await browser.newContext();
+  for (const path of [`/admin/orders/${reference}`, '/admin/money', '/admin/more', '/admin/settings', '/admin/designs']) {
+    const answer = await visitor.request.get(`http://localhost:3100${path}`);
+    expect(answer.url(), path).toBe('http://localhost:3100/admin/sign-in');
+    // The data behind the page is behind the same door
+    expect(await (await visitor.request.get(`http://localhost:3100${path}.data`)).text(), path).not.toContain('Kavya');
+  }
+  for (const [path, body] of [['/admin/photos', { do: 'expect', place: randomUUID(), bytes: 1, width: 1, height: 1 }], ['/admin/designs/add', { do: 'start', type: 'webp' }]] as const) {
+    const answer = await visitor.request.post(`http://localhost:3100${path}`, { data: body, maxRedirects: 0 });
+    expect(answer.status(), path).toBe(302);
+  }
+  const key = { apikey: 'sb_publishable_stand_in' };
+  for (const path of [`/object/public/${photo}`, `/object/authenticated/${photo}`, `/object/sign/${photo}`]) {
+    for (const headers of [{}, key]) expect((await visitor.request.get(`${STAND_IN}/storage/v1${path}`, { headers })).ok(), path).toBe(false);
+  }
+  await visitor.close();
+});
+
+test('the portal is easy to read and to tap on every screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  const reference = await orderPrints(page);
+  await sql(`update public.orders set payment = 'paid', stage = 'confirmed' where reference = $1`, [reference]);
+  await openPortal(page);
+  const [{ id: design }, { id: wall }] = [(await sql<{ id: string }>(`select id from public.products where slug = 'smoke'`))[0]!, (await sql<{ id: string }>(`select id from public.walls where slug = 'pit-lane'`))[0]!];
+  for (const path of ['', '/orders', `/orders/${reference}`, '/print', '/files', '/designs', `/designs/${design}`, '/walls', `/walls/${wall}`, '/walls/new', '/money', '/settings', '/more']) {
+    await page.goto(`/admin${path}`);
+    await checkScreen(page, `/admin${path}`);
+  }
+});

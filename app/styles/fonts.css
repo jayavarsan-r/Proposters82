@@ -1,0 +1,22 @@
+@import '@fontsource-variable/instrument-sans/wdth.css';
+
+/* Anek Tamil, from the same package, but each part only for what it is here for. With the package's own ranges the
+   large Tamil file is loaded on every page, for the ₹ sign alone. */
+@font-face {
+  font-family: 'Anek Tamil Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  src: url('@fontsource-variable/anek-tamil/files/anek-tamil-latin-ext-standard-normal.woff2') format('woff2-variations');
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Anek Tamil Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  src: url('@fontsource-variable/anek-tamil/files/anek-tamil-tamil-standard-normal.woff2') format('woff2-variations');
+  unicode-range: U+B80-BFF, U+200C-200D, U+25CC;
+}

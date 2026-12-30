@@ -1,5 +1,6 @@
 node_modules/
 build/
+build-live*/
 .react-router/
 .vercel/
 .env
@@ -11,3 +12,7 @@ playwright-report/
 
 # Original print files: hundreds of MB. The shop uses the small copies in assets/posters.
 /design/
+# Made from them by `npm run print-files`
+/print-files/
+# What `npx supabase link` remembers about the project on this computer
+/supabase/.temp/

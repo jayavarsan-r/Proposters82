@@ -1,0 +1,57 @@
+.next { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: var(--surface); }
+.next > :global(.button), .next form > :global(.button) { width: 100%; }
+.track ol { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; max-width: 340px; }
+/* Each step has the shape of a poster */
+.track li { aspect-ratio: 210 / 297; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--edge); }
+.track li[data-done] { background: var(--ink); box-shadow: none; }
+.track li[data-now] { background: var(--accent); box-shadow: none; transform: scale(1.1); }
+.track[data-off] ol { display: none; }
+.track p { margin-top: 10px; font-size: 26px; line-height: 1.1; font-weight: 700; font-stretch: 80%; letter-spacing: -0.03em; }
+.blocks { display: grid; gap: 4px; }
+.blocks li { padding-left: 16px; border-left: 3px solid var(--error); font-weight: 550; }
+
+.more summary { display: flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; cursor: pointer; }
+.more > div { display: grid; gap: 8px; padding-top: 8px; }
+.other { width: 100%; min-height: 48px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); font-weight: 550; text-align: left; }
+.other:hover { border-color: var(--ink); }
+.cancel { display: grid; gap: 10px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
+
+.part { padding-block: 26px 0; scroll-margin-top: 12px; }
+.sums { margin-top: 10px; }
+.sums div { display: flex; justify-content: space-between; gap: 16px; padding-block: 5px; }
+.sums dt { color: var(--muted); }
+.sums div:last-child { margin-top: 5px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 19px; font-weight: 650; }
+.sums div:last-child dt { color: inherit; }
+
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px 10px; margin-top: 12px; }
+.form > :is(p, fieldset, div:has(textarea), button, div:not([class*='field'])) { grid-column: 1 / -1; }
+.form :global(.button), .links :global(.button) { min-height: 48px; padding-inline: 22px; justify-self: start; }
+.ways { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ways legend { margin-bottom: 5px; font-weight: 550; }
+.ways label { position: relative; display: grid; place-items: center; min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); font-weight: 550; cursor: pointer; }
+.ways input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ways label:has(:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+.ways label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 10px; }
+.form .links { margin-top: 0; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.link:hover { text-decoration-thickness: 2px; }
+
+.to { margin-top: 12px; padding: 14px 16px 4px; border-radius: 16px; background: var(--surface); }
+.to address { font-style: normal; font-weight: 550; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.to span { margin-left: 12px; color: var(--muted); }
+.gone { margin-top: 8px; color: var(--muted); }
+
+.paid { margin-top: 8px; }
+.paid strong { margin-right: 6px; padding: 2px 11px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--edge); font-weight: 600; }
+.paid[data-paid] strong { background: var(--ink); box-shadow: none; color: #fff; }
+.payments { margin-top: 10px; }
+.payments li { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--rule); }
+.payments li > span { padding-block: 9px; }
+.payments li > span > span { display: block; color: var(--muted); }
+.payments li[data-void] > span { color: var(--muted); text-decoration: line-through; }
+
+.events { margin-top: 10px; }
+.events li { display: grid; grid-template-columns: 9.4em minmax(0, 1fr); gap: 12px; padding-block: 5px; line-height: 1.35; }
+.events time { color: var(--muted); }
+.events span::first-letter { text-transform: uppercase; }

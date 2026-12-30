@@ -45,11 +45,11 @@ describe('settings', () => {
     APP_MODE: 'live',
     SITE_URL: 'https://example.com/',
     SUPABASE_URL: 'https://example.supabase.co',
-    SUPABASE_PUBLISHABLE_KEY: 'a',
-    SUPABASE_SECRET_KEY: 'b',
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_a',
+    SUPABASE_SECRET_KEY: 'sb_secret_b',
     TURNSTILE_SITE_KEY: 'c',
     TURNSTILE_SECRET_KEY: 'd',
-    CRON_SECRET: 'e',
+    CRON_SECRET: 'e'.repeat(16),
   };
 
   it('accepts demo mode with only a site address', () => {
@@ -57,6 +57,12 @@ describe('settings', () => {
       APP_MODE: 'demo',
       SITE_URL: 'http://localhost:5173',
     });
+  });
+
+  it('takes the address of Supabase in both forms that it shows', () => {
+    for (const end of ['', '/', '/rest/v1/']) {
+      expect(parseEnv({ ...live, SUPABASE_URL: `https://example.supabase.co${end}` })).toMatchObject({ SUPABASE_URL: 'https://example.supabase.co' });
+    }
   });
 
   it('never picks a mode by itself', () => {
@@ -74,6 +80,12 @@ describe('settings', () => {
       expect(() => parseEnv({ ...live, [name]: '' })).toThrow(name);
     },
   );
+
+  it('accepts live mode with everything set, and notices swapped keys', () => {
+    expect(parseEnv(live)).toMatchObject({ APP_MODE: 'live', SITE_URL: 'https://example.com' });
+    const swapped = { ...live, SUPABASE_PUBLISHABLE_KEY: live.SUPABASE_SECRET_KEY, SUPABASE_SECRET_KEY: live.SUPABASE_PUBLISHABLE_KEY };
+    expect(() => parseEnv(swapped)).toThrow('SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY');
+  });
 
   it('never prints the value of a setting', () => {
     expect(() => parseEnv({ ...live, SITE_URL: 'my-secret' })).toThrow(

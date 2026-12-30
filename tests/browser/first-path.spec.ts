@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { bagLink, fillBag, saveOrder, savedWall } from './bag';
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -10,6 +10,8 @@ const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on W
 
 async function fillForm(page: Page, pin = '600001') {
   await page.getByLabel('First name').fill('Kavya');
+  await page.getByLabel('House number, street and area').fill('12 Sample Street, George Town');
+  await page.getByLabel('Town or city').fill('Chennai');
   await page.getByLabel('PIN code').fill(pin);
 }
 
@@ -25,7 +27,12 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await expect(page.getByText('Kratos, A4')).toBeVisible();
   await expect(page.getByText('Add ₹100 more for free delivery.')).toBeVisible();
   await fillForm(page);
+  // It goes straight on to the chat with the shop, with the message typed in
+  const chat = page.waitForRequest('https://wa.me/**');
   await orderButton(page).click();
+  const opened = new URL((await chat).url());
+  expect(opened.pathname).toBe('/917603824404');
+  expect(opened.searchParams.get('text')).toMatch(/^Hi Pro Posters! I'd like Pit Lane, reference PP-/);
 
   await expect(page).toHaveURL('/order-sent');
   await expect(
@@ -33,9 +40,16 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
       /^Hi Pro Posters! I'd like Pit Lane, reference PP-[2-9A-Z]{6}\. ₹298 with delivery\. Delivery PIN 600001\. Could you confirm the final amount and date\?$/,
     ),
   ).toBeVisible();
-  await expect(page.getByText('This is a demo. The order was not saved')).toBeVisible();
-  // No shop number yet, so there must be no link that opens an empty chat.
-  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(page.getByText('This is a demo. The order and the address are not saved here, but the message in WhatsApp is real.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/917603824404\?text=Hi/);
+  await expect(page.getByRole('button', { name: 'Copy message' })).toHaveCount(0);
+
+  // Coming back does not open the chat again
+  let again = 0;
+  page.on('request', (request) => (again += Number(request.url().startsWith('https://wa.me/'))));
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Open WhatsApp' })).toBeVisible();
+  expect(again).toBe(0);
 
   await page.getByRole('link', { name: 'Change my order' }).click();
   await expect(page.getByText('Kratos, A4')).toBeVisible();
@@ -76,6 +90,8 @@ test('explains what is missing and moves to that field', async ({ page }) => {
   await orderButton(page).click();
   await expect(page.getByLabel('First name')).toBeFocused();
   await expect(page.getByText('Enter your first name')).toBeVisible();
+  await expect(page.getByText('Enter your house number, street and area.')).toBeVisible();
+  await expect(page.getByText('Enter your town or city.')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
 
@@ -87,6 +103,7 @@ test('explains what is missing and moves to that field', async ({ page }) => {
   // Pickup needs no PIN code and costs no delivery.
   await page.getByRole('radio', { name: /pick it up/ }).check();
   await expect(page.getByLabel('PIN code')).toHaveCount(0);
+  await expect(page.getByLabel('House number, street and area')).toHaveCount(0);
   await orderButton(page).click();
   await expect(page.getByText(/₹249, stall pickup\./)).toBeVisible();
 });
@@ -114,7 +131,7 @@ test('keeps the bag and says so when the shop cannot be reached', async ({ page 
   await fillForm(page);
   await page.route('**/api/orders', (route) => route.abort());
   await orderButton(page).click();
-  await expect(page.getByText('your order was not sent. Your bag is safe.')).toBeFocused();
+  await expect(page.getByText('your order was not saved. Your bag is safe.')).toBeFocused();
   await page.unroute('**/api/orders');
   await orderButton(page).click();
   await expect(page).toHaveURL('/order-sent');
@@ -150,11 +167,11 @@ test('says when a design is no longer sold', async ({ page }) => {
   await expect(orderButton(page)).toBeEnabled();
 });
 
-test('copies the message, and links to WhatsApp once there is a number', async ({ page, context }) => {
+test('a shop without a number lets people copy the message', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await saveOrder(page, 'https://wa.me/919876543210?text=Hi');
+  await saveOrder(page);
   await page.goto('/order-sent');
-  await expect(page.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', 'https://wa.me/919876543210?text=Hi');
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Copy message' }).click();
   await expect(page.getByRole('status')).toHaveText('Copied.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Hi Pro Posters! I’d like Pit Lane.');

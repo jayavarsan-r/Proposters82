@@ -21,14 +21,7 @@
 .small:hover .pile img:nth-child(2) { transform: translateX(88%) rotate(19deg); }
 .small:hover .pile img:nth-child(3) { transform: translateY(-10%) scale(1.06); }
 
-.road { position: absolute; inset: 22px 14px auto; width: calc(100% - 28px); overflow: visible; }
-.road path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.road .way { stroke: #c9c5bf; stroke-dasharray: 0.018 0.03; }
-.road .driven { stroke-dasharray: 1; stroke: var(--accent); stroke-width: 4; }
-.road circle, .road .home { fill: var(--ink); }
-.road .door { fill: var(--accent); stroke: none; }
-.parcel { offset-path: path('M8 96C60 96 62 40 112 40s54 50 104 50 20-40 48-52'); offset-rotate: 0deg; offset-distance: 48%; }
-.parcel rect { fill: #e2b283; stroke: var(--ink); stroke-width: 3; }
+.road { position: absolute; inset: 22px 14px auto; width: calc(100% - 28px); }
 
 .facts .chat { grid-column: 1 / -1; min-height: 224px; }
 .chat > div { position: absolute; inset: 20px 18px auto; display: grid; gap: 9px; justify-items: end; line-height: 1.3; font-weight: 550; }
@@ -52,13 +45,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .rows > div { animation: run 46s linear infinite; }
   .rows > div:nth-child(2) { animation-direction: reverse; animation-duration: 58s; }
-  .parcel { animation: drive 6s ease-in-out infinite; }
-  .driven { animation: draw 6s ease-in-out infinite; }
   .mine { animation: say 6s var(--spring) infinite; }
   .theirs { animation: answer 6s var(--spring) infinite; }
 }
 @keyframes run { to { transform: translateX(calc(-50% - 4px)); } }
-@keyframes drive { 0%, 6% { offset-distance: 0%; } 68%, 100% { offset-distance: 96%; } }
-@keyframes draw { 0%, 6% { stroke-dashoffset: 1; } 68%, 100% { stroke-dashoffset: 0; } }
 @keyframes say { 0% { opacity: 0; transform: translateY(12px) scale(0.9); } 8%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes answer { 0%, 28% { opacity: 0; transform: translateY(12px) scale(0.9); } 38%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }

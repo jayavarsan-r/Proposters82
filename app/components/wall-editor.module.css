@@ -31,7 +31,8 @@
 .tabs button { height: 44px; padding: 0 8px; border: 0; border-radius: 99px; background: none; font-weight: 550; white-space: nowrap; }
 .tabs button[aria-selected='true'] { background: #fff; box-shadow: 0 1px 4px rgb(13 13 14 / 0.18); font-weight: 650; }
 .tabs button:focus-visible { outline-offset: 0; }
-.content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+/* Relative, so that hidden words in the list scroll with it and do not make the page longer */
+.content { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
 .content:focus-visible { outline: none; }
 
 .label { font-stretch: 100%; font-size: 17px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
@@ -58,8 +59,14 @@
 .tray .chips { margin-top: 0; }
 .trayTop button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .tray li button { display: block; width: 72px; overflow: hidden; padding: 0; border: 0; border-radius: 8px; background: var(--surface); }
+.ownPrice { display: block; padding: 3px 0; font-size: 16px; line-height: 1.2; font-weight: 600; }
+/* Shows up while the keyboard is in the list */
+.keys { display: none; color: var(--muted); font-size: 16px; }
+.tray:has(li button:focus-visible) .keys { display: block; }
 .tray li button:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tray img { width: 100%; height: auto; }
+.tray li .ownPhoto { display: grid; place-items: center; align-content: center; gap: 4px; height: 100%; min-height: 102px; border: 1.5px dashed var(--edge); background: none; font-size: 16px; font-weight: 600; line-height: 1.15; }
+.tray li .ownPhoto:hover { background: var(--surface); }
 
 /* Radio buttons drawn as buttons */
 .segments, .choices { display: flex; gap: 6px; }
@@ -113,4 +120,20 @@
   .content { margin: -10px -32px 0; padding: 16px 32px; overflow: hidden auto; scrollbar-width: thin; }
   .tray ul { display: grid; grid-template-columns: repeat(4, 1fr); margin-inline: 0; padding-inline: 0; overflow: visible; }
   .tray li button { width: 100%; }
+}
+
+/* In the portal the page has its own margins, and a form below the choices instead of a price and a button */
+.hero[data-portal] { --margin: 0px; --inset: 0px; height: auto; max-height: none; padding-bottom: 0; }
+.hero[data-portal] > :nth-child(2) { border-radius: 18px; }
+@media (min-width: 1024px) {
+  .hero[data-portal] { grid-template: auto auto / minmax(0, 1fr); }
+  .hero[data-portal] > * { grid-column: 1; grid-row: auto; padding-inline: 0; }
+  .hero[data-portal] .lead { margin-top: 4px; }
+  .hero[data-portal] .panel { grid-template-rows: none; }
+  .hero[data-portal] .content { max-height: 440px; margin-inline: 0; padding-inline: 2px; }
+}
+@media (min-width: 1280px) {
+  .hero[data-portal] { grid-template: auto auto 1fr / minmax(0, 1fr) 400px; column-gap: 32px; }
+  .hero[data-portal] > :nth-child(2) { position: sticky; top: 20px; grid-row: 1 / 4; align-self: start; height: min(660px, calc(100svh - 40px)); --room: calc(min(660px, 100svh - 40px) - 62px); }
+  .hero[data-portal] :is(.intro, .panel) { grid-column: 2; }
 }

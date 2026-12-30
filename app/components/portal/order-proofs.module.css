@@ -1,0 +1,15 @@
+.proofs { display: grid; gap: 8px; margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--surface); }
+.proofs ul { padding-left: 20px; list-style: disc; }
+.proofs li { overflow-wrap: anywhere; }
+.older { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.actions :global(.button) { min-height: 46px; padding-inline: 20px; }
+.actions button:not(:global(.button)) { border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.form { display: grid; gap: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.form p:empty { display: none; }
+.choose { display: grid; gap: 6px; font-weight: 550; }
+.choose input { min-height: 44px; font-weight: 400; }
+.form fieldset { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+.form legend { padding-bottom: 6px; overflow-wrap: anywhere; }
+.form fieldset label { display: grid; gap: 4px; }
+.form :is(select, input[type='number']) { width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); font: inherit; }

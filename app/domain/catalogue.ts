@@ -1,3 +1,4 @@
+import type { Priced } from './pricing';
 import type { PosterSize } from './sizes';
 
 export interface Collection {
@@ -7,7 +8,7 @@ export interface Collection {
   searchWords?: readonly string[];
 }
 
-export interface Product {
+export interface Product extends Priced {
   slug: string;
   sku: string;
   title: string;
@@ -25,6 +26,8 @@ export interface Product {
   wide?: true;
   /** One sheet of a bigger picture. It hangs on walls, and is never sold or listed alone. */
   sheet?: true;
+  /** The customer's own photo, and whether it is on this phone. */
+  own?: 'here' | 'missing';
   /** 750 px wide, or 1061 when the picture is wide. */
   image: string;
   /** The same picture at about half that size, for lists. */

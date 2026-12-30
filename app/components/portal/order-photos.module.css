@@ -1,0 +1,16 @@
+.photos { padding-top: 26px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.head button { min-height: 44px; padding-inline: 18px; }
+.problem { color: var(--error); font-weight: 550; }
+.problem:empty { display: none; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; }
+.files a { display: block; color: var(--muted); font-size: 16px; line-height: 1.6; text-decoration: none; }
+.files a:hover span { color: var(--ink); text-decoration: underline; }
+.files img { width: 100%; height: 120px; border-radius: 12px; background: var(--surface); object-fit: contain; }
+.missing { margin-top: 14px; font-weight: 550; }
+.places { display: grid; gap: 8px; margin-top: 12px; }
+.add { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 8px 16px; border: 1.5px dashed var(--edge); border-radius: 14px; cursor: pointer; }
+.add strong { flex: none; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.add:hover, .add:focus-within { background: var(--surface); border-color: var(--ink); }
+.add:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.add[data-busy] { color: var(--muted); }

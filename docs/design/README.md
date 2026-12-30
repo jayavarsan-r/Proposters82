@@ -4,8 +4,9 @@ A quiet off-white shop with near-black panels and one orange. The posters bring 
 replaced "white wall" on 30 December 2026, after the owner found that one plain and asked for a modern
 site with life in it.
 
-`home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall` and
-`bag`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
+`your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending`, `saved`, `shipping`, `returns`, `privacy` and `contact`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `portal-design`, `portal-wall`, `portal-settings` and `portal-money`.
 
 ## Ideas that must stay
 
@@ -21,6 +22,8 @@ site with life in it.
 6. **The shop's name is made of posters**, in the footer and nowhere else.
 7. **Your own photos leave the phone.** Small prints lie beside a phone at true size, posters hang in a
    room. The photos are of ordinary days, never of film stars.
+8. **A photo editor is a dark table with the real print on it.** The light on the table is the customer's own
+   photo, blurred. The print has its true borders, and you drag the photo right on it.
 
 ## Colours
 
@@ -52,6 +55,21 @@ Tamil supplies Tamil letters and the ₹ sign.
 - Laptop: the picture on the left, the choices on the right.
 - One orange button per screen. Everything beside it is outlined or a plain link.
 - Posters on a wall have square corners and no frame. In lists their corners are slightly round.
+- A long list of posters is one stop for the Tab key. The arrow keys move inside it (`useOneStop()`).
+
+### The help pages
+
+- A dark panel with the answer as its headline and a picture that says it without words: the parcel on its way, a bent print and
+  the new one, a photo that fades away, a chat. Below it every question has its answer beside it, between thin lines.
+- Prices are as large as a headline, because they are the question. The page ends with one way to ask us.
+
+### The portal
+
+- The same colours and type, without the hall and without movement: it is for work.
+- Phone: the dark bar has Today, Orders, Print, Shop and More. Laptop: the same menu in full, at the left.
+- The first screen has four numbers. The one to start with is orange.
+- An order shows its way as a row of small posters that fill up.
+- A page has one orange button, and it is always the next step. Rare and undoing steps are plain and lower down.
 
 ## Movement
 

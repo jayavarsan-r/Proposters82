@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   boundsOf,
@@ -17,12 +17,13 @@ import {
 import { isListed, type Collection, type Product } from '~/domain/catalogue';
 import { checkFit, describeFit } from '~/domain/fit';
 import { formatRupees, type Paise } from '~/domain/money';
-import { priceWall, type ShopRules } from '~/domain/pricing';
+import { posterPrice, priceWall, type ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { SPACES, type Space } from '~/domain/space';
 import { nextLook, tidyWalls } from '~/domain/tidy';
 import { formatCm, formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, fillWall, layoutWall, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
+import { findDesign } from '~/lib/own-photos';
 import { useStudio, withPrints } from '~/lib/use-studio';
 import type { WallState } from '~/lib/wall-link';
 import { PlusIcon, RedoIcon, ShuffleIcon, UndoIcon } from './icons';
@@ -31,6 +32,9 @@ import { SavePanel } from './save-panel';
 import { SpacePanel } from './space-panel';
 import styles from './wall-editor.module.css';
 import { WallStage, type HungPrint } from './wall-stage';
+
+/** Loads only when someone hangs an own photo. */
+const OwnPhotoDialog = lazy(() => import('./own-photo-dialog'));
 
 const COLUMNS: Record<number, string[]> = { 2: ['left', 'right'], 3: ['left', 'centre', 'right'] };
 const ROWS: Record<number, string[]> = { 1: [''], 2: ['top', 'bottom'] };
@@ -77,20 +81,26 @@ interface WallEditorProps {
   lead: ReactNode;
   initial: WallState & { draft: string | null };
   onChange: (next: WallState) => void;
+  /** The owner makes a ready wall in the portal: without other walls, own photos and saving in the browser. */
+  portal?: boolean;
   /** The price and the main button. They get the wall as it is now. */
   children: (wall: WallState) => ReactNode;
 }
 
 /** The Wall Studio: the wall, and everything that changes it. */
-export function WallEditor({ wall, layouts, collections, rules, products, heading, lead, initial, onChange, children }: WallEditorProps) {
+export function WallEditor({ wall, layouts, collections, rules, products, heading, lead, initial, onChange, portal = false, children }: WallEditorProps) {
   const studio = useStudio(initial, onChange);
   const { state, change, tell } = studio;
   const { designs, gap, selected, space, free, tidy } = state;
   const byHand = free !== null && !tidy;
+  const tabs = portal ? TABS.filter(({ id }) => id !== 'save') : TABS;
   const [tab, setTab] = useState<Tab>('prints');
   const panel = useRef<HTMLDivElement>(null);
 
-  const bySlug = new Map(products.map((product) => [product.slug, product]));
+  // "swap" puts the photo in the place of the chosen print, "new" hangs one more in this size
+  const [ownPhoto, setOwnPhoto] = useState<{ size: PosterSize; to: 'swap' | 'new' } | null>(null);
+
+  const bySlug = { get: (slug: string) => findDesign(slug, products) };
   const titleOf = (slug: string | undefined) => bySlug.get(slug ?? '')?.title ?? '';
   const sizes = sizesOf(wall, free);
   const layout = layoutOf(wall, state);
@@ -101,7 +111,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     if (!product) return [];
     const x = start.x + print.x;
     const y = start.y + print.y;
-    const what = `${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(rules.poster[print.size])}`;
+    const what = `${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(posterPrice(print.size, rules, product))}`;
     const label = free
       ? `${what}, ${formatCm(x)} cm from the left, ${formatCm(y)} cm from the top`
       : `Swap the ${positionName(wall, index)} print: ${what}`;
@@ -236,7 +246,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     focusPanel();
   }
 
-  function swapIn(product: Product) {
+  function swapIn(product: Pick<Product, 'slug' | 'title'>) {
     const text = free
       ? `${product.title} is on the wall now.`
       : `${product.title} is now the ${positionName(wall, selected)} print.`;
@@ -269,24 +279,24 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const at = TABS.findIndex(({ id }) => id === tab);
-    const next = TABS[(at + step + TABS.length) % TABS.length]!.id;
+    const at = tabs.findIndex(({ id }) => id === tab);
+    const next = tabs[(at + step + tabs.length) % tabs.length]!.id;
     setTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
 
   return (
-    <section className={styles.hero} aria-labelledby="wall-title">
+    <section className={styles.hero} data-portal={portal || undefined} aria-labelledby="wall-title">
       <div className={styles.intro}>
         <h1 id="wall-title">{heading}</h1>
         <p className={styles.lead}>{lead}</p>
-        <nav aria-label="Layouts" className={styles.chips}>
+        {!portal && <nav aria-label="Layouts" className={styles.chips}>
           {[...layouts, { slug: EMPTY_WALL.slug, name: 'Empty wall', price: null }].map(({ slug, name, price }) => (
             <Link key={slug} ref={slug === wall.slug ? showInRow : undefined} to={`/wall/${slug}`} aria-current={slug === wall.slug ? 'page' : undefined} preventScrollReset>
               {name} {price !== null && <span>{formatRupees(price)}</span>}
             </Link>
           ))}
-        </nav>
+        </nav>}
       </div>
 
       <WallStage
@@ -339,7 +349,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
 
       <div className={styles.panel}>
         <div role="tablist" aria-label="Change the wall" tabIndex={-1} className={styles.tabs} onKeyDown={onTabKey}>
-          {TABS.map(({ id, name }) => (
+          {tabs.map(({ id, name }) => (
             <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls="wall-panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
               {name}
             </button>
@@ -366,6 +376,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
                 focusPanel();
               }}
               onFill={(name, filled) => putDesigns(filled, `The wall is now all ${name}.`)}
+              onOwnPhoto={portal ? undefined : (size) => setOwnPhoto({ size, to: selected >= 0 ? 'swap' : 'new' })}
             />
           )}
           {tab === 'space' && (
@@ -378,13 +389,27 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
               layout={layout}
               start={fits.fits ? start : null}
               titles={designs.map(titleOf)}
-              price={priceWall(wall, sizes, rules).total}
+              price={priceWall(wall, sizes, rules, designs.map((slug) => bySlug.get(slug))).total}
               openDraft={initial.draft}
             />
           )}
         </div>
         {children(state)}
       </div>
+      {ownPhoto && (
+        <Suspense>
+          <OwnPhotoDialog
+            size={ownPhoto.size}
+            design={ownPhoto.to === 'swap' ? designs[selected] : undefined}
+            onDone={(design) => {
+              setOwnPhoto(null);
+              if (design && ownPhoto.to === 'swap') swapIn({ slug: design, title: 'Your photo' });
+              else if (design) add(design, ownPhoto.size, false);
+              focusPanel();
+            }}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

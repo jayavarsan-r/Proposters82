@@ -4,6 +4,7 @@ import type { Product } from '~/domain/catalogue';
 import type { PosterSize } from '~/domain/sizes';
 import { SPACES, type Space } from '~/domain/space';
 import { formatCm, mm, type Hmm, type Size } from '~/domain/units';
+import { posterSet } from '~/lib/poster-image';
 import { SLIP, useZoom } from '~/lib/use-zoom';
 import { MinusIcon, PlusIcon } from './icons';
 import { BELOW, Scenery } from './scenery';
@@ -225,6 +226,8 @@ export function WallStage({
                   <img
                     className={firstDesigns.includes(print.product.slug) ? undefined : styles.swapped}
                     src={print.product.image}
+                    srcSet={posterSet(print.product)}
+                    sizes={`calc(${((print.width / view.width) * zoom.scale).toFixed(2)} * min(100vw, 700px))`}
                     alt=""
                     draggable={false}
                     fetchPriority="high"

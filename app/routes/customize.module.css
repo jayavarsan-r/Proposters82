@@ -1,0 +1,106 @@
+.page { padding: 22px 0 clamp(48px, 6vw, 96px); }
+.page > * { max-width: calc(var(--content) - 2 * var(--inset)); margin-inline: auto; }
+.top { padding: 0 var(--margin) 22px; }
+.top p { max-width: 32em; margin-top: 12px; color: var(--muted); font-size: 18px; }
+
+.tiles { display: grid; gap: 8px; padding-inline: var(--inset); }
+.tiles li { position: relative; isolation: isolate; container-type: size; height: 300px; overflow: hidden; border-radius: var(--panel); transition: transform 400ms var(--spring); }
+.tiles li:hover { transform: translateY(-3px); }
+.tiles li:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.words { position: relative; z-index: 3; display: grid; justify-items: start; gap: 8px; max-width: 19em; padding: 20px 20px 0; }
+.words h2 { font-size: clamp(32px, 3.6vw, 56px); }
+.words a { display: block; margin-block: -8px; padding-block: 8px; text-decoration: none; outline: none; }
+/* The whole tile is the link */
+.words a::after { content: ''; position: absolute; inset: 0; width: 100cqw; height: 100cqh; }
+.words p { font-size: 17px; line-height: 1.35; }
+.words p span { white-space: nowrap; }
+.words strong { padding: 3px 12px 4px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 650; }
+.tiles li > svg { position: absolute; right: 16px; bottom: 16px; z-index: 4; width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: var(--ink); color: #fff; transition: transform 400ms var(--spring); }
+.tiles li:hover > svg { transform: translateX(5px); }
+
+[data-tile='cards'] { background: var(--accent); }
+[data-tile='strip'] { background: var(--ink); color: #fff; }
+[data-tile='strip'] .words strong { background: var(--accent); color: var(--ink); }
+[data-tile='poster'] { background: var(--shade); }
+[data-tile='design'], [data-tile='calendar'] { background: var(--surface); }
+.tiles [data-tile='strip'] > svg { background: var(--accent); color: var(--ink); }
+.tiles [data-tile='poster'] > svg { background: #fff; color: var(--ink); }
+
+.cards, .strips { position: absolute; inset: 0; z-index: 1; }
+.cards > div, .strips > div { position: absolute; transition: transform 600ms var(--spring); }
+.cards > div { width: 118px; }
+.cards svg, .strips svg { display: block; width: 100%; height: 100%; }
+.cards > :nth-child(1) { right: 82px; bottom: -34px; z-index: 4; transform: rotate(-6deg); }
+.cards > :nth-child(2) { right: -22px; bottom: 66px; z-index: 3; transform: rotate(9deg); }
+.cards > :nth-child(3) { right: 186px; bottom: -74px; z-index: 2; transform: rotate(5deg); }
+.cards > :nth-child(4) { right: 290px; bottom: -88px; z-index: 1; transform: rotate(-8deg); }
+.tiles li:hover .cards > :nth-child(1) { transform: rotate(-9deg) translateY(-8px); }
+.tiles li:hover .cards > :nth-child(2) { transform: rotate(12deg) translateX(-4px); }
+.strips > div { width: 84px; top: 26px; }
+.strips > :nth-child(1) { right: 74px; top: 140px; z-index: 2; transform: rotate(-6deg); }
+.strips > :nth-child(2) { right: -8px; top: 84px; transform: rotate(5deg); }
+.tiles li:hover .strips > :nth-child(1) { transform: rotate(-9deg) translateY(-10px); }
+.tiles li:hover .strips > :nth-child(2) { transform: rotate(8deg) translateY(-4px); }
+/* A phone has room for one month */
+.months { position: absolute; right: 78px; bottom: -40px; z-index: 1; display: flex; gap: 20px; }
+.months > div { width: 150px; }
+.months > :not(:first-child) { display: none; }
+.months svg { display: block; width: 100%; height: 100%; }
+/* A sample of what the shop could draw: a photo and a name */
+.madeFor { position: absolute; right: 74px; bottom: -66px; z-index: 1; width: 140px; aspect-ratio: 210 / 297; overflow: hidden; background: #3a1b2c; color: #ffe9d6; box-shadow: var(--print-shadow); container-type: inline-size; transform: rotate(5deg); transition: transform 600ms var(--spring); }
+.madeFor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.15) saturate(1.2); }
+.madeFor span { position: relative; display: block; padding-left: 7cqw; font-size: 17cqw; line-height: 0.9; font-weight: 700; font-stretch: 78%; letter-spacing: -0.03em; }
+.madeFor span:first-of-type { padding-top: 7cqw; font-size: 52cqw; line-height: 0.82; }
+.tiles li:hover .madeFor { transform: rotate(2deg) translateY(-12px); }
+.tiles .room { position: absolute; inset: 0; z-index: 1; }
+/* The words stand on the sofa's shadow, so they stay readable on the photo */
+[data-tile='poster'] { color: #fff; }
+[data-tile='poster']::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 2; background: linear-gradient(transparent, rgb(13 13 14 / 0.78) 62%); pointer-events: none; }
+[data-tile='poster'] .words { position: absolute; left: 0; bottom: 0; padding-bottom: 20px; }
+[data-tile='poster'] .words a::after { top: auto; bottom: 0; }
+
+.here { margin-top: 40px !important; padding-inline: var(--margin); }
+.here h2, .promise h2 { font-size: clamp(28px, 3vw, 44px); }
+.here > p { margin-top: 8px; color: var(--muted); }
+.here ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; margin-top: 16px; }
+.here img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); }
+.here button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 550; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+
+.promise { margin-top: 48px !important; padding-inline: var(--margin); }
+.promise dl { display: grid; gap: 18px; margin-top: 18px; }
+.promise dl > div { padding-top: 14px; border-top: 1px solid var(--rule); }
+.promise dt { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+.promise dd { margin-top: 4px; max-width: 28em; color: var(--muted); }
+
+@media (min-width: 768px) {
+  .page { padding-top: 34px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24em); align-items: end; gap: 32px; padding-bottom: 32px; }
+  .tiles { grid-template-columns: repeat(12, 1fr); gap: 12px; }
+  .tiles li { height: clamp(360px, 32vw, 500px); }
+  .words { padding: 28px 30px 0; gap: 12px; }
+  [data-tile='cards'], [data-tile='poster'] { grid-column: span 7; }
+  [data-tile='strip'], [data-tile='design'] { grid-column: span 5; }
+  [data-tile='calendar'] { grid-column: 1 / -1; }
+  [data-tile='poster'] .words { padding-bottom: 28px; }
+  .months { right: 110px; top: 44px; bottom: auto; }
+  .months > div, .months > :not(:first-child) { display: block; width: clamp(140px, 19vw, 300px); }
+  .madeFor { right: 9cqw; bottom: -14cqh; width: clamp(170px, 40cqw, 260px); }
+  .cards > div { width: clamp(150px, 30cqw, 230px); }
+  .cards > :nth-child(1) { right: 27cqw; bottom: -12cqh; }
+  .cards > :nth-child(2) { right: 2cqw; bottom: 8cqh; }
+  .cards > :nth-child(3) { right: 52cqw; bottom: -30cqh; }
+  .cards > :nth-child(4) { right: 74cqw; bottom: -46cqh; }
+  .strips > div { width: clamp(104px, 27cqw, 150px); }
+  .strips > :nth-child(1) { right: 33cqw; top: 42cqh; }
+  .strips > :nth-child(2) { right: 5cqw; top: 14cqh; }
+  .tiles li > svg { right: 24px; bottom: 24px; width: 56px; height: 56px; padding: 14px; }
+  .promise dl { grid-template-columns: repeat(3, 1fr); gap: 32px; }
+}
+
+/* Narrow tiles: the prints stay clear of the words */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .strips > div { width: 112px; }
+  .strips > :nth-child(1) { right: 116px; top: 58%; }
+  .strips > :nth-child(2) { right: 12px; top: 46%; }
+  .madeFor { right: 64px; bottom: -84px; width: 170px; }
+}

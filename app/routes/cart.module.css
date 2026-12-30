@@ -2,8 +2,14 @@
 .emptyActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .bag { padding: 24px var(--margin) 0; }
+.changing { margin-top: 18px; }
 .groups { margin-top: 20px; border-top: 1px solid var(--rule); }
-.group { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; padding: 20px 0 12px; border-bottom: 1px solid var(--rule); }
+.group { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 14px; padding: 20px 0 12px; border-bottom: 1px solid var(--rule); }
+/* The price stands beside the name, and the lines below have the whole width */
+.group > :nth-child(2) { grid-area: 1 / 2 / 2 / -1; }
+.group > .price { grid-area: 1 / 3; justify-self: end; pointer-events: none; }
+.group h2 { padding-right: 68px; }
+.group[data-quote] h2 { padding-right: 112px; }
 .group h2 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; }
 .group h2 a { text-decoration: none; }
 .group h2 a:hover { text-decoration: underline; }
@@ -15,13 +21,21 @@
 .single img { position: absolute; inset: 0; margin: auto; height: 84%; box-shadow: var(--print-shadow); }
 .single[data-size='a4'] img { height: 60%; }
 .single[data-size='a6'] img { height: 32%; }
-.stepper { display: flex; align-items: center; border-radius: 99px; background: var(--surface); }
-.stepper button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 20px; }
-.stepper button:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
-.stepper output { min-width: 24px; text-align: center; font-weight: 500; }
-.more { margin-top: 8px; }
+/* The same scale, on its side: 84% × 297 / 420 */
+.single[data-wide] img { height: 59.4%; }
+.single[data-wide][data-size='a4'] img { height: 42.4%; }
+.single[data-wide][data-size='a6'] img { height: 22.6%; }
+.group p.error { color: var(--error); font-weight: 550; }
+.more { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 8px; }
+/* Four small prints next to the posters */
+.offer { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 104px; margin-top: 16px; padding: 16px 124px 16px 20px; overflow: hidden; border-radius: 20px; background: var(--accent); text-decoration: none; line-height: 1.35; }
+.offer strong { display: block; font-size: 21px; line-height: 1.15; font-weight: 700; font-stretch: 85%; letter-spacing: -0.02em; }
+.offerCards svg { position: absolute; right: 18px; top: 22px; width: 66px; transform: rotate(8deg); transition: transform 400ms var(--spring); }
+.offerCards svg:first-child { right: 60px; top: 14px; z-index: 1; transform: rotate(-7deg); }
+.offer:hover .offerCards svg { transform: rotate(12deg) translateY(-3px); }
+.offer:hover .offerCards svg:first-child { transform: rotate(-11deg) translateY(-3px); }
 .group .price { color: var(--ink); font-size: 18px; line-height: 1.35; font-weight: 500; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 6px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; }
 .remove { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .gone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 
@@ -35,12 +49,19 @@
 
 .fields { display: grid; gap: 18px; }
 .fields label { display: block; margin-bottom: 6px; font-weight: 500; }
-.fields input { width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); }
-.fields input[aria-invalid='true'] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+.fields :is(input, textarea) { display: block; width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--paper); }
+.fields :is(input, textarea) { scroll-margin-bottom: 130px; }
+.fields textarea { height: 78px; padding-block: 12px; resize: vertical; }
+.place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: start; gap: 10px; }
+.fields :is(input, textarea)[aria-invalid='true'] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 .error { margin-top: 6px; color: var(--error); }
 .help { color: var(--muted); font-size: 16px; }
-.fields .help { margin-top: 6px; }
+.fields > .help { margin-top: -12px; }
+.policies { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; padding: 0 var(--margin) 28px; }
 
+.rights label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; font-weight: 550; line-height: 1.35; cursor: pointer; }
+.rights input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.rights .help { margin-top: 6px; }
 .totals div { display: flex; justify-content: space-between; padding: 6px 0; }
 .totals dt { color: var(--muted); }
 .form :global(.notice) { background: var(--surface); }
@@ -51,13 +72,19 @@
 .finish span { display: block; font-stretch: 100%; color: var(--muted); font-size: 16px; line-height: 20px; font-weight: 400; letter-spacing: 0; }
 .finish button { flex: 1; max-width: 420px; padding: 0 16px; }
 
+@media (max-width: 379px) {
+  .group { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 12px; }
+  .actions { column-gap: 12px; }
+}
 @media (min-width: 1024px) {
   .page { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 480px; column-gap: 48px; max-width: var(--content); min-height: calc(100svh - var(--header)); margin-inline: auto; padding: 40px var(--margin) 88px; }
   .bag { grid-row: 1 / 3; padding: 0; }
   .groups { margin-top: 32px; }
   .group { grid-template-columns: 200px minmax(0, 1fr) auto; gap: 24px; padding: 24px 0 16px; }
   .more { margin-top: 16px; }
-  .form { padding: 28px 32px 0; border-radius: 28px 28px 0 0; background: var(--surface); }
+  .form { grid-area: 1 / 2; padding: 28px 32px 118px; border-radius: 28px; background: var(--surface); }
   .form :global(.notice) { background: var(--paper); }
-  .finish { position: static; align-self: start; margin: 0; padding: 20px 32px 28px; border: 0; border-radius: 0 0 28px 28px; background: var(--surface); box-shadow: none; }
+  /* In the form's own place, so that it stays in view on a low screen while the form is behind it */
+  .finish { grid-area: 1 / 2; align-self: end; bottom: 0; margin: 0; padding: 20px 32px 24px; border-top: 1px solid var(--rule); border-radius: 0 0 28px 28px; background: var(--surface); box-shadow: none; }
+  .policies { grid-area: 2 / 2; align-self: start; padding: 10px 0 0; }
 }

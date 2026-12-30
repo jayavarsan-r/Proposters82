@@ -1,5 +1,5 @@
 import type { Paise } from './money';
-import type { PosterSize } from './sizes';
+import type { PosterSize, StripBorders } from './sizes';
 import { slotSizes, type WallTemplate } from './walls';
 
 /** Every price and rule the owner can change. */
@@ -13,14 +13,31 @@ export interface ShopRules {
   calendar: Paise | null;
   minimumPieces: { a6: number; card: number; strip: number };
   delivery: { charge: Paise; freeFrom: Paise; minimumOrder: Paise };
+  stripBorders: StripBorders;
+  /** When customers' photos are deleted. */
+  photoTimes: { unfinishedHours: number; unconfirmedDays: number; closedDays: number };
 }
 
+export const describePhotoTimes = ({ unfinishedHours, unconfirmedDays, closedDays }: ShopRules['photoTimes']): string =>
+  `We delete them ${closedDays} days after delivery, or after ${unconfirmedDays} days if you do not confirm. An order you do not finish: after ${unfinishedHours} hours.`;
+
+/** A design with a price of its own in some sizes. */
+export interface Priced {
+  prices?: Partial<Record<PosterSize, Paise>>;
+}
+
+/** What one poster costs. Most designs have the usual price of their size. */
+export const posterPrice = (size: PosterSize, rules: ShopRules, design?: Priced): Paise =>
+  design?.prices?.[size] ?? rules.poster[size];
+
 export type BagLine =
-  | { kind: 'poster'; size: PosterSize; quantity: number }
+  | { kind: 'poster'; size: PosterSize; quantity: number; design?: Priced }
   | {
       kind: 'wall';
       template: WallTemplate;
       sizes: readonly PosterSize[];
+      /** What hangs there, in the same order. */
+      designs?: readonly Priced[];
       quantity: number;
       /** Arranged by the customer, so the template's name no longer says what it is. */
       free?: boolean;
@@ -29,7 +46,7 @@ export type BagLine =
   | { kind: 'strip'; quantity: number }
   | { kind: 'cardAddOn'; quantity: number }
   | { kind: 'calendar'; quantity: number }
-  | { kind: 'designRequest' };
+  | { kind: 'designRequest'; quantity?: number };
 
 export type Handover = 'delivery' | 'pickup';
 
@@ -48,6 +65,8 @@ export interface BagQuote {
   quoteNeeded: boolean;
   /** How much more earns free delivery, or null when it does not apply. */
   addForFreeDelivery: Paise | null;
+  /** There is an A3, an A4 or a wall, so the four photos may be added. */
+  canAddPhotos: boolean;
   blockers: Blocker[];
 }
 
@@ -65,8 +84,9 @@ export function priceWall(
   template: WallTemplate,
   sizes: readonly PosterSize[],
   rules: ShopRules,
+  designs: readonly (Priced | undefined)[] = [],
 ): WallPrice {
-  const separately = sizes.reduce((total, size) => total + rules.poster[size], 0);
+  const separately = sizes.reduce((total, size, slot) => total + posterPrice(size, rules, designs[slot]), 0);
   const left = [...sizes];
   const whole = slotSizes(template).every((size) => {
     const at = left.indexOf(size);
@@ -88,9 +108,9 @@ function priceLine(line: BagLine, rules: ShopRules): Paise {
   assertQuantity(line.quantity);
   switch (line.kind) {
     case 'poster':
-      return rules.poster[line.size] * line.quantity;
+      return posterPrice(line.size, rules, line.design) * line.quantity;
     case 'wall':
-      return priceWall(line.template, line.sizes, rules).total * line.quantity;
+      return priceWall(line.template, line.sizes, rules, line.designs).total * line.quantity;
     case 'calendar':
       return (rules.calendar ?? 0) * line.quantity;
     case 'card':
@@ -163,6 +183,7 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
     knownTotal: prints + (delivery ?? 0),
     quoteNeeded,
     addForFreeDelivery,
+    canAddPhotos: carriesAddOn,
     blockers,
   };
 }

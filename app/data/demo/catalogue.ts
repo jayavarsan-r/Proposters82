@@ -1,16 +1,8 @@
 import type { Collection, Product } from '~/domain/catalogue';
 import { sizesToSell, type PosterSize } from '../../domain/sizes';
+import { withPictures, type Design } from '../pictures';
 import { DESIGNS } from './designs';
 import printFiles from './print-files.json';
-
-const large = import.meta.glob<string>('/assets/posters/*.jpg', { eager: true, query: '?url', import: 'default' });
-const small = import.meta.glob<string>('/assets/posters/small/*.jpg', { eager: true, query: '?url', import: 'default' });
-
-function picture(files: Record<string, string>, path: string): string {
-  const url = files[path];
-  if (!url) throw new Error(`No picture at ${path}. Run "npm run import-designs"`);
-  return url;
-}
 
 export const demoCollections: Collection[] = [
   // In shop order. To add one: a line here, and the slug on each design in designs.ts.
@@ -38,10 +30,10 @@ const toSlug = (title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-export const demoProducts: Product[] = DESIGNS.map(([files, title, collections, description, words = '']) => {
+/** Also what `npm run fill-database` puts into an empty database. */
+export const demoDesigns: Design[] = DESIGNS.map(([files, title, collections, description, words = '']) => {
   const names = files.split(' ');
   const file = names[0]!;
-  const image = picture(large, `/assets/posters/${file}.jpg`);
   const pixels: Record<string, number> = printFiles;
   const { sizes, enlarged } = sizesToSell(
     names.map((name) => ({ madeFor: name.slice(0, 2) as PosterSize, pixels: pixels[name] ?? 0 })),
@@ -59,8 +51,8 @@ export const demoProducts: Product[] = DESIGNS.map(([files, title, collections, 
     ...(sheet && { sheet: true as const }),
     description,
     searchWords: words.split(' ').filter(Boolean),
-    image,
-    imageSmall: picture(small, `/assets/posters/small/${file}.jpg`),
-    shareImage: image,
+    picture: file,
   };
 });
+
+export const demoProducts: Product[] = demoDesigns.map((design) => withPictures(design));

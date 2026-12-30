@@ -193,22 +193,26 @@ describe('preparing an order on the server', () => {
     items: [{ id: 'a', kind: 'wall', wall: 'pit-lane', gap: 4000, designs: ['dhanush', 'smoke', 'kratos'] }],
     handover: 'delivery',
     firstName: 'Kavya',
+    address: ' 12 Sample Street, George Town ',
+    town: 'Chennai',
     pin: '600 001',
     shownTotal: rupees(298),
   };
   const prepare = (changes = {}, shop: ShopData = demoShopData) =>
     prepareOrder({ ...request, ...changes }, shop);
 
-  it('writes the message, without the customer’s name', async () => {
+  it('writes the message, without the customer’s name and address', async () => {
     const result = await prepare();
     if (result.status !== 'ready') throw new Error(result.status);
     expect(result.order.message).toBe(
       `Hi Pro Posters! I'd like Pit Lane, reference ${result.order.reference}. ₹298 with delivery. Delivery PIN 600001. Could you confirm the final amount and date?`,
     );
-    expect(result.order.whatsappUrl).toBeNull();
+    expect(result.order.whatsappUrl).toContain('https://wa.me/917603824404?text=Hi');
+    expect(decodeURIComponent(result.order.whatsappUrl!)).not.toMatch(/Kavya|Sample Street|Chennai/);
   });
 
-  it('links to WhatsApp once the shop has a number', async () => {
+  it('has no link without a number, and uses the one of the shop', async () => {
+    expect(await prepare({}, { ...demoShopData, whatsappNumber: async () => null })).toMatchObject({ order: { whatsappUrl: null } });
     const result = await prepare({}, { ...demoShopData, whatsappNumber: async () => '919876543210' });
     if (result.status !== 'ready') throw new Error(result.status);
     const url = new URL(result.order.whatsappUrl!);
@@ -223,12 +227,12 @@ describe('preparing an order on the server', () => {
     expect(await prepare({ shownTotal: rupees(308) }, dearer)).toMatchObject({ status: 'ready' });
   });
 
-  it('asks for the name and a Tamil Nadu PIN code', async () => {
-    expect(await prepare({ firstName: '  ', pin: '605001' })).toMatchObject({
+  it('asks for the name, the address and a Tamil Nadu PIN code', async () => {
+    expect(await prepare({ firstName: '  ', address: ' ', town: '', pin: '605001' })).toMatchObject({
       status: 'fieldErrors',
-      errors: { firstName: expect.any(String), pin: expect.stringContaining('Puducherry') },
+      errors: { firstName: expect.any(String), address: expect.any(String), town: expect.any(String), pin: expect.stringContaining('Puducherry') },
     });
-    expect(await prepare({ handover: 'pickup', pin: '', shownTotal: rupees(249) })).toMatchObject({ status: 'ready' });
+    expect(await prepare({ handover: 'pickup', address: '', town: '', pin: '', shownTotal: rupees(249) })).toMatchObject({ status: 'ready' });
   });
 
   it('refuses a small delivery, a retired design and a broken bag', async () => {

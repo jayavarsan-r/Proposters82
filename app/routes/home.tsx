@@ -67,7 +67,7 @@ export async function loader() {
     packCount: packs.length,
     tiles: toTiles(shown, products),
     demo: DEMO_WALL.flatMap(([slug, size]) =>
-      pick([slug]).map(({ title, image, imageSmall }) => ({ product: { slug, title, image, imageSmall }, size })),
+      pick([slug]).map(({ title, image, imageSmall, prices }) => ({ product: { slug, title, image, imageSmall, ...(prices && { prices }) }, size })),
     ),
     fresh: pick(NEW_PRINTS),
     factPrints: pick(FACT_PRINTS).map(({ imageSmall }) => imageSmall),

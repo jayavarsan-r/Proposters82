@@ -1,0 +1,31 @@
+.intro { margin-top: 6px; color: var(--muted); }
+.none { margin-top: 24px; }
+.now { max-width: 620px; margin-top: 24px; padding: 22px 20px 20px; border-radius: 24px; background: var(--surface); }
+.left { margin-block: 14px 16px; }
+.left strong { display: block; font-size: clamp(56px, 17vw, 96px); line-height: 0.9; font-weight: 700; font-stretch: 78%; letter-spacing: -0.02em; }
+.now dl > div, .before dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 11px; border-top: 1px solid var(--edge); }
+.now dt, .before dt { font-weight: 550; }
+.now dt span, .before dt span { margin-left: 6px; color: var(--muted); font-weight: 400; }
+.now dd, .before dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.help { margin-top: 8px; color: var(--muted); }
+.help a { display: inline-block; padding-block: 10px; margin-block: -10px; }
+.before { max-width: 620px; margin-top: 38px; }
+.before details { border-bottom: 1px solid var(--rule); }
+.before h2 { margin-bottom: 8px; }
+.before summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 550; cursor: pointer; }
+.before summary strong { font-size: 22px; font-stretch: 84%; letter-spacing: -0.03em; }
+.before dl { margin-bottom: 14px; padding-inline: 16px; border-radius: 16px; background: var(--surface); }
+.before dl > div:first-child { border-top: 0; }
+.walls { max-width: 620px; margin-top: 44px; }
+.walls dl { display: grid; gap: 6px; margin-top: 16px; }
+.walls dl > div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: var(--surface); overflow: hidden; }
+.walls dl > div::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--part) * 100%); background: var(--rule); }
+.walls dl > div:nth-child(4)::before { background: var(--accent); }
+.walls dt, .walls dd { position: relative; font-weight: 550; }
+.walls dd { font-size: 24px; font-weight: 700; font-stretch: 84%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.walls table { width: 100%; margin-top: 22px; border-collapse: collapse; }
+.walls :is(th, td) { padding: 12px 0; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+.walls th:first-child { text-align: left; }
+.walls thead th { color: var(--muted); font-weight: 500; }
+.walls tbody th { font-weight: 550; }
+@media (min-width: 960px) { .now { padding: 28px 30px 24px; } }

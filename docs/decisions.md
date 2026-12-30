@@ -207,4 +207,215 @@ Choices that are hard to change later.
   menu opens at once. It never reloads while someone browses.
 - **Photos:** eight free ones from Unsplash stand in for the customer's own (`assets/photos/README.md`).
   Film stars there suggested that the shop prints pictures it does not own.
-- **Open:** "Print your photos" leads to the "Not built yet" page until Stage 5.
+- "Print your photos" led to the "Not built yet" page until Stage 5 (see 29).
+
+## 29. Customer photos live in the browser's own database until the order
+
+- **Choice:** IndexedDB `pp-photos` holds a redrawn copy of each photo: upright, at most 4961 px on the
+  long side, as JPEG. Drawing it again removes the place, the date and the phone model. Unfinished work and
+  the bag, in local storage, name photos by a random id only.
+- **Rejected:** local storage (the contract forbids it, and it holds about 5 MB), and sending photos to the
+  server early (they would leave the phone before the customer agrees).
+- **Where nothing can be kept** (some in-app and private windows), photos stay in memory and the page says
+  so, with the way to Chrome or Safari.
+- **Limits:** 24 photos on the phone at a time, 10 MB each. JPEG, PNG and WebP are told by their first
+  bytes, not by their name. HEIC gets its own help text.
+
+## 30. One crop rule, stored relative to the photo
+
+- **Choice:** a crop is `fill` or `fit`, a zoom in percent, and a middle in ten-thousandths of the photo.
+  `placePhoto()` turns it into the part of the photo and the place on the paper. The editor, the wall, the
+  bag and later the print file all use it.
+- **Reason:** no pixels are stored, so a small preview and the full photo give the same print.
+- **Sharpness** is worked out from the same result. Under 150 dots an inch the customer picks another photo,
+  a smaller size or "Print anyway".
+
+## 31. An own photo on a wall is a design with the address `photo-…`
+
+- **Choice:** cropping a photo as a poster makes a "cut" with a random id. Its slug is `photo-<id>`, or
+  `photo-wide-<id>` on its side. Walls, links, undo, the bag and the prices treat it like any design.
+- **Links:** a shared link says only that a photo hangs there. On another phone that place is empty and the
+  page explains why.
+- **Rejected:** a second kind of print beside designs. Every wall rule would have needed two versions.
+
+## 32. What the server does with photo prints so far
+
+- **Permission:** an order with photos is refused without the tick "These photos are mine, or I have
+  permission to print them." The deletion times stand next to it.
+- **Message:** it counts pieces and never holds a caption, a note, the text of a request or a photo link.
+- **Four photos for ₹49** are exactly four prints. The server refuses more.
+- **Not yet:** nothing is uploaded or deleted, because demo orders are not saved. Upload with progress and
+  retry, shrinking to 300 dots an inch and the 40 MB limit are Stage 6. The daily deletion is Stage 7.
+
+## 33. The calendar is built and hidden
+
+- `/customize/calendar` answers 404 and nothing links to it while `rules.calendar` is `null`. A price is all
+  it needs. It was checked with a test price in a copy of the project.
+- The week starts on Sunday, which is printed in red.
+
+## 34. The live shop reaches the database only through SQL functions
+
+- **Choice:** the app calls a short list of functions in `supabase/migrations` (`shop_catalogue`,
+  `start_checkout`, `save_order` and others) and never a table. An order with its walls, prints, crops and
+  history is saved in one transaction, or not at all.
+- **Rights:** visitors can call one function, `shop_catalogue`. Everything else is for the server's secret key
+  or for owners. The migrations take back every right that a Supabase project may hand out by itself, and the
+  tests run with both the old and the new Supabase defaults.
+- **No Supabase package:** `app/supabase/client.server.ts` calls about ten addresses with `fetch`.
+  `@supabase/supabase-js` needs Node 22 and brings much more than that.
+- **Rejected:** letting the browser talk to Supabase. The only thing it ever sends there is a photo.
+
+## 35. One attempt makes one order
+
+- **Choice:** the browser makes a random id when the order button is pressed, and keeps it in local storage
+  until the order is saved. The database allows one order for each id. Two presses, two tabs or a lost answer
+  all end in the same order.
+- **Changing an order:** "Change my order" puts everything back in the bag. The new order cancels the old one,
+  as long as the shop has not marked it as received. The customer can keep both.
+- **After an order the bag is empty,** in the demo too.
+
+## 36. How a photo reaches the shop
+
+- **Choice:** the page makes each photo as small as its largest print needs (300 dots an inch), asks the server
+  for an address that takes one file once, and sends the photo there. The server then reads the start of every
+  file and compares its kind, size and pixels with what was announced. Only then is the order saved.
+- **The whole photo is sent,** not only the crop, so the shop can still move it a little. The crop is stored
+  beside it and `placePhoto()` cuts the print, as everywhere.
+- **At 900 MB** the store takes no more photos. The order is saved, marked "photos on WhatsApp", and its message
+  says that the photos follow in the chat.
+- **Leaving the bag page stops the sending.** An order is never saved behind someone's back.
+
+## 37. An order is a copy
+
+- Titles, codes, places on the wall, crops and prices are copied into the order. Changing or removing a design
+  later does not change what was ordered. Walls have versions for the same reason: publishing adds one.
+
+## 38. The database decides who is an owner
+
+- **Choice:** `owner_access()` answers "owner" only for a login that is on the `owners` list and that gave a
+  code from an authenticator app. Every access rule uses it, so a page that forgets to check still shows
+  nothing. The login sits in a cookie that scripts cannot read.
+- **Rejected:** a list of emails in the settings. It would need a new build for each change.
+
+## 39. Live pages are made at build time, orders read the database
+
+- **Choice:** as in the demo, pages are made once and served as files, now with the data of the live database.
+  Answers are kept for a minute, because a build asks for the same list on over 300 pages and the free plan
+  counts every gigabyte.
+- **So:** a new price shows after the next build. An order always uses the price of that moment, and asks the
+  customer first when it is another one. Stage 7 starts a build when the owner publishes.
+- **Pictures** of the present designs stay in the site itself. Those added in the portal will come from storage.
+
+## 40. Not in Stage 6
+
+- The tables `payments`, `print_templates` and `print_sheets` come with the screens that use them, in Stage 7.
+- Limits checked on 30 December 2026: Supabase Free, Vercel Hobby and Turnstile are as the contract says.
+
+## 41. A design can have its own price, and a wall has versions
+
+- **Own price:** the usual price of a size is in the settings, and a design may have another one for each size.
+  `priceWall()` and the order server both use it. What a print costs the shop is in a table that visitors
+  cannot read.
+- **Versions:** publishing a wall adds a version and never changes an old one. A link or bag from before says
+  which version it was made with, or is taken for the first one. So a customer always gets the wall they saw.
+- **A ready wall is rows of paper sizes,** not free places. That keeps it right with every gap, in every shop
+  picture and for old links. A wall that was placed by hand is asked to be tidied up first.
+
+## 42. Print files stay on the owner's computer
+
+- **Choice:** the portal knows a file by its name, size and SHA-256. The planner asks for the folder, finds the
+  files by their fingerprint and makes the PDFs in the browser. Nothing is uploaded. A file with the right name
+  and another content is refused, so an old version is never printed by mistake.
+- **What is stored of a new design:** three web copies of 400, 800 and 1600 px, made in the browser. The free
+  plan has 1 GB for everything. Their names are random and never used twice, so they may be cached for a year.
+- **PDFs are written by our own code** (`app/lib/sheet-pdf.ts`), as the hanging guide is. A page is exactly
+  330.2 × 482.6 mm and asks the printer not to scale. Cut marks are outside the artwork.
+
+## 43. The check of the cut only warns
+
+- **Choice:** the browser looks at the last 4 mm of every side for a border or for small things on plain paper.
+  It flags 71 of the shop's 307 pictures. The ones looked at were mostly right.
+- It cannot read a picture, so the owner decides. A design that was never in the shop needs the tick "I looked
+  at the cut line" before it is published.
+
+## 44. The shop's pages change with a build
+
+- **Choice:** a change in the portal is saved at once and shown by "Update the shop", one press after any number
+  of changes. It calls the host's deploy hook (`REBUILD_URL`). If nobody presses it, the daily job does.
+- **Rejected:** a build for every saved change. Each one takes minutes, and the free plan counts them.
+- **Orders do not wait for it:** they always use the prices of that moment.
+
+## 45. The daily job
+
+- One address, `/api/daily`, called once a day by the host with `CRON_SECRET` in a header. Without it the answer
+  is 401. The secret is compared in constant time.
+- **Order of work:** first the files are deleted, then the record of them. When something fails in between, the
+  next run finds the same files again. Every step can be repeated, because the host may call twice.
+- **Failures** are written into `job_runs`, without anything about a customer, and shown on the first screen.
+- **Backup:** once a week, four copies in a private store, plus one from the button. It holds orders, designs,
+  walls and settings, not photos, logins or the list of PIN codes. `npm run restore-backup` puts one into an empty shop.
+
+## 46. The money report counts money, not orders
+
+- A payment counts on the day it came and a refund on the day it was given back. An unpaid order is never in it.
+- Printing counts by sheet, with the price the sheet had on the day it was printed. Packing and courier are on
+  the order and count in the month of its first payment.
+
+## 47. The help pages know the rules, the owner makes the promises
+
+- **Choice:** `/shipping`, `/returns`, `/privacy` and `/contact` take prices, days and deletion times from the settings, so
+  they cannot be out of date. What the owner promises (how fast, which refunds, who sells) is their own text.
+- Our starting texts are shown in the demo and offered in Settings. The live shop never publishes them by itself, and does not
+  save a text that still has a gap. Where a text is missing, the page says so.
+- They follow what articles about the E-Commerce Rules 2020 ask for: seller, address, complaints within 48 hours and
+  a month, and refunds for goods that are damaged, wrong or late. The official text was not read, and no lawyer has seen them.
+- The privacy page describes what the code does. Whoever changes that changes the page.
+
+## 48. An order opens WhatsApp by itself
+
+- **Choice:** the order button saves the order and goes straight on to the chat with the shop, with the message typed in. The
+  owner asked for this on 30 December 2026. It replaces the link to tap in section 10 of the contract, and "Copy message", which
+  stays only for a shop without a number.
+- It happens once for each order. Whoever comes back finds "Open WhatsApp" on the order's page. WhatsApp lets nobody press Send
+  for the customer, so an order still waits under "Awaiting message" until the owner sees the message.
+
+## 49. The bag asks for the address
+
+- **Choice:** street and town are asked for in the bag, next to the PIN code, and saved with the order. The owner asked for this on
+  30 December 2026. It replaces "ask only for the first name and the PIN code" in section 10 of the contract. Without it a
+  customer who only presses Send would never give an address.
+- **Not in the message**, as section 10 says: the message travels inside a link, and links stay in browser histories. The portal
+  shows the address with the order, ready to copy for the parcel.
+- The daily job deletes it at the same times as the photos. Backups keep it for up to four weeks more, and the privacy page says so.
+- The demo saves nothing, so an address typed there reaches nobody. Real orders need the live shop.
+
+## 50. Five numbers and no visitor
+
+- **Choice:** wall opened, first edit, wall added and WhatsApp opened are counted by day and wall in `event_counts`. The fifth,
+  order saved, is counted from the orders. No id, no address, no time of day, so there is nothing to consent to or to leak.
+- A thing counts once until the page is loaded again. Owners do not count while they are signed in.
+- **Rejected:** an analytics service. It would see every visitor, and the host's own costs money.
+- Anybody can send a count, so the numbers are a guide and not a proof. Counts are deleted after 400 days.
+
+## 51. What a page may load
+
+- **Choice:** every page has a Content Security Policy (`app/config/content-policy.ts`). The portal shows what strangers typed, so
+  there only scripts with that answer's nonce run. It is sent by our own `entry.server.tsx`, which any host can run.
+- The shop's pages are made in advance, so a nonce is not possible. Their policy is a `<meta>` tag, allows inline scripts and
+  Cloudflare's check, and stops everything else.
+- Portal pages are never kept by a browser or a server on the way (`no-store`).
+- What the owner types into the order search is never in an address, because hosts log addresses.
+
+## 52. Pictures and letters for a slow phone
+
+- **Choice:** posters are WebP in two widths, 750 and 400 px. The JPEG stays for link previews only. On a phone, lists take the small
+  one although a sharp screen could show more: it is a third of the size.
+- The Tamil letters (196 KB) load only on a page that has some. The ₹ sign comes from a file of 5 KB.
+- On a slow 4G line in an emulated phone, the main picture went from 3.0 to 1.9 s on the home page and from 5.5 to 1.5 s in the shop.
+
+## 53. Vercel is the live host: free while only the owner tests, then Pro
+
+- **Choice:** the owner chose this on 30 December 2026. No real customer orders before Pro: the free plan is not for shops.
+- **Rejected:** Cloudflare. Its free plan allows 10 ms of processor time for a request, and saving an order took about 23 ms on
+  a Mac. Its paid plan would need an adapter that nobody has written yet.
+- The test runs in live mode from the start. A demo on a public address would open the real WhatsApp for orders it never saves.

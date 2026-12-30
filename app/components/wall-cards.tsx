@@ -38,7 +38,7 @@ export function WallCards({ walls, products, rules }: WallCardsProps) {
             </span>
             <span className={styles.about}>
               <span className={styles.name}>{wall.name}</span>
-              <span className={styles.price}>{formatRupees(priceWall(wall, slotSizes(wall), rules).total)}</span>
+              <span className={styles.price}>{formatRupees(priceWall(wall, slotSizes(wall), rules, printsOf(wall, products)).total)}</span>
               <span className={styles.facts}>
                 {countSizes(slotSizes(wall))}, {formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size)}
               </span>

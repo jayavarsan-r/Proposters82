@@ -1,0 +1,16 @@
+.list { display: grid; gap: 4px; }
+.list li { display: flex; align-items: center; border-radius: 16px; background: var(--surface); transition: box-shadow 200ms; }
+.list li[data-selected] { box-shadow: inset 0 0 0 2px var(--ink); }
+.list li[data-dragged] { background: var(--rule); box-shadow: 0 8px 22px rgb(13 13 14 / 0.2), inset 0 0 0 2px var(--accent); }
+.space { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 6px 6px 6px 14px; border: 0; border-radius: 16px; background: none; font-weight: 550; text-align: left; }
+.number { min-width: 0.7em; font-size: 24px; font-weight: 700; font-stretch: 80%; }
+.picture { display: block; flex: none; width: 62px; overflow: hidden; border-radius: 6px; background: var(--rule); }
+.picture svg { display: block; box-shadow: none; }
+.empty { display: block; color: var(--muted); font-size: 16px; font-weight: 400; line-height: 1.2; }
+.move { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; }
+.move:hover:not(:disabled) { background: var(--rule); }
+.move:disabled { color: var(--edge); opacity: 0.5; cursor: default; }
+.move[data-down] svg { transform: rotate(180deg); }
+.move svg { width: 21px; height: 21px; }
+.grip { display: grid; flex: none; place-items: center; width: 44px; height: 60px; color: var(--muted); cursor: grab; touch-action: none; }
+.grip:active { cursor: grabbing; }

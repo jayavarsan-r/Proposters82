@@ -1,5 +1,4 @@
-@import '@fontsource-variable/instrument-sans/wdth.css';
-@import '@fontsource-variable/anek-tamil/standard.css';
+@import './fonts.css';
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -30,6 +29,10 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
 h1, h2 { font-weight: 700; font-stretch: 80%; letter-spacing: -0.035em; text-wrap: balance; }
 h1 { font-size: clamp(46px, 6.4vw, 104px); line-height: 0.92; }
 h2 { font-size: clamp(38px, 4.8vw, 76px); line-height: 0.95; }
+/* Tamil has signs above and below its letters */
+:is(h1, h2) :lang(ta) { line-height: 1.2; }
+/* Tamil words get longer than a phone is wide. Only here, because it also lets narrow columns squeeze their text */
+h1, h2, h3, li a, li p { overflow-wrap: anywhere; }
 h3 { font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -0.02em; }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -42,6 +45,10 @@ h3 { font-size: 19px; line-height: 1.3; font-weight: 650; letter-spacing: -0.02e
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Only for the keyboard: shows up when it has the focus */
+.skip { position: absolute; z-index: 9; min-height: 48px; padding: 11px 20px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.skip:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .section { padding: clamp(56px, 7vw, 116px) var(--margin); }
 .section > * { min-width: 0; max-width: calc(var(--content) - 2 * var(--margin)); margin-inline: auto; }

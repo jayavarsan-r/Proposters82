@@ -6,6 +6,7 @@ import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { slotSizes } from '~/domain/walls';
+import { printsOf } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import type { Route } from './+types/packs';
 import styles from './packs.module.css';
@@ -22,7 +23,7 @@ export async function loader() {
     packs,
     prints: products.filter(({ slug }) => packs.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),
     themes: collections.filter(({ slug }) => packs.some(({ theme }) => theme === slug)).map(({ slug, name }) => ({ slug, name })),
-    from: Math.min(...packs.map((pack) => priceWall(pack, slotSizes(pack), rules).total)),
+    from: Math.min(...packs.map((pack) => priceWall(pack, slotSizes(pack), rules, printsOf(pack, products)).total)),
     rules,
   };
 }

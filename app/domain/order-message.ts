@@ -12,6 +12,8 @@ export interface OrderMessage {
   pin?: string;
   /** How many prints are bigger than their file was made for. */
   enlarged?: number;
+  /** The customer sends the photos in the chat. */
+  photosLater?: boolean;
 }
 
 /** More lines than this and the message only counts pieces. The saved order has the details. */
@@ -36,7 +38,7 @@ function describe(line: BagLine): string {
     case 'calendar':
       return count(line.quantity, 'photo calendar');
     case 'designRequest':
-      return 'a custom design';
+      return line.quantity && line.quantity > 1 ? count(line.quantity, 'custom design') : 'a custom design';
   }
 }
 
@@ -47,6 +49,7 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
     const at = merged.findIndex(
       (other) =>
         (line.kind === 'poster' && other.kind === 'poster' && line.size === other.size) ||
+        (line.kind === other.kind && line.kind !== 'poster' && line.kind !== 'wall') ||
         (line.kind === 'wall' &&
           other.kind === 'wall' &&
           !line.free &&
@@ -54,11 +57,8 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
           line.template.slug === other.template.slug),
     );
     const same = merged[at];
-    if (same && same.kind !== 'designRequest' && line.kind !== 'designRequest') {
-      merged[at] = { ...same, quantity: same.quantity + line.quantity };
-    } else {
-      merged.push(line);
-    }
+    if (same) merged[at] = { ...same, quantity: (same.quantity ?? 1) + (line.quantity ?? 1) };
+    else merged.push(line);
   }
   return merged;
 }
@@ -72,7 +72,7 @@ function countPieces(lines: readonly BagLine[]): string[] {
     else if (line.kind === 'cardAddOn') total.photos += line.quantity * 4;
     else if (line.kind === 'strip') total.strips += line.quantity;
     else if (line.kind === 'calendar') total.calendars += line.quantity;
-    else total.designs += 1;
+    else total.designs += line.quantity ?? 1;
   }
   return [
     total.walls && count(total.walls, 'wall'),
@@ -96,7 +96,7 @@ function describeAmount({ quote, handover }: OrderMessage): string {
 
 /** The text the customer sends. It never holds a full address, a photo link or a name. */
 export function writeOrderMessage(order: OrderMessage): string {
-  const { reference, handover, pin, enlarged = 0 } = order;
+  const { reference, handover, pin, enlarged = 0, photosLater = false } = order;
   const lines = mergeSame(order.lines);
   if (handover === 'delivery' && !pin) throw new Error('A delivery order needs a PIN code');
   const wanted = lines.length > MOST_NAMED_LINES ? countPieces(lines) : lines.map(describe);
@@ -105,6 +105,7 @@ export function writeOrderMessage(order: OrderMessage): string {
     describeAmount(order),
     ...(handover === 'delivery' ? [`Delivery PIN ${pin}.`] : []),
     ...(enlarged > 0 ? [`${count(enlarged, 'print')} ${enlarged === 1 ? 'is' : 'are'} enlarged from a smaller design, please check.`] : []),
+    ...(photosLater ? ['I will send my photos here.'] : []),
     'Could you confirm the final amount and date?',
   ].join(' ');
 }

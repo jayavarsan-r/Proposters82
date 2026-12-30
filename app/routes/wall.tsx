@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { data, useLocation, useNavigate } from 'react-router';
 import { biggestFirst } from '~/components/wall-cards';
 import { WallBuyRow } from '~/components/wall-buy-row';
@@ -10,17 +11,21 @@ import { priceWall } from '~/domain/pricing';
 import { formatSizeCm } from '~/domain/units';
 import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
+import { useCount } from '~/lib/count';
 import { useDrafts } from '~/lib/drafts';
-import { toBagItem } from '~/lib/packs';
+import { printsOf, toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { cutOf, findDesign } from '~/lib/own-photos';
+import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { useHydrated } from '~/lib/use-hydrated';
-import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
+import { readWallLink, wallLink, wallOfLink, type WallState } from '~/lib/wall-link';
 import type { Route } from './+types/wall';
 import styles from './wall.module.css';
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [walls, collections, products, rules] = await Promise.all([
+  const [walls, older, collections, products, rules] = await Promise.all([
     shopData.walls(),
+    shopData.olderWalls(),
     shopData.collections(),
     shopData.products(),
     shopData.rules(),
@@ -30,14 +35,19 @@ export async function loader({ params }: Route.LoaderArgs) {
   const layouts = biggestFirst(walls.filter(({ pack }) => !pack)).map((other) => ({
     slug: other.slug,
     name: other.name,
-    price: priceWall(other, slotSizes(other), rules).total,
+    price: priceWall(other, slotSizes(other), rules, printsOf(other, products)).total,
   }));
-  return { wall, layouts, collections, products: products.filter(hangs), rules };
+  return {
+    now: wall,
+    // One with a design that is no longer sold cannot be shown as it was
+    older: older.filter((one) => one.slug === wall.slug && printsOf(one, products).length === one.defaultDesigns.length),
+    layouts, collections, products: products.filter(hangs), rules,
+  };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
-  const { wall, rules } = loaderData;
+  const { now: wall, products, rules } = loaderData;
   const siteUrl = findSiteUrl(matches);
   if (wall.slug === EMPTY_WALL.slug) {
     return pageMeta({
@@ -48,7 +58,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     });
   }
   const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
-  const { total } = priceWall(wall, slotSizes(wall), rules);
+  const { total } = priceWall(wall, slotSizes(wall), rules, printsOf(wall, products));
   return pageMeta({
     title: `${wall.name} poster wall, ${size}`,
     description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
@@ -58,25 +68,35 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 };
 
 export default function WallPage({ loaderData }: Route.ComponentProps) {
-  const { wall, layouts, collections, products, rules } = loaderData;
+  const { now, older, layouts, collections, products, rules } = loaderData;
   const hydrated = useHydrated();
   const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const { items, add, replace } = useBag();
   const { drafts } = useDrafts();
+  const count = useCount();
+  const box = usePhotoBox();
+  const wall = wallOfLink(hydrated ? search : '', now, older);
   const empty = wall.slug === EMPTY_WALL.slug;
+  useEffect(() => count('wallOpened', now.slug), [count, now.slug]);
 
   // The page is pre-rendered without knowing what comes after "?", so the first render ignores it.
   const link = readWallLink(hydrated ? search : '', wall, products);
   const editing = link.editing !== null && items.some(({ id }) => id === link.editing) ? link.editing : undefined;
   const draft = hydrated ? drafts.find(({ id }) => id === link.draft) : undefined;
-  const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules);
+  // Own photos hang like any design. They come first, because they were just added
+  const all = [...ownProducts(box).filter(hangs), ...products];
+  const photosElsewhere =
+    box.status !== 'opening' && link.designs.some((slug) => cutOf(slug) !== null && !box.cuts.some(({ id }) => id === cutOf(slug)));
+  const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules, now.designs.map((slug) => findDesign(slug, products)));
   // Only for a wall that is still as it was saved: after a change, another price is no surprise
   const asSaved = draft !== undefined && link.missing === 0 && draft.link === pathname + search.split('&draft=')[0]!;
   const newPrice = asSaved ? price(link).total : null;
 
   /** Keeps the address up to date, so Back, reload and a copied link all bring this wall back. */
   function remember(next: WallState) {
+    // Choosing a print is no change yet
+    if (wallLink(wall, { ...next, selected: 0 }) !== wallLink(wall, { ...link, selected: 0 })) count('firstEdit', now.slug);
     const more = { ...(editing && { edit: editing }), ...(draft && { draft: draft.id }) };
     window.history.replaceState(window.history.state, '', wallLink(wall, next, more));
   }
@@ -84,7 +104,10 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
   function putInBag(now: WallState) {
     const item = toBagItem(wall, now);
     if (editing) replace(editing, item);
-    else add(item);
+    else {
+      add(item);
+      count('wallAdded', wall.slug, true);
+    }
     navigate('/cart');
   }
 
@@ -102,13 +125,18 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
           This wall was {formatRupees(draft.price)} when you saved it. It is now {formatRupees(newPrice)}.
         </p>
       )}
+      {photosElsewhere && (
+        <p className={styles.missing} role="status">
+          Someone’s own photo hangs here. Photos stay on their phone, so you see an empty place. Tap it to use one of yours.
+        </p>
+      )}
       <WallEditor
         key={`${wall.slug} ${key} ${hydrated}`}
         wall={wall}
         layouts={layouts}
         collections={collections}
         rules={rules}
-        products={products}
+        products={all}
         initial={link}
         onChange={remember}
         heading={wall.name}

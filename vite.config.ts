@@ -14,6 +14,8 @@ const checkSettings: Plugin = {
 export default defineConfig({
   plugins: [checkSettings, reactRouter()],
   resolve: { tsconfigPaths: true },
+  // The portal compares it with the last change of the shop
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   // Posters stay separate files, so the browser can cache them and load them lazily.
   build: { assetsInlineLimit: 0 },
 });
