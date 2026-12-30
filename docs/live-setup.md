@@ -47,7 +47,7 @@ do not work here.
    ```
 
    ```bash
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
 3. **Close the door for strangers.** Supabase, Authentication, Sign In / Providers: turn off "Allow new

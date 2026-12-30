@@ -14,3 +14,5 @@ playwright-report/
 /design/
 # Made from them by `npm run print-files`
 /print-files/
+# What `npx supabase link` remembers about the project on this computer
+/supabase/.temp/
