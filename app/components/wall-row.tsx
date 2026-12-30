@@ -24,7 +24,7 @@ export function WallRow({ wall, prints, rules }: WallRowProps) {
           {wall.name} {wall.pack ? 'pack' : 'wall'}
         </strong>
         <span>
-          {formatSizeCm(size)}, {formatRupees(priceWall(wall, slotSizes(wall), rules).total)}
+          {formatSizeCm(size)}, {formatRupees(priceWall(wall, slotSizes(wall), rules, prints).total)}
         </span>
         <span className={styles.open}>Open it</span>
       </span>

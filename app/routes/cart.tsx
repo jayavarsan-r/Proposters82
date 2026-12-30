@@ -10,7 +10,7 @@ import { env } from '~/config/env.server';
 import { shopData } from '~/data/index.server';
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
-import { priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
+import { describePhotoTimes, posterPrice, priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
@@ -30,13 +30,14 @@ import type { Route } from './+types/cart';
 import styles from './cart.module.css';
 
 export async function loader() {
-  const [walls, products, rules] = await Promise.all([
+  const [walls, older, products, rules] = await Promise.all([
     shopData.walls(),
+    shopData.olderWalls(),
     shopData.products(),
     shopData.rules(),
   ]);
   // Null in the demo, which sends no photos and saves nothing
-  return { walls, products, rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
+  return { walls: [...walls, ...older], products, rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
 }
 
 export const meta: Route.MetaFunction = () => [
@@ -159,7 +160,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     };
     const sent = await send({
       request,
-      photos: async () => (siteKey === null || storeFull ? [] : readyPhotos(box.photos, photoUses(groups, cuts, box.photos))),
+      photos: async () => (siteKey === null || storeFull ? [] : readyPhotos(box.photos, photoUses(groups, cuts, box.photos, rules.stripBorders))),
       robotToken: async () => (siteKey === null ? '' : robot.current!.take()),
     });
     inFlight.current = false;
@@ -295,7 +296,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             </label>
             {errors.mayPrint && !mayPrint && <p id="rights-error" className={styles.error}>{errors.mayPrint}</p>}
             <p id="rights-help" className={styles.help}>
-              We delete them 14 days after delivery, or after 7 days if you do not confirm. An order you do not finish: after 24 hours.
+              {describePhotoTimes(rules.photoTimes)}
             </p>
           </div>
         )}
@@ -391,7 +392,7 @@ function PosterItemRow({
           </button>
         </div>
       </div>
-      <p className={styles.price}>{formatRupees(rules.poster[size] * quantity)}</p>
+      <p className={styles.price}>{formatRupees(posterPrice(size, rules, product) * quantity)}</p>
     </li>
   );
 }
@@ -444,7 +445,7 @@ function WallItemRow({ group, rules, missing, onRemove }: RowProps<WallGroup>) {
           </button>
         </div>
       </div>
-      <p className={styles.price}>{formatRupees(priceWall(template, sizes, rules).total)}</p>
+      <p className={styles.price}>{formatRupees(priceWall(template, sizes, rules, prints).total)}</p>
     </li>
   );
 }

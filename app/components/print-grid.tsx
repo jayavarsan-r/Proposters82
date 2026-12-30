@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { Product } from '~/domain/catalogue';
-import { formatRupees } from '~/domain/money';
+import { formatRupees, type Paise } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { useBag } from '~/lib/bag';
@@ -17,10 +17,11 @@ interface PrintGridProps {
 }
 
 export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
+  const priceOf = (product: Product, sold: PosterSize) => product.prices?.[sold] ?? prices[sold];
   return (
     <ul className={styles.grid}>
       {products.map((product) => {
-        const cheapest = Math.min(...product.sizes.map((sold) => prices[sold]));
+        const cheapest = Math.min(...product.sizes.map((sold) => priceOf(product, sold)));
         return (
           <li key={product.slug}>
             <div className={styles.paper} data-wide={product.wide}>
@@ -38,11 +39,11 @@ export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
               {product.title}
             </Link>
             <p className={styles.price}>
-              {size ? `${POSTER_LABEL[size]} ${formatRupees(prices[size])}`
+              {size ? `${POSTER_LABEL[size]} ${formatRupees(priceOf(product, size))}`
               : product.sizes.length > 1 ? `From ${formatRupees(cheapest)}`
               : `${POSTER_LABEL[product.sizes[0]!]} ${formatRupees(cheapest)}`}
             </p>
-            <QuickAdd product={product} prices={prices} size={size} />
+            <QuickAdd product={product} priceOf={priceOf} size={size} />
           </li>
         );
       })}
@@ -51,7 +52,12 @@ export function PrintGrid({ products, prices, size = null }: PrintGridProps) {
 }
 
 /** The plus on every poster. With more than one size it asks which one, right on the picture. */
-function QuickAdd({ product, prices, size }: { product: Product; prices: ShopRules['poster']; size: PosterSize | null }) {
+interface QuickAddProps {
+  product: Product;
+  priceOf: (product: Product, size: PosterSize) => Paise;
+  size: PosterSize | null;
+}
+function QuickAdd({ product, priceOf, size }: QuickAddProps) {
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState<PosterSize | null>(null);
   const addPoster = useBag((bag) => bag.addPoster);
@@ -79,7 +85,7 @@ function QuickAdd({ product, prices, size }: { product: Product; prices: ShopRul
         <div className={styles.sizes} role="group" aria-label={`Size of ${product.title}`}>
           {product.sizes.map((option) => (
             <button key={option} type="button" onClick={() => add(option)} onKeyDown={onKeyDown}>
-              {POSTER_LABEL[option]} <span>{formatRupees(prices[option])}</span>
+              {POSTER_LABEL[option]} <span>{formatRupees(priceOf(product, option))}</span>
             </button>
           ))}
         </div>

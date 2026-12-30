@@ -106,7 +106,7 @@ export function writeRecord(
       const { item, template, prints } = group;
       const sizes = sizesOf(template, item.free);
       const layout = layoutOf(template, item);
-      const { saving, total } = priceWall(template, sizes, rules);
+      const { saving, total } = priceWall(template, sizes, rules, prints);
       const id = crypto.randomUUID();
       walls.push({
         id, place, slug: template.slug, name: template.slug === EMPTY_WALL.slug ? 'Own wall' : template.name,
@@ -132,7 +132,7 @@ export function writeRecord(
         break;
       }
       case 'strip': {
-        const id = addItem({ place, kind: 'strip', title: 'Photo strip', quantity: item.quantity, price, details: { caption: item.caption } });
+        const id = addItem({ place, kind: 'strip', title: 'Photo strip', quantity: item.quantity, price, details: { caption: item.caption, borders: rules.stripBorders } });
         item.shots.forEach((shot, index) => addPhoto(id, index, shot.photo, shot.crop));
         break;
       }

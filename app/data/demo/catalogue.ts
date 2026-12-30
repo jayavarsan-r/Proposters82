@@ -55,4 +55,4 @@ export const demoDesigns: Design[] = DESIGNS.map(([files, title, collections, de
   };
 });
 
-export const demoProducts: Product[] = demoDesigns.map(withPictures);
+export const demoProducts: Product[] = demoDesigns.map((design) => withPictures(design));

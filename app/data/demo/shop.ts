@@ -1,4 +1,5 @@
 import { rupees } from '../../domain/money';
+import { STRIP_BORDERS } from '../../domain/sizes';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 import { wallPreview } from '../pictures';
@@ -12,6 +13,8 @@ export const demoRules: ShopRules = {
   calendar: null,
   minimumPieces: { a6: 6, card: 10, strip: 3 },
   delivery: { charge: rupees(49), freeFrom: rupees(349), minimumOrder: rupees(199) },
+  stripBorders: STRIP_BORDERS,
+  photoTimes: { unfinishedHours: 24, unconfirmedDays: 7, closedDays: 14 },
 };
 
 const readyWalls: WallTemplate[] = [

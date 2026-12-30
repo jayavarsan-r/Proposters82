@@ -1,4 +1,4 @@
-import { sizeMm, type Size } from './units';
+import { sizeMm, type Hmm, type Size } from './units';
 
 /** Finished sizes from the contract, section 3. Do not change without a new sample print. */
 export const FINISHED = {
@@ -60,12 +60,19 @@ export const PRINT_PIXELS: Record<keyof typeof FINISHED, readonly [number, numbe
 /** Borders on the upright Polaroid-style card. The caption goes in the bottom one. */
 export const CARD_BORDER = { side: 400, top: 360, bottom: 1215 } as const;
 
-/** Starting template for the strip on sale: four photos and a caption. */
-export const STRIP_WIDE = {
-  photo: sizeMm(36.2, 28),
-  photos: 4,
-  side: 300,
-  top: 300,
-  gap: 300,
-  bottom: 1600,
-} as const;
+/** The white parts of a photo strip. The owner can change them, and the four photos take the rest. */
+export interface StripBorders {
+  side: Hmm;
+  top: Hmm;
+  /** Between two photos. */
+  gap: Hmm;
+  /** The caption goes here. */
+  bottom: Hmm;
+}
+export const STRIP_BORDERS: StripBorders = { side: 300, top: 300, gap: 300, bottom: 1600 };
+
+/** Where the photos are on a strip, wide or slim. With the starting borders a photo is 28 mm high. */
+export function stripFrames(paper: Size, { side, top, gap, bottom }: StripBorders): { photo: Size; tops: Hmm[] } {
+  const photo = { width: paper.width - 2 * side, height: Math.floor((paper.height - top - bottom - 3 * gap) / 4) };
+  return { photo, tops: [0, 1, 2, 3].map((space) => top + space * (photo.height + gap)) };
+}

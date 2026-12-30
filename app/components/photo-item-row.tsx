@@ -47,7 +47,7 @@ export function PhotoItemRow({ group: { item, line }, photos, rules, missing, cl
     case 'strip':
       name = 'Photo strip';
       about = [describeStrips(item.quantity), ...(item.caption ? [`“${item.caption}”`] : [])];
-      picture = <span data-strip=""><StripPrint pictures={item.shots.map((shot) => pictureOf(shot, photos, true))} caption={item.caption} /></span>;
+      picture = <span data-strip=""><StripPrint pictures={item.shots.map((shot) => pictureOf(shot, photos, true))} caption={item.caption} borders={rules.stripBorders} /></span>;
       break;
     case 'calendar':
       name = `Photo calendar ${item.year}`;

@@ -2,7 +2,7 @@ import { sizesOf } from '~/domain/arrange';
 import { CALENDAR_CARD } from '~/domain/calendar';
 import { FIT, type PhotoSize } from '~/domain/crop';
 import type { PhotoUse } from '~/domain/photo-upload';
-import { FINISHED, STRIP_WIDE, type PosterSize } from '~/domain/sizes';
+import { FINISHED, STRIP_BORDERS, stripFrames, type PosterSize, type StripBorders } from '~/domain/sizes';
 import type { BagGroup } from './bag';
 import { cutOf, paperOf, type Cut } from './own-photos';
 
@@ -14,6 +14,7 @@ export function photoUses(
   groups: readonly BagGroup[],
   cuts: readonly Pick<Cut, 'id' | 'photo' | 'crop' | 'wide'>[],
   photos: readonly (PhotoSize & { id: string })[],
+  stripBorders: StripBorders = STRIP_BORDERS,
 ): Map<string, PhotoUse[]> {
   const uses = new Map<string, PhotoUse[]>();
   const add = (photo: string, use: PhotoUse) => uses.set(photo, [...(uses.get(photo) ?? []), use]);
@@ -38,7 +39,7 @@ export function photoUses(
         for (const { photo, crop } of item.cards) add(photo, { frame: FINISHED.cardPhoto, crop });
         break;
       case 'strip':
-        for (const { photo, crop } of item.shots) add(photo, { frame: STRIP_WIDE.photo, crop });
+        for (const { photo, crop } of item.shots) add(photo, { frame: stripFrames(FINISHED.stripWide, stripBorders).photo, crop });
         break;
       case 'calendar':
         for (const { photo, crop } of item.shots) add(photo, { frame: CALENDAR_CARD.photo, crop });

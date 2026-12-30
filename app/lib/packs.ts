@@ -26,8 +26,8 @@ export function packChoices(pack: WallTemplate, prints: readonly Product[], rule
       (size !== 'a6' || prints.length >= rules.minimumPieces.a6),
   );
   return [
-    { size: null, price: priceWall(pack, made, rules) },
-    ...others.map((size) => ({ size, price: priceWall(pack, made.map(() => size), rules) })),
+    { size: null, price: priceWall(pack, made, rules, prints) },
+    ...others.map((size) => ({ size, price: priceWall(pack, made.map(() => size), rules, prints) })),
   ];
 }
 
@@ -43,6 +43,7 @@ export function packWall(pack: WallTemplate, size: PosterSize | null): WallState
 export const toBagItem = (wall: WallTemplate, { designs, gap, free, space, tidy }: WallState): Omit<WallItem, 'id'> => ({
   kind: 'wall',
   wall: wall.slug,
+  ...(wall.version && { version: wall.version }),
   gap,
   designs: [...designs],
   space,

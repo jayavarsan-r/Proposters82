@@ -17,7 +17,7 @@ import {
 import { isListed, type Collection, type Product } from '~/domain/catalogue';
 import { checkFit, describeFit } from '~/domain/fit';
 import { formatRupees, type Paise } from '~/domain/money';
-import { priceWall, type ShopRules } from '~/domain/pricing';
+import { posterPrice, priceWall, type ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { SPACES, type Space } from '~/domain/space';
 import { nextLook, tidyWalls } from '~/domain/tidy';
@@ -108,7 +108,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
     if (!product) return [];
     const x = start.x + print.x;
     const y = start.y + print.y;
-    const what = `${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(rules.poster[print.size])}`;
+    const what = `${product.title}, ${POSTER_LABEL[print.size]}, ${formatRupees(posterPrice(print.size, rules, product))}`;
     const label = free
       ? `${what}, ${formatCm(x)} cm from the left, ${formatCm(y)} cm from the top`
       : `Swap the ${positionName(wall, index)} print: ${what}`;
@@ -386,7 +386,7 @@ export function WallEditor({ wall, layouts, collections, rules, products, headin
               layout={layout}
               start={fits.fits ? start : null}
               titles={designs.map(titleOf)}
-              price={priceWall(wall, sizes, rules).total}
+              price={priceWall(wall, sizes, rules, designs.map((slug) => bySlug.get(slug))).total}
               openDraft={initial.draft}
             />
           )}

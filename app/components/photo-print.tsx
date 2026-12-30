@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { CALENDAR_CARD, MONTHS, monthGrid, WEEKDAYS } from '~/domain/calendar';
 import { placePhoto } from '~/domain/crop';
 import { captionHeight } from '~/domain/photo-prints';
-import { CARD_BORDER, FINISHED, STRIP_WIDE } from '~/domain/sizes';
+import { CARD_BORDER, FINISHED, STRIP_BORDERS, stripFrames, type StripBorders } from '~/domain/sizes';
 import type { Hmm, Size } from '~/domain/units';
 import type { Picture } from '~/lib/own-photos';
 import styles from './photo-print.module.css';
@@ -61,17 +61,23 @@ export function CardPrint({ picture, caption = '' }: { picture: Picture | null; 
   );
 }
 
-/** Where photo number `space` starts on a strip, from the top. */
-export const stripTop = (space: number): Hmm => STRIP_WIDE.top + space * (STRIP_WIDE.photo.height + STRIP_WIDE.gap);
+interface StripPrintProps {
+  pictures: readonly (Picture | null)[];
+  caption?: string;
+  borders?: StripBorders;
+  /** The slim one is a free extra that fits beside an A3. */
+  paper?: Size;
+}
 
-/** The wide photo strip drawn from its real print template. */
-export function StripPrint({ pictures, caption = '' }: { pictures: readonly (Picture | null)[]; caption?: string }) {
+/** A photo strip drawn from its real print template. */
+export function StripPrint({ pictures, caption = '', borders = STRIP_BORDERS, paper = FINISHED.stripWide }: StripPrintProps) {
+  const { photo, tops } = stripFrames(paper, borders);
   return (
-    <Paper size={FINISHED.stripWide}>
+    <Paper size={paper}>
       {pictures.map((picture, space) => (
-        <PhotoArea key={space} picture={picture} frame={STRIP_WIDE.photo} x={STRIP_WIDE.side} y={stripTop(space)} />
+        <PhotoArea key={space} picture={picture} frame={photo} x={borders.side} y={tops[space]!} />
       ))}
-      <Caption text={caption} paper={FINISHED.stripWide} bottom={STRIP_WIDE.bottom} room={STRIP_WIDE.photo.width} />
+      <Caption text={caption} paper={paper} bottom={borders.bottom} room={photo.width} />
     </Paper>
   );
 }

@@ -14,6 +14,8 @@ export interface ShopData {
   collections(): Promise<Collection[]>;
   products(): Promise<Product[]>;
   walls(): Promise<WallTemplate[]>;
+  /** What published walls were before their last change. Shared links and bags may still hold one. */
+  olderWalls(): Promise<WallTemplate[]>;
   rules(): Promise<ShopRules>;
   stall(): Promise<StallDetails>;
   findPinState: FindPinState;

@@ -142,7 +142,7 @@ export function PhotoStudio({ rules }: { rules: ShopRules }) {
             {kind === 'strip' &&
               CAPTIONS.map((caption, index) => (
                 <div key={caption} className={styles.print} data-place={`strip-${index}`} style={paper(FINISHED.stripWide)}>
-                  <StripPrint pictures={from(chosen + index * 2, 4).map(({ small }) => samplePicture(small))} caption={caption} />
+                  <StripPrint pictures={from(chosen + index * 2, 4).map(({ small }) => samplePicture(small))} caption={caption} borders={rules.stripBorders} />
                 </div>
               ))}
           </div>

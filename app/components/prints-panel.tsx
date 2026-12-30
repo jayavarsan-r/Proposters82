@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
-import type { ShopRules } from '~/domain/pricing';
+import { posterPrice, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, POSTER_SIZES, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { findDesign } from '~/lib/own-photos';
@@ -62,7 +62,7 @@ export function PrintsPanel(props: PrintsPanelProps) {
           <div>
             <h2>{chosen?.title ?? 'One sheet of a bigger picture'}</h2>
             <p>
-              {POSTER_LABEL[size]}, {formatSizeCm(FINISHED[size])}, {formatRupees(rules.poster[size])}
+              {POSTER_LABEL[size]}, {formatSizeCm(FINISHED[size])}, {formatRupees(posterPrice(size, rules, chosen))}
               {chosen?.enlarged?.includes(size) && (chosen.own ? '. A little soft up close.' : '. Enlarged, a little softer up close.')}
               {chosen?.own === 'missing' && '. This photo is not on this phone. Pick another.'}
             </p>
@@ -113,6 +113,8 @@ export function PrintsPanel(props: PrintsPanelProps) {
             <li key={product.slug}>
               <button type="button" onClick={() => (known ? onSwap(product) : onAdd(product, size))} aria-label={product.title} title={product.title}>
                 <img src={product.imageSmall} alt="" loading="lazy" width="210" height="297" />
+                {/* Only when it is not the price in the title above */}
+                {product.prices?.[size] && <span className={styles.ownPrice}>{formatRupees(product.prices[size])}</span>}
               </button>
             </li>
           ))}

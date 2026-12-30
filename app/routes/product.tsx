@@ -6,7 +6,7 @@ import { WallDemo, type DemoPoster } from '~/components/wall-demo';
 import { shopData } from '~/data/index.server';
 import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
-import { quoteBag, type ShopRules } from '~/domain/pricing';
+import { posterPrice, quoteBag, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import type { WallTemplate } from '~/domain/walls';
@@ -34,7 +34,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
   const { product, rules } = loaderData;
-  const prices = product.sizes.map((size) => `${POSTER_LABEL[size]} ${formatRupees(rules.poster[size])}`);
+  const prices = product.sizes.map((size) => `${POSTER_LABEL[size]} ${formatRupees(posterPrice(size, rules, product))}`);
   return pageMeta({
     title: `${[product.title, product.titleTamil].filter(Boolean).join(' ')} poster`,
     description: `${product.description}. ${prices.join(', ')}. Printed in Tamil Nadu.`,
@@ -141,7 +141,7 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
           <h1 id="print-title">
             {product.title} {product.titleTamil && <span lang="ta">{product.titleTamil}</span>}
           </h1>
-          <p className={styles.price}>{formatRupees(rules.poster[size])}</p>
+          <p className={styles.price}>{formatRupees(posterPrice(size, rules, product))}</p>
         </div>
 
         <fieldset className={styles.sizes}>
@@ -151,7 +151,7 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
               <input type="radio" name="size" checked={size === option} onChange={() => choose(option)} />
               <strong>{POSTER_LABEL[option]}</strong>
               <span>{formatSizeCm(FINISHED[option])}</span>
-              <span className={styles.each}>{formatRupees(rules.poster[option])}</span>
+              <span className={styles.each}>{formatRupees(posterPrice(option, rules, product))}</span>
             </label>
           ))}
         </fieldset>
@@ -171,7 +171,7 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
             setAdded(size);
           }}
         >
-          Add to bag <span>{formatRupees(rules.poster[size])}</span>
+          Add to bag <span>{formatRupees(posterPrice(size, rules, product))}</span>
         </button>
 
         <div className={styles.after}>

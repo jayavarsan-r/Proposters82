@@ -1,3 +1,4 @@
+import type { Priced } from './pricing';
 import type { PosterSize } from './sizes';
 
 export interface Collection {
@@ -7,7 +8,7 @@ export interface Collection {
   searchWords?: readonly string[];
 }
 
-export interface Product {
+export interface Product extends Priced {
   slug: string;
   sku: string;
   title: string;

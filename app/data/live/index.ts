@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ShopRules } from '~/domain/pricing';
+import type { WallTemplate } from '~/domain/walls';
 import type { Supabase } from '~/supabase/client.server';
 import { GAPS } from '../../domain/walls';
 import { wallPreview, withPictures } from '../pictures';
@@ -9,7 +10,7 @@ const paise = z.int().nonnegative();
 const pieces = z.int().positive();
 const size = z.enum(['a3', 'a4', 'a6']);
 
-const rulesSchema: z.ZodType<ShopRules> = z.object({
+export const rulesSchema: z.ZodType<ShopRules> = z.object({
   poster: z.object({ a3: paise, a4: paise, a6: paise }),
   card: paise,
   strip: paise,
@@ -17,6 +18,8 @@ const rulesSchema: z.ZodType<ShopRules> = z.object({
   calendar: paise.nullable(),
   minimumPieces: z.object({ a6: pieces, card: pieces, strip: pieces }),
   delivery: z.object({ charge: paise, freeFrom: paise, minimumOrder: paise }),
+  stripBorders: z.object({ side: paise, top: paise, gap: paise, bottom: paise }),
+  photoTimes: z.object({ unfinishedHours: pieces, unconfirmedDays: pieces, closedDays: pieces }),
 });
 
 const settingsSchema = z.object({
@@ -26,6 +29,20 @@ const settingsSchema = z.object({
   stallHours: z.string().nullable(),
 });
 
+const wallSchema = z.object({
+  slug: z.string(), code: z.string(), name: z.string(), rows: z.array(z.array(z.union([size, z.array(size)]))),
+  defaultGap: z.literal([...GAPS]), setSaving: paise, defaultDesigns: z.array(z.string()),
+  theme: z.string().nullable(), pack: z.boolean(), version: pieces,
+});
+
+const toWall = ({ theme, pack, version, ...wall }: z.infer<typeof wallSchema>): WallTemplate => ({
+  ...wall,
+  shareImage: wallPreview(wall.slug),
+  ...(theme !== null && { theme }),
+  ...(pack && { pack }),
+  ...(version > 1 && { version }),
+});
+
 const catalogueSchema = z.object({
   collections: z.array(z.object({ slug: z.string(), name: z.string(), searchWords: z.array(z.string()) })),
   products: z.array(
@@ -33,15 +50,11 @@ const catalogueSchema = z.object({
       slug: z.string(), sku: z.string(), title: z.string(), titleTamil: z.string().nullable(),
       collections: z.array(z.string()), description: z.string(), searchWords: z.array(z.string()),
       picture: z.string(), wide: z.boolean(), sheet: z.boolean(), sizes: z.array(size), enlarged: z.array(size),
+      prices: z.partialRecord(size, paise),
     }),
   ),
-  walls: z.array(
-    z.object({
-      slug: z.string(), code: z.string(), name: z.string(), rows: z.array(z.array(z.union([size, z.array(size)]))),
-      defaultGap: z.literal([...GAPS]), setSaving: paise, defaultDesigns: z.array(z.string()),
-      theme: z.string().nullable(), pack: z.boolean(),
-    }),
-  ),
+  walls: z.array(wallSchema),
+  olderWalls: z.array(wallSchema),
 });
 
 /** Loads once, and again when the answer is older than `keepFor`. A failed try is not kept. */
@@ -65,24 +78,21 @@ function remember<Value>(load: () => Promise<Value>, keepFor: number): () => Pro
  */
 export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
   const catalogue = remember(async () => {
-    const { collections, products, walls } = catalogueSchema.parse(await supabase.asVisitor('shop_catalogue'));
+    const { collections, products, walls, olderWalls } = catalogueSchema.parse(await supabase.asVisitor('shop_catalogue'));
     return {
       collections: collections.map(({ searchWords, ...collection }) => ({ ...collection, ...(searchWords.length > 0 && { searchWords }) })),
-      products: products.map(({ titleTamil, wide, sheet, enlarged, ...design }) =>
+      products: products.map(({ titleTamil, wide, sheet, enlarged, prices, ...design }) =>
         withPictures({
           ...design,
+          ...(Object.keys(prices).length > 0 && { prices }),
           ...(titleTamil !== null && { titleTamil }),
           ...(enlarged.length > 0 && { enlarged }),
           ...(wide && { wide }),
           ...(sheet && { sheet }),
-        }),
+        }, supabase.pictures.address),
       ),
-      walls: walls.map(({ theme, pack, ...wall }) => ({
-        ...wall,
-        shareImage: wallPreview(wall.slug),
-        ...(theme !== null && { theme }),
-        ...(pack && { pack }),
-      })),
+      walls: walls.map(toWall),
+      olderWalls: olderWalls.map(toWall),
     };
   }, keepFor);
 
@@ -96,6 +106,7 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
     collections: async () => (await catalogue()).collections,
     products: async () => (await catalogue()).products,
     walls: async () => (await catalogue()).walls,
+    olderWalls: async () => (await catalogue()).olderWalls,
     rules: async () => (await settings()).rules,
     stall: async () => {
       const { stallAddress, stallHours } = await settings();

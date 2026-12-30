@@ -11,18 +11,19 @@ import { formatSizeCm } from '~/domain/units';
 import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
 import { useDrafts } from '~/lib/drafts';
-import { toBagItem } from '~/lib/packs';
+import { printsOf, toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
-import { cutOf } from '~/lib/own-photos';
+import { cutOf, findDesign } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { useHydrated } from '~/lib/use-hydrated';
-import { readWallLink, wallLink, type WallState } from '~/lib/wall-link';
+import { readWallLink, wallLink, wallOfLink, type WallState } from '~/lib/wall-link';
 import type { Route } from './+types/wall';
 import styles from './wall.module.css';
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [walls, collections, products, rules] = await Promise.all([
+  const [walls, older, collections, products, rules] = await Promise.all([
     shopData.walls(),
+    shopData.olderWalls(),
     shopData.collections(),
     shopData.products(),
     shopData.rules(),
@@ -32,14 +33,19 @@ export async function loader({ params }: Route.LoaderArgs) {
   const layouts = biggestFirst(walls.filter(({ pack }) => !pack)).map((other) => ({
     slug: other.slug,
     name: other.name,
-    price: priceWall(other, slotSizes(other), rules).total,
+    price: priceWall(other, slotSizes(other), rules, printsOf(other, products)).total,
   }));
-  return { wall, layouts, collections, products: products.filter(hangs), rules };
+  return {
+    now: wall,
+    // One with a design that is no longer sold cannot be shown as it was
+    older: older.filter((one) => one.slug === wall.slug && printsOf(one, products).length === one.defaultDesigns.length),
+    layouts, collections, products: products.filter(hangs), rules,
+  };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
-  const { wall, rules } = loaderData;
+  const { now: wall, products, rules } = loaderData;
   const siteUrl = findSiteUrl(matches);
   if (wall.slug === EMPTY_WALL.slug) {
     return pageMeta({
@@ -50,7 +56,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
     });
   }
   const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
-  const { total } = priceWall(wall, slotSizes(wall), rules);
+  const { total } = priceWall(wall, slotSizes(wall), rules, printsOf(wall, products));
   return pageMeta({
     title: `${wall.name} poster wall, ${size}`,
     description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
@@ -60,13 +66,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 };
 
 export default function WallPage({ loaderData }: Route.ComponentProps) {
-  const { wall, layouts, collections, products, rules } = loaderData;
+  const { now, older, layouts, collections, products, rules } = loaderData;
   const hydrated = useHydrated();
   const { pathname, search, key } = useLocation();
   const navigate = useNavigate();
   const { items, add, replace } = useBag();
   const { drafts } = useDrafts();
   const box = usePhotoBox();
+  const wall = wallOfLink(hydrated ? search : '', now, older);
   const empty = wall.slug === EMPTY_WALL.slug;
 
   // The page is pre-rendered without knowing what comes after "?", so the first render ignores it.
@@ -77,7 +84,7 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
   const all = [...ownProducts(box).filter(hangs), ...products];
   const photosElsewhere =
     box.status !== 'opening' && link.designs.some((slug) => cutOf(slug) !== null && !box.cuts.some(({ id }) => id === cutOf(slug)));
-  const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules);
+  const price = (now: WallState) => priceWall(wall, sizesOf(wall, now.free), rules, now.designs.map((slug) => findDesign(slug, products)));
   // Only for a wall that is still as it was saved: after a change, another price is no surprise
   const asSaved = draft !== undefined && link.missing === 0 && draft.link === pathname + search.split('&draft=')[0]!;
   const newPrice = asSaved ? price(link).total : null;

@@ -26,6 +26,8 @@ export interface WallTemplate {
   theme?: string;
   /** A small set for one theme at a set price, sold as a combo pack. */
   pack?: true;
+  /** Counts up each time the owner publishes a change. Left out for the first one. */
+  version?: number;
 }
 
 /** A wall that starts with nothing on it. It is not in the shop's list, and only holds free prints. */
@@ -40,8 +42,11 @@ export const EMPTY_WALL: WallTemplate = {
   shareImage: null,
 };
 
-export const findWall = (slug: string, walls: readonly WallTemplate[]): WallTemplate | undefined =>
-  slug === EMPTY_WALL.slug ? EMPTY_WALL : walls.find((wall) => wall.slug === slug);
+/** The wall as it is sold now, or one certain version of it. */
+export const findWall = (slug: string, walls: readonly WallTemplate[], version?: number): WallTemplate | undefined =>
+  slug === EMPTY_WALL.slug
+    ? EMPTY_WALL
+    : walls.find((wall) => wall.slug === slug && (version === undefined || (wall.version ?? 1) === version));
 
 export interface PlacedPrint {
   size: PosterSize;

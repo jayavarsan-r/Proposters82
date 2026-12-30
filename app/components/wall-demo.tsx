@@ -27,7 +27,7 @@ const looksIn = ({ wall }: Room, prints: readonly Choice[]) =>
   tidyWalls(prints, GAP, { over: 'wall', width: wall.width, height: wall.height, fixed: true });
 
 export interface DemoPoster {
-  product: Pick<Product, 'slug' | 'title' | 'image' | 'imageSmall'>;
+  product: Pick<Product, 'slug' | 'title' | 'image' | 'imageSmall' | 'prices'>;
   size: PosterSize;
 }
 
@@ -162,7 +162,7 @@ export function WallDemo({ id, pool, rules, children }: WallDemoProps) {
           ))}
         </div>
         <p role={touched ? 'status' : undefined} className={styles.sum}>
-          <strong>{formatRupees(priceWall(EMPTY_WALL, sizes, rules).total)}</strong>{' '}
+          <strong>{formatRupees(priceWall(EMPTY_WALL, sizes, rules, hung.map(({ design }) => productOf(design))).total)}</strong>{' '}
           {full ? 'This wall is full. Tap a poster to take it down.' : `${countSizes(sizes)}, ${formatSizeCm(boundsOf(hung))}`}
         </p>
         <div className={styles.actions}>

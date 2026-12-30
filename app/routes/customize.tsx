@@ -5,6 +5,7 @@ import { CalendarPrint, CardPrint, StripPrint } from '~/components/photo-print';
 import { RoomScene, type RoomPrint } from '~/components/room-scene';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
+import { describePhotoTimes } from '~/domain/pricing';
 import { FINISHED } from '~/domain/sizes';
 import { formatSizeCm, mm } from '~/domain/units';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
@@ -71,7 +72,7 @@ export default function Customize({ loaderData: { rules } }: Route.ComponentProp
           <div className={styles.strips} aria-hidden="true">
             {[4, 0].map((first, index) => (
               <div key={first} style={ratio(FINISHED.stripWide)}>
-                <StripPrint pictures={[0, 1, 2, 3].map((step) => sample((first + step) % SAMPLE_PHOTOS.length))} caption={['Weekend', 'Batch of 2026'][index]!} />
+                <StripPrint pictures={[0, 1, 2, 3].map((step) => sample((first + step) % SAMPLE_PHOTOS.length))} caption={['Weekend', 'Batch of 2026'][index]!} borders={rules.stripBorders} />
               </div>
             ))}
           </div>
@@ -129,7 +130,7 @@ export default function Customize({ loaderData: { rules } }: Route.ComponentProp
           </div>
           <div>
             <dt>Afterwards</dt>
-            <dd>We delete them 14 days after delivery. If you do not confirm the order, after 7 days.</dd>
+            <dd>{describePhotoTimes(rules.photoTimes)}</dd>
           </div>
         </dl>
       </section>

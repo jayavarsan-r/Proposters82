@@ -4,7 +4,7 @@ import { placePhoto, sharpness } from '~/domain/crop';
 import { formatRupees } from '~/domain/money';
 import { describeStrips, LONGEST_CAPTION, PHOTOS_ON_STRIP } from '~/domain/photo-prints';
 import type { ShopRules } from '~/domain/pricing';
-import { FINISHED, STRIP_WIDE } from '~/domain/sizes';
+import { FINISHED, stripFrames } from '~/domain/sizes';
 import { useBag, type BagItem } from '~/lib/bag';
 import { pictureOf } from '~/lib/own-photos';
 import type { Photo } from '~/lib/photo-box';
@@ -17,13 +17,12 @@ import bench from './photo-bench.module.css';
 import styles from './strip-editor.module.css';
 import { CropHandle, ZoomSlider } from './crop-handle';
 import { EmptyBench, paperStyle, PhotoBench, SoftNote } from './photo-bench';
-import { PosterPrint, StripPrint, stripTop } from './photo-print';
+import { PosterPrint, StripPrint } from './photo-print';
 import { countUse, PhotoTray } from './photo-tray';
 import { ShotList } from './shot-list';
 import { Stepper } from './stepper';
 import { WallBuyRow } from './wall-buy-row';
 
-const FRAME = STRIP_WIDE.photo;
 const STRIP = FINISHED.stripWide;
 const NAMES = Array.from({ length: PHOTOS_ON_STRIP }, (_, index) => `Photo ${index + 1}`);
 const EMPTY: Shots = NAMES.map(() => null);
@@ -41,6 +40,8 @@ interface StripEditorProps {
 
 /** Four photos and a caption on one strip. */
 export function StripEditor({ heading, photos, forgetful, ready, rules, initial, editing, items }: StripEditorProps) {
+  const { stripBorders: borders } = rules;
+  const { photo: frame, tops } = stripFrames(STRIP, borders);
   const navigate = useNavigate();
   const { add, replace } = useBag();
   const { shots, at, select, putIn, move, changeCrop } = useShots(initial?.shots ?? EMPTY);
@@ -72,6 +73,7 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
             <StripPrint
               pictures={[0, 1, 2, 3].map((step) => samplePicture(SAMPLE_PHOTOS[(first + step) % SAMPLE_PHOTOS.length]!.image))}
               caption={['Batch of 2026', 'Weekend', 'Us'][index]!}
+              borders={borders}
             />
           </div>
         ))}
@@ -86,7 +88,7 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
   const pictures = shots.map((one) => pictureOf(one, photos));
   const sharpnessOf = (one: Shot | null) => {
     const of = photos.find(({ id }) => id === one?.photo);
-    return one && of ? sharpness(placePhoto(of, FRAME, one.crop)) : null;
+    return one && of ? sharpness(placePhoto(of, frame, one.crop)) : null;
   };
   const isSoft = (one: Shot | null) => one !== null && !accepted.has(one.photo) && sharpnessOf(one)?.level === 'soft';
   const sharp = sharpnessOf(shot);
@@ -121,7 +123,7 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
       stage={
         <div className={styles.pair}>
           <div className={styles.strip} style={paperStyle(STRIP)}>
-            <StripPrint pictures={pictures} caption={caption} />
+            <StripPrint pictures={pictures} caption={caption} borders={borders} />
             {NAMES.map((name, index) => (
               <button
                 key={name}
@@ -130,10 +132,10 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
                 aria-label={`${name} on the strip`}
                 aria-pressed={index === at}
                 style={{
-                  left: `${(STRIP_WIDE.side / STRIP.width) * 100}%`,
-                  top: `${(stripTop(index) / STRIP.height) * 100}%`,
-                  width: `${(FRAME.width / STRIP.width) * 100}%`,
-                  height: `${(FRAME.height / STRIP.height) * 100}%`,
+                  left: `${(borders.side / STRIP.width) * 100}%`,
+                  top: `${(tops[index]! / STRIP.height) * 100}%`,
+                  width: `${(frame.width / STRIP.width) * 100}%`,
+                  height: `${(frame.height / STRIP.height) * 100}%`,
                 }}
                 onClick={() => select(index)}
               >
@@ -143,11 +145,11 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
           </div>
           <div className={styles.close}>
             <p>{NAMES[at]}</p>
-            <div className={styles.photo} style={paperStyle(FRAME)}>
+            <div className={styles.photo} style={paperStyle(frame)}>
               {shot && photo ? (
                 <>
-                  <PosterPrint picture={pictures[at]!} paper={FRAME} />
-                  <CropHandle photo={photo} frame={FRAME} crop={shot.crop} onCrop={changeCrop} name={NAMES[at]!} />
+                  <PosterPrint picture={pictures[at]!} paper={frame} />
+                  <CropHandle photo={photo} frame={frame} crop={shot.crop} onCrop={changeCrop} name={NAMES[at]!} />
                 </>
               ) : (
                 <span>Pick a photo</span>
@@ -158,10 +160,10 @@ export function StripEditor({ heading, photos, forgetful, ready, rules, initial,
         </div>
       }
     >
-      {shot && photo && <ZoomSlider photo={photo} frame={FRAME} crop={shot.crop} onCrop={changeCrop} />}
+      {shot && photo && <ZoomSlider photo={photo} frame={frame} crop={shot.crop} onCrop={changeCrop} />}
       {shot && sharp && isSoft(shot) && <SoftNote ppi={sharp.ppi} onAccept={() => setAccepted(new Set([...accepted, shot.photo]))} />}
       <PhotoTray photos={photos} adding={adding} forgetful={forgetful} used={countUse(shots.map((one) => one?.photo))} action={`Put in space ${at + 1}: photo`} onPick={({ id }) => use([id])} />
-      <ShotList names={NAMES} pictures={pictures} frame={FRAME} selected={at} onSelect={select} onMove={move} />
+      <ShotList names={NAMES} pictures={pictures} frame={frame} selected={at} onSelect={select} onMove={move} />
       <div className={bench.field}>
         <label htmlFor="caption">Caption at the bottom</label>
         <input id="caption" value={caption} maxLength={LONGEST_CAPTION} placeholder="Leave empty for none" autoComplete="off" onChange={(event) => setCaption(event.target.value)} />

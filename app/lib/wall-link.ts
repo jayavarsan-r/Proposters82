@@ -31,6 +31,7 @@ export function wallLink(wall: WallTemplate, state: WallState, more: Record<stri
       : { prints: designs.join('.'), gap: String(gap / 1000) },
   );
   if (selected >= 0) query.set('selected', String(selected + 1));
+  if (wall.version) query.set('v', String(wall.version));
   if (free || !sameSpace(space, startingWall(wall).space)) query.set('space', writeSpace(space));
   for (const [name, value] of Object.entries(more)) query.set(name, value);
   return `/wall/${wall.slug}?${query}`;
@@ -84,6 +85,17 @@ export function tryOnWallLink(
   const already = start.designs.indexOf(design);
   const selected = already < 0 ? slotSizes(wall).indexOf(size) : already;
   return wallLink(wall, { ...start, designs: start.designs.map((slug, slot) => (slot === selected ? design : slug)), selected });
+}
+
+/**
+ * The version of a wall that a link is about. A published version never changes, so a shared link goes on
+ * showing the wall it was made for. Links from before a wall had versions are about the first one, and a
+ * link without a layout is about the wall as it is now.
+ */
+export function wallOfLink(search: string, now: WallTemplate, older: readonly WallTemplate[]): WallTemplate {
+  const query = new URLSearchParams(search);
+  const asked = query.get('v') ?? (query.has('prints') || query.has('free') ? '1' : null);
+  return older.find(({ version = 1 }) => String(version) === asked) ?? now;
 }
 
 function readSpace(text: string | null): Space | null {

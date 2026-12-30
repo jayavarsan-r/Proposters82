@@ -19,7 +19,7 @@ export function RealSizes({ rules, images }: RealSizesProps) {
     { name: 'A3', size: FINISHED.a3, price: formatRupees(rules.poster.a3), rule: 'Any quantity', picture: <img src={images.a3} alt="" loading="lazy" /> },
     { name: 'A4', size: FINISHED.a4, price: formatRupees(rules.poster.a4), rule: 'Any quantity', picture: <img src={images.a4} alt="" loading="lazy" /> },
     { name: 'A6', size: FINISHED.a6, price: formatRupees(rules.poster.a6), rule: `${least.a6} or more`, picture: <img src={images.a6} alt="" loading="lazy" /> },
-    { name: 'Photo strip', size: FINISHED.stripWide, price: formatRupees(rules.strip), rule: `${least.strip} or more`, picture: <StripPrint pictures={SAMPLE_PHOTOS.slice(0, 4).map(({ small }) => samplePicture(small))} /> },
+    { name: 'Photo strip', size: FINISHED.stripWide, price: formatRupees(rules.strip), rule: `${least.strip} or more`, picture: <StripPrint pictures={SAMPLE_PHOTOS.slice(0, 4).map(({ small }) => samplePicture(small))} borders={rules.stripBorders} /> },
     { name: 'Polaroid-style', size: FINISHED.card, price: formatRupees(rules.card), rule: `${least.card} or more`, picture: <CardPrint picture={samplePicture(SAMPLE_PHOTOS[1]!.small)} /> },
   ];
   const width = (size: Size) => ({ flexGrow: size.width, flexBasis: 0 });

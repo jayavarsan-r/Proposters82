@@ -42,6 +42,8 @@ const wallItemSchema = z.object({
   id,
   kind: z.literal('wall'),
   wall: slug,
+  /** The version it was made from. Left out for the first one. */
+  version: z.int().min(2).max(100_000).optional(),
   gap: z.literal([...GAPS]),
   designs: z.array(slug).min(1).max(40),
   /** Where each print hangs, once the customer arranged them. In the order of `designs`. */
@@ -158,7 +160,8 @@ export type BagGroup = WallGroup | PosterGroup | PhotoGroup;
 
 /**
  * Matches the bag to the catalogue. A wall or design that has gone puts the item in `gone`, and so
- * does a free wall that cannot hang: the server reads bags with this too.
+ * does a free wall that cannot hang: the server reads bags with this too. `walls` holds the older versions
+ * as well.
  */
 export function readBag(
   items: readonly BagItem[],
@@ -176,7 +179,7 @@ export function readBag(
     if (item.kind === 'poster') {
       const { size, quantity } = item;
       const product = findPrint(item.design, size);
-      if (product && isListed(product)) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity } });
+      if (product && isListed(product)) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity, ...(product.prices && { design: product }) } });
       else gone.push(item);
       continue;
     }
@@ -185,7 +188,7 @@ export function readBag(
       continue;
     }
     const { free } = item;
-    const template = findWall(item.wall, walls);
+    const template = findWall(item.wall, walls, item.version ?? 1);
     const sizes = template ? sizesOf(template, free) : [];
     const sound =
       !free ||
@@ -200,7 +203,7 @@ export function readBag(
         item,
         template,
         prints,
-        line: { kind: 'wall', template, sizes, quantity: 1, ...(free && { free: true }) },
+        line: { kind: 'wall', template, sizes, designs: prints, quantity: 1, ...(free && { free: true }) },
       });
     }
   }

@@ -30,9 +30,9 @@ export async function checkOrder(input: unknown, shop: ShopData): Promise<Checke
   if (!parsed.success) return UNREADABLE;
   const request = parsed.data;
   const { items, handover, firstName, mayPrint, shownTotal } = request;
-  const [walls, products, rules] = await Promise.all([shop.walls(), shop.products(), shop.rules()]);
+  const [walls, older, products, rules] = await Promise.all([shop.walls(), shop.olderWalls(), shop.products(), shop.rules()]);
 
-  const { groups, gone } = readBag(items, walls, products);
+  const { groups, gone } = readBag(items, [...walls, ...older], products);
   if (gone.length > 0) {
     return {
       status: 'refused',
