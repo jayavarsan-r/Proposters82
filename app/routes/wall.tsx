@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { data, useLocation, useNavigate } from 'react-router';
 import { biggestFirst } from '~/components/wall-cards';
 import { WallBuyRow } from '~/components/wall-buy-row';
@@ -10,6 +11,7 @@ import { priceWall } from '~/domain/pricing';
 import { formatSizeCm } from '~/domain/units';
 import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
+import { useCount } from '~/lib/count';
 import { useDrafts } from '~/lib/drafts';
 import { printsOf, toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
@@ -72,9 +74,11 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const { items, add, replace } = useBag();
   const { drafts } = useDrafts();
+  const count = useCount();
   const box = usePhotoBox();
   const wall = wallOfLink(hydrated ? search : '', now, older);
   const empty = wall.slug === EMPTY_WALL.slug;
+  useEffect(() => count('wallOpened', now.slug), [count, now.slug]);
 
   // The page is pre-rendered without knowing what comes after "?", so the first render ignores it.
   const link = readWallLink(hydrated ? search : '', wall, products);
@@ -91,6 +95,8 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
 
   /** Keeps the address up to date, so Back, reload and a copied link all bring this wall back. */
   function remember(next: WallState) {
+    // Choosing a print is no change yet
+    if (wallLink(wall, { ...next, selected: 0 }) !== wallLink(wall, { ...link, selected: 0 })) count('firstEdit', now.slug);
     const more = { ...(editing && { edit: editing }), ...(draft && { draft: draft.id }) };
     window.history.replaceState(window.history.state, '', wallLink(wall, next, more));
   }
@@ -98,7 +104,10 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
   function putInBag(now: WallState) {
     const item = toBagItem(wall, now);
     if (editing) replace(editing, item);
-    else add(item);
+    else {
+      add(item);
+      count('wallAdded', wall.slug, true);
+    }
     navigate('/cart');
   }
 

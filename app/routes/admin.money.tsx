@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { data, Link } from 'react-router';
 import { z } from 'zod';
 import styles from '~/components/portal/money.module.css';
@@ -10,10 +11,20 @@ const monthSchema = z.object({
   month: z.string(), received: z.int(), refunded: z.int(), printing: z.int(), packing: z.int(), courier: z.int(), orders: z.int(), sheets: z.int(),
 });
 type Month = z.infer<typeof monthSchema>;
+const reportSchema = z.object({
+  totals: z.object({ wallOpened: z.int(), firstEdit: z.int(), wallAdded: z.int(), orderSaved: z.int(), whatsappOpened: z.int() }),
+  walls: z.array(z.object({ name: z.string(), opened: z.int(), added: z.int() })),
+});
+type Report = z.infer<typeof reportSchema>;
+const DAYS = 30;
 
 export async function loader({ request }: Route.LoaderArgs) {
   const owner = await requireOwner(request);
-  return data({ months: await ask(owner, z.array(monthSchema), 'money_report') }, { headers: owner.headers });
+  const [months, report] = await Promise.all([
+    ask(owner, z.array(monthSchema), 'money_report'),
+    ask(owner, reportSchema, 'wall_report', { p_days: DAYS }),
+  ]);
+  return data({ months, report }, { headers: owner.headers });
 }
 
 const left = ({ received, refunded, printing, packing, courier }: Month) => received - refunded - printing - packing - courier;
@@ -33,7 +44,33 @@ function Lines({ month }: { month: Month }) {
   );
 }
 
-export default function AdminMoney({ loaderData: { months } }: Route.ComponentProps) {
+const STEPS = [
+  ['wallOpened', 'Walls opened'], ['firstEdit', 'Changed something'], ['wallAdded', 'Put in the bag'], ['orderSaved', 'Orders saved, of all kinds'], ['whatsappOpened', 'WhatsApp opened'],
+] as const;
+
+/** From an opened wall to WhatsApp. The bars show where people stop. */
+function WallNumbers({ totals, walls }: Report) {
+  const most = Math.max(1, ...Object.values(totals));
+  return (
+    <section aria-labelledby="walls" className={styles.walls}>
+      <h2 id="walls">From wall to order</h2>
+      <p className={styles.intro}>The last {DAYS} days. Numbers only, never who it was. Your own visits do not count while you are signed in here.</p>
+      <dl>
+        {STEPS.map(([step, label]) => (
+          <div key={step} style={{ '--part': totals[step] / most } as CSSProperties}><dt>{label}</dt><dd>{totals[step]}</dd></div>
+        ))}
+      </dl>
+      {walls.length > 0 && (
+        <table>
+          <thead><tr><th scope="col">Wall</th><th scope="col">Opened</th><th scope="col">In bags</th></tr></thead>
+          <tbody>{walls.map(({ name, opened, added }) => <tr key={name}><th scope="row">{name}</th><td>{opened}</td><td>{added}</td></tr>)}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+export default function AdminMoney({ loaderData: { months, report } }: Route.ComponentProps) {
   const [now, ...before] = months;
   return (
     <>
@@ -58,6 +95,7 @@ export default function AdminMoney({ loaderData: { months } }: Route.ComponentPr
           ))}
         </section>
       )}
+      <WallNumbers {...report} />
     </>
   );
 }
