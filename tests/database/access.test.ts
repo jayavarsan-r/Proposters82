@@ -5,7 +5,19 @@ import { openDatabase, type Claims, type Database } from '../stand-in/database';
 
 const PUBLIC_TABLES = ['collections', 'products', 'variants', 'wall_versions', 'walls'];
 const VISITOR_FUNCTIONS = ['shop_catalogue'];
-const OWNER_FUNCTIONS = ['is_owner', 'newest_orders', 'owner_access', 'shop_catalogue'];
+/** Each of these asks `owner_access()` before it does anything, except the first three, which are for every login. */
+const OWNER_FUNCTIONS = {
+  is_owner: null, owner_access: null, shop_catalogue: null,
+  add_proof: '$1, $1, $2', all_designs: '', all_settings: '', all_walls: '', approve_proof: '$1', archive_wall: '$1', delete_design: '$1',
+  drop_wall_draft: '$1', expect_photo: '$1, 1, 1, 1', find_orders: '', money_report: '',
+  move_order: `$1, 'received', 'quoted'`, note_build: '', note_sending: `$1, '', '', 0, 0`, portal_state: '', price_order: '$1, 1, 1, 1', print_again: '$1',
+  print_queue: '', publish_wall: '$1', read_design: '$1', read_expected_photo: '$1', read_order: `'PP-7K2M9Q'`,
+  record_payment: `$1, $1, 'payment', 1, 'upi', '2026-12-30'`, save_collection: `null, 'New', '{}'`, save_design: '$2', save_print_files: '$2',
+  save_print_run: `$1, '{}', $2`, save_settings: '$2', save_wall: `$1, 'NEW', $2`, set_design_status: `array[$1]::uuid[], 'draft'`,
+  today_board: '', use_photo: '$1, $1', void_payment: '$1', write_note: `$1, ''`,
+} as const;
+
+const ANY_ID = '00000000-0000-4000-8000-000000000009';
 
 // Older Supabase projects open new tables and functions to everybody, newer ones do not. Both must be safe.
 describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules, %o', ({ openByDefault }) => {
@@ -23,6 +35,8 @@ describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules
     await db.query(`update public.products set status = 'draft' where place = 2`);
     await db.query(`update public.walls set status = 'archived' where place = 2`);
     await db.query(`insert into public.wall_versions select wall_id, 2, name, rows, default_gap, set_saving, default_designs from public.wall_versions`);
+    await db.query(`insert into public.wall_versions select wall_id, 3, name, rows, default_gap, set_saving, default_designs from public.wall_versions where version = 2`);
+    await db.query(`update public.walls set version = 2`);
     await db.exec(`
       insert into auth.users (email) values ('owner@example.com'), ('stranger@example.com');
       insert into public.checkout_sessions (id, request) values ('00000000-0000-4000-8000-000000000001', '{}');
@@ -56,7 +70,8 @@ describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules
     }
     expect(await count('anon', 'public.products')).toBe(2);
     expect(await count('anon', 'public.walls')).toBe(1);
-    expect(await count('anon', 'public.wall_versions')).toBe(1);
+    // The older version is what an old link shows. The one after the live one is not out yet.
+    expect(await count('anon', 'public.wall_versions')).toBe(2);
     const sizes = await database.as<{ size: string }>('anon', `select v.size from public.variants v left join public.products p on p.id = v.product_id where p.id is null`);
     expect(sizes).toEqual([]);
   });
@@ -80,8 +95,7 @@ describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules
     expect(await count('authenticated', 'public.products', owner)).toBe(3);
     expect(await count('authenticated', 'public.products', stranger)).toBe(2);
     const { call } = database;
-    expect(await call('authenticated', 'newest_orders', {}, owner)).toMatchObject([{ reference: 'PP-7K2M9Q', total: 24900 }]);
-    expect(await call('authenticated', 'newest_orders', {}, stranger)).toEqual([]);
+    expect(await call('authenticated', 'find_orders', {}, owner)).toMatchObject({ total: 1, orders: [{ reference: 'PP-7K2M9Q', total: 24900 }] });
     expect(await call('authenticated', 'owner_access', {}, owner)).toBe('owner');
     expect(await call('authenticated', 'owner_access', {}, { ...owner, aal: 'aal1' })).toBe('needsCode');
     expect(await call('authenticated', 'owner_access', {}, stranger)).toBe('notInvited');
@@ -93,7 +107,18 @@ describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules
         `select proname as name from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege($1, oid, 'execute') order by 1`, [role],
       )).rows.map(({ name }) => name);
     expect(await may('anon')).toEqual(VISITOR_FUNCTIONS);
-    expect(await may('authenticated')).toEqual(OWNER_FUNCTIONS);
+    expect(await may('authenticated')).toEqual(Object.keys(OWNER_FUNCTIONS).sort());
+  });
+
+  it('refuses the owner’s functions to a stranger, and to an owner before the second step', async () => {
+    for (const [name, args] of Object.entries(OWNER_FUNCTIONS)) {
+      if (args === null) continue;
+      const values = [...(args.includes('$1') ? [ANY_ID] : []), ...(args.includes('$2') ? ['{}'] : [])];
+      const list = args.includes('$1') ? args.replaceAll('$1', '$1::uuid').replaceAll('$2', '$2::jsonb') : args.replaceAll('$2', '$1::jsonb');
+      for (const claims of [stranger, { ...owner, aal: 'aal1' as const }]) {
+        await expect(database.as('authenticated', `select public.${name}(${list})`, values, claims), name).rejects.toThrow('Only for owners');
+      }
+    }
   });
 
   it('keeps the photo store closed, also to owners: they get links from the server', async () => {

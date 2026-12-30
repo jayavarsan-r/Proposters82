@@ -10,7 +10,6 @@ import { codeFor, newSecret } from './totp';
  */
 export const KEYS = { publishable: 'sb_publishable_stand_in', secret: 'sb_secret_stand_in' } as const;
 
-const BUCKET = 'customer-photos';
 const SIGNING = 'only for tests';
 
 interface Factor { id: string; user: string; secret: string; status: 'unverified' | 'verified'; factor_type: 'totp' }
@@ -32,7 +31,8 @@ function readToken(token: string): (Claims & { exp: number }) | null {
 const refuse = (status: number, code: string): Reply => ({ status, json: { code, error_code: code, message: code } });
 
 export async function startStandIn({ db, as, call }: Database, { port = 0, host = '127.0.0.1' } = {}) {
-  const files = new Map<string, { bytes: Buffer; type: string }>();
+  const files = new Map<string, { bytes: Buffer; type: string; cache: string }>();
+  let builds = 0;
   const factors: Factor[] = [];
   const refreshTokens = new Map<string, { sub: string; aal: Claims['aal'] }>();
   const usedRobotTokens = new Set<string>();
@@ -94,37 +94,73 @@ export async function startStandIn({ db, as, call }: Database, { port = 0, host 
     return openSession(who.sub, 'aal2');
   }
 
+  /** Puts a file into a bucket, with the bucket's own limits. */
+  async function store(place: string, bytes: Buffer, request: IncomingMessage): Promise<Reply> {
+    const [bucket] = place.split('/');
+    const type = request.headers['content-type'] ?? '';
+    const { rows } = await db.query<{ size: string; types: string[] }>('select file_size_limit::text as size, allowed_mime_types as types from storage.buckets where id = $1', [bucket]);
+    if (!rows[0]) return refuse(400, 'NoSuchBucket');
+    if (bytes.length > Number(rows[0].size)) return refuse(400, 'EntityTooLarge');
+    if (!rows[0].types.includes(type)) return refuse(400, 'InvalidMimeType');
+    if (files.has(place) && request.headers['x-upsert'] !== 'true') return refuse(400, 'Duplicate');
+    files.set(place, { bytes, type, cache: request.headers['cache-control'] ?? 'no-cache' });
+    await db.query('insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3) on conflict (bucket_id, name) do update set metadata = excluded.metadata', [
+      bucket, place.slice(bucket!.length + 1), { size: bytes.length, mimetype: type },
+    ]);
+    return { json: { Key: place } };
+  }
+
+  function show(place: string, request: IncomingMessage, headers: Record<string, string> = {}): Reply {
+    const file = files.get(place);
+    if (!file) return refuse(400, 'NoSuchKey');
+    const type = { 'Content-Type': file.type, 'Cache-Control': file.cache, ...headers };
+    if (!request.headers.range) return { bytes: file.bytes, headers: type };
+    const last = Number(/^bytes=0-(\d+)$/.exec(request.headers.range)?.[1] ?? file.bytes.length - 1);
+    const bytes = file.bytes.subarray(0, last + 1);
+    return { status: 206, bytes, headers: { ...type, 'Content-Range': `bytes 0-${bytes.length - 1}/${file.bytes.length}` } };
+  }
+
   async function storage(path: string, request: IncomingMessage, query: URLSearchParams, body: Buffer, server: boolean): Promise<Reply> {
-    const signed = path.startsWith('/object/upload/sign/') && path.slice('/object/upload/sign/'.length);
-    if (signed) {
-      if (request.method === 'POST') {
-        if (!server) return refuse(400, 'AccessDenied');
-        return { json: { url: `${path}?token=${sign(signed)}` } };
-      }
-      if (query.get('token') !== sign(signed)) return refuse(400, 'InvalidJWT');
-      if (files.has(signed)) return refuse(400, 'Duplicate');
-      const type = request.headers['content-type'] ?? '';
-      const { rows } = await db.query<{ size: string; types: string[] }>('select file_size_limit::text as size, allowed_mime_types as types from storage.buckets where id = $1', [BUCKET]);
-      if (body.length > Number(rows[0]!.size)) return refuse(400, 'EntityTooLarge');
-      if (!rows[0]!.types.includes(type)) return refuse(400, 'InvalidMimeType');
-      files.set(signed, { bytes: body, type });
-      await db.query('insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)', [
-        BUCKET, signed.slice(BUCKET.length + 1), { size: body.length, mimetype: type },
-      ]);
-      return { json: { Key: signed } };
+    const [, action, place = ''] = /^\/object\/(upload\/sign|sign|public|authenticated|list)\/(.+)$/.exec(path) ?? [];
+    const json = () => JSON.parse(body.toString() || '{}') as { prefixes?: string[]; paths?: string[]; expiresIn?: number };
+
+    if (action === 'public') {
+      const { rows } = await db.query<{ public: boolean }>('select public from storage.buckets where id = $1', [place.split('/')[0]]);
+      return rows[0]?.public ? show(place, request) : refuse(400, 'NoSuchBucket');
     }
-    if (!server) return refuse(400, 'NoSuchKey');
+    if (action === 'upload/sign' && request.method === 'PUT') {
+      return query.get('token') === sign(`upload ${place}`) ? store(place, body, request) : refuse(400, 'InvalidJWT');
+    }
+    if (action === 'sign' && request.method === 'GET') {
+      const until = Number(query.get('until'));
+      if (query.get('token') !== sign(`view ${place} ${until}`) || until < Date.now()) return refuse(400, 'InvalidJWT');
+      const name = query.get('download');
+      return show(place, request, name === null ? {} : { 'Content-Disposition': `attachment; filename="${name}"` });
+    }
+    // Everything from here on is for the server's key
+    if (!server) return refuse(400, 'AccessDenied');
+    if (action === 'upload/sign') return { json: { url: `${path}?token=${sign(`upload ${place}`)}` } };
+    if (action === 'sign') {
+      const { paths, expiresIn = 0 } = json();
+      const until = Date.now() + expiresIn * 1000;
+      const link = (one: string) => `/object/sign/${one}?until=${until}&token=${sign(`view ${one} ${until}`)}`;
+      if (!paths) return files.has(place) ? { json: { signedURL: link(place) } } : refuse(400, 'NoSuchKey');
+      return { json: paths.map((one) => (files.has(`${place}/${one}`)
+        ? { path: one, error: null, signedURL: link(`${place}/${one}`) }
+        : { path: one, error: 'Either the object does not exist or you do not have access to it', signedURL: null })) };
+    }
+    if (action === 'list') {
+      return { json: [...files.keys()].filter((name) => name.startsWith(`${place}/`)).map((name) => ({ name: name.slice(place.length + 1) })).sort((a, b) => b.name.localeCompare(a.name)) };
+    }
+    if (action === 'authenticated') return show(place, request);
+    const plain = path.replace(/^\/object\//, '');
     if (request.method === 'DELETE') {
-      const { prefixes } = JSON.parse(body.toString()) as { prefixes: string[] };
-      for (const name of prefixes) files.delete(`${BUCKET}/${name}`);
-      await db.query('delete from storage.objects where name = any ($1)', [prefixes]);
+      const { prefixes = [] } = json();
+      for (const name of prefixes) files.delete(`${plain}/${name}`);
+      await db.query('delete from storage.objects where bucket_id = $1 and name = any ($2)', [plain, prefixes]);
       return { json: prefixes.map((name) => ({ name })) };
     }
-    const file = files.get(path.replace(/^\/object\/authenticated\//, ''));
-    if (!file) return refuse(400, 'NoSuchKey');
-    const last = Number(/^bytes=0-(\d+)$/.exec(request.headers.range ?? '')?.[1] ?? file.bytes.length - 1);
-    const bytes = file.bytes.subarray(0, last + 1);
-    return { status: 206, bytes, headers: { 'Content-Type': file.type, 'Content-Range': `bytes 0-${bytes.length - 1}/${file.bytes.length}` } };
+    return store(plain, body, request);
   }
 
   async function rest(path: string, body: Record<string, unknown>, role: Role, who: Claims | null): Promise<Reply> {
@@ -159,6 +195,8 @@ export async function startStandIn({ db, as, call }: Database, { port = 0, host 
       const { sql, params } = JSON.parse(raw.toString()) as { sql: string; params?: unknown[] };
       return { json: (await db.query(sql, params)).rows };
     }
+    // Plays the address that starts a new build of the shop
+    if (pathname === '/stand-in/build') return { json: { builds: request.method === 'POST' ? ++builds : builds } };
     if (pathname === '/stand-in/files') return { json: [...files.keys()] };
     if (pathname === '/stand-in/code') return { json: codeFor(searchParams.get('secret')!) };
 

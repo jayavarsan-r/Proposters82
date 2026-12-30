@@ -1,31 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { demoShopData } from '~/data/demo';
-import { demoCollections, demoDesigns } from '~/data/demo/catalogue';
+import { demoDesigns } from '~/data/demo/catalogue';
 import { demoRules, demoWalls } from '~/data/demo/shop';
 import { liveShopData } from '~/data/live';
 import { FILL } from '~/domain/crop';
 import { rupees } from '~/domain/money';
 import { STORE_FULL } from '~/domain/photo-upload';
-import { finishCheckout, startCheckout } from '~/orders/checkout.server';
-import type { CheckoutRequest, CheckoutResult } from '~/orders/order';
-import { connectSupabase, type Supabase } from '~/supabase/client.server';
-import { openDatabase, type Database } from '../stand-in/database';
-import { KEYS, startStandIn } from '../stand-in/server';
+import type { Supabase } from '~/supabase/client.server';
+import type { Database } from '../stand-in/database';
+import { KEYS } from '../stand-in/server';
+import { card, catalogue, FOUR, jpeg, openShop, photo, pitLane, referenceOf, request, send, uploadsOf, withFour, type Shop } from './help';
 
 let database: Database;
-let standIn: Awaited<ReturnType<typeof startStandIn>>;
+let standIn: Shop['standIn'];
 let supabase: Supabase;
+let rows: Shop['rows'];
+let start: Shop['start'];
+let finish: Shop['finish'];
 
 beforeAll(async () => {
-  database = await openDatabase();
-  standIn = await startStandIn(database);
-  supabase = connectSupabase({ SUPABASE_URL: standIn.url, SUPABASE_PUBLISHABLE_KEY: KEYS.publishable, SUPABASE_SECRET_KEY: KEYS.secret });
+  ({ database, standIn, supabase, rows, start, finish } = await openShop());
 }, 60_000);
 afterAll(() => standIn.close());
-
-const catalogue = { collections: demoCollections, products: demoDesigns, walls: demoWalls, rules: demoRules };
-const rows = async <Row = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await database.db.query<Row>(sql, params)).rows;
 
 describe('live shop data', () => {
   it('says what to do while the database is empty', async () => {
@@ -54,38 +51,8 @@ describe('live shop data', () => {
   });
 });
 
-/** The smallest file that says "I am a JPEG of this size", filled up to `bytes`. */
-function jpeg(width: number, height: number, bytes = 400): Uint8Array<ArrayBuffer> {
-  const head = [0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255];
-  const file = new Uint8Array(bytes);
-  file.set(head);
-  return file;
-}
-const send = (url: string, file: Uint8Array<ArrayBuffer>, type = 'image/jpeg') => fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': type } });
-
 describe('live orders', () => {
-  const pitLane = { id: 'a', kind: 'wall' as const, wall: 'pit-lane', gap: 4000 as const, designs: ['dhanush', 'smoke', 'kratos'] };
-  const photo = (id: string, width = 600, height = 800, bytes = 400) => ({ photo: id, bytes, width, height });
-  const card = (id: string, caption = '') => ({ photo: id, crop: FILL, caption, copies: 1 as const });
-  const withFour = [pitLane, { id: 'b', kind: 'addOn' as const, cards: ['p1', 'p2', 'p3', 'p4'].map((id) => card(id, `For ${id}`)) }];
-  const FOUR = ['p1', 'p2', 'p3', 'p4'].map((id) => photo(id));
-  const request = (changes: Partial<CheckoutRequest> = {}): CheckoutRequest => ({
-    checkout: randomUUID(), replaces: null, items: [pitLane], cuts: [], photos: [], photosLater: false,
-    handover: 'delivery', firstName: 'Kavya', pin: '600001', mayPrint: true, shownTotal: rupees(298), robotToken: 'human', ...changes,
-  });
-  const parts = () => ({ supabase, shop: liveShopData(supabase, Infinity), isHuman: async (token: string) => token === 'human' });
-  const start = (order: unknown) => startCheckout(order, parts());
-  const finish = (checkout: string) => finishCheckout({ checkout }, parts());
   const orders = () => rows<{ reference: string; stage: string }>('select * from public.orders order by created_at');
-  const uploadsOf = (result: CheckoutResult) => {
-    if (result.status !== 'upload') throw new Error(JSON.stringify(result));
-    return result.uploads;
-  };
-  const referenceOf = (result: CheckoutResult) => {
-    if (result.status !== 'ready') throw new Error(JSON.stringify(result));
-    return result.order.reference;
-  };
-
   beforeEach(async () => {
     await database.db.exec(`
       truncate public.orders, public.checkout_sessions, public.assets, public.pin_codes, storage.objects cascade;
@@ -286,12 +253,12 @@ describe('live orders', () => {
     referenceOf(await start(request()));
     const visitor = (path: string, method = 'GET', body?: string) =>
       fetch(standIn.url + path, { method, headers: { apikey: KEYS.publishable, 'Content-Type': 'application/json' }, ...(body && { body }) });
-    for (const table of ['orders', 'assets', 'checkout_sessions', 'settings', 'owners']) {
+    for (const table of ['payments', 'orders', 'assets', 'checkout_sessions', 'settings', 'owners']) {
       expect((await visitor(`/rest/v1/${table}`)).status, table).toBe(401);
     }
-    for (const name of ['newest_orders', 'save_order', 'shop_settings', 'storage_used']) await expect(supabase.asVisitor(name)).rejects.toThrow(/42501|42883/);
+    for (const name of ['find_orders', 'read_order', 'save_order', 'shop_settings', 'storage_used', 'make_backup']) await expect(supabase.asVisitor(name)).rejects.toThrow(/42501|42883/);
     await rows(`insert into storage.objects (bucket_id, name) values ('customer-photos', 'x/y.jpg')`);
-    standIn.files.set('customer-photos/x/y.jpg', { bytes: Buffer.from('x'), type: 'image/jpeg' });
+    standIn.files.set('customer-photos/x/y.jpg', { bytes: Buffer.from('x'), type: 'image/jpeg', cache: '' });
     expect((await visitor('/storage/v1/object/authenticated/customer-photos/x/y.jpg')).status).toBe(400);
   });
 });

@@ -3,6 +3,10 @@ import type { LiveEnv } from '../config/env';
 type Settings = Pick<LiveEnv, 'SUPABASE_URL' | 'SUPABASE_PUBLISHABLE_KEY' | 'SUPABASE_SECRET_KEY'>;
 
 const PHOTO_STORE = 'customer-photos';
+const PICTURE_STORE = 'design-pictures';
+const BACKUP_STORE = 'backups';
+/** The name of a picture never changes what it shows, so browsers may keep it for a year. */
+const A_YEAR = 'max-age=31536000';
 const LONGEST_WAIT = 10_000;
 
 /** It says what failed and how, and never what was sent: that may be a name or a PIN code. */
@@ -51,6 +55,14 @@ export function connectSupabase({ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABA
   const call = async (name: string, args: Record<string, unknown>, who: Call) =>
     readJson(await send(name, `/rest/v1/rpc/${name}`, { ...who, body: args }));
 
+  const signUpload = async (store: string, path: string): Promise<string> => {
+    const answer = await send('an upload link', `/storage/v1/object/upload/sign/${store}/${path}`, { key: 'secret', body: {} });
+    return `${SUPABASE_URL}/storage/v1${((await answer.json()) as { url: string }).url}`;
+  };
+  const removeFrom = (store: string) => async (paths: readonly string[]) => {
+    if (paths.length > 0) await send('deleting files', `/storage/v1/object/${store}`, { method: 'DELETE', key: 'secret', body: { prefixes: paths } });
+  };
+
   return {
     /** With no more rights than any visitor. */
     asVisitor: (name: string, args: Record<string, unknown> = {}) => call(name, args, {}),
@@ -65,9 +77,14 @@ export function connectSupabase({ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABA
 
     photos: {
       /** An address that takes one file, once, for two hours. */
-      async uploadLink(path: string): Promise<string> {
-        const answer = await send('an upload link', `/storage/v1/object/upload/sign/${PHOTO_STORE}/${path}`, { key: 'secret', body: {} });
-        return `${SUPABASE_URL}/storage/v1${((await answer.json()) as { url: string }).url}`;
+      uploadLink: (path: string) => signUpload(PHOTO_STORE, path),
+
+      /** Addresses that show these photos to anybody who has them, for `seconds`. A photo that is gone has none. */
+      async viewLinks(paths: readonly string[], seconds: number): Promise<Map<string, string>> {
+        if (paths.length === 0) return new Map();
+        const answer = await send('links to photos', `/storage/v1/object/sign/${PHOTO_STORE}`, { key: 'secret', body: { expiresIn: seconds, paths } });
+        const links = (await answer.json()) as { path: string; signedURL: string | null }[];
+        return new Map(links.flatMap(({ path, signedURL }) => (signedURL ? [[path, `${SUPABASE_URL}/storage/v1${signedURL}`]] : [])));
       },
 
       /** The start of a file and how long all of it is. Null when it is not there. */
@@ -96,8 +113,33 @@ export function connectSupabase({ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABA
         return { head: head.subarray(0, filled), size: Number(total) };
       },
 
-      remove: (paths: readonly string[]) =>
-        send('deleting photos', `/storage/v1/object/${PHOTO_STORE}`, { method: 'DELETE', key: 'secret', body: { prefixes: paths } }),
+      remove: removeFrom(PHOTO_STORE),
+    },
+
+    /** Pictures of designs that were added in the portal. Everybody may see them. */
+    pictures: {
+      address: (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${PICTURE_STORE}/${path}`,
+      uploadLink: (path: string) => signUpload(PICTURE_STORE, path),
+      cacheControl: A_YEAR,
+      remove: removeFrom(PICTURE_STORE),
+    },
+
+    backups: {
+      async save(name: string, content: unknown): Promise<void> {
+        await send('saving the backup', `/storage/v1/object/${BACKUP_STORE}/${name}`, { key: 'secret', body: content, headers: { 'x-upsert': 'true' } });
+      },
+      async downloadLink(name: string, seconds: number): Promise<string> {
+        const answer = await send('a link to the backup', `/storage/v1/object/sign/${BACKUP_STORE}/${name}`, { key: 'secret', body: { expiresIn: seconds } });
+        const { signedURL } = (await answer.json()) as { signedURL: string };
+        return `${SUPABASE_URL}/storage/v1${signedURL}&download=${encodeURIComponent(name)}`;
+      },
+      async list(): Promise<string[]> {
+        const answer = await send('the list of backups', `/storage/v1/object/list/${BACKUP_STORE}`, {
+          key: 'secret', body: { prefix: '', limit: 100, offset: 0, sortBy: { column: 'name', order: 'desc' } },
+        });
+        return ((await answer.json()) as { name: string }[]).map(({ name }) => name);
+      },
+      remove: removeFrom(BACKUP_STORE),
     },
   };
 }

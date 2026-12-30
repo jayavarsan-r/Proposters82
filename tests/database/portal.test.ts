@@ -1,0 +1,361 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { liveShopData } from '~/data/live';
+import { rupees } from '~/domain/money';
+import { ORDER_STAGES, stageProblem, type OrderState } from '~/domain/order-stage';
+import type { Claims } from '../stand-in/database';
+import { catalogue, FOUR, openShop, photo, request, withFour, type Shop } from './help';
+
+let shop: Shop;
+let owner: Claims;
+let second: Claims;
+const as = (who: Claims) => (name: string, args: Record<string, unknown> = {}) => shop.database.call('authenticated', name, args, who);
+const portal = (name: string, args: Record<string, unknown> = {}) => as(owner)(name, args);
+const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+beforeAll(async () => {
+  shop = await openShop();
+  await shop.supabase.asServer('add_catalogue', { p_catalogue: catalogue });
+  owner = await shop.addLogin('owner@example.com', true);
+  second = await shop.addLogin('second@example.com', true);
+}, 60_000);
+afterAll(() => shop.standIn.close());
+
+beforeEach(async () => {
+  await shop.database.db.exec(`
+    truncate public.orders, public.checkout_sessions, public.assets, public.pin_codes, public.print_sheets, public.job_runs, storage.objects cascade;
+    insert into public.pin_codes values ('600001', 'Tamil Nadu');
+    update public.settings set whatsapp_number = '919876543210';
+  `);
+  shop.standIn.files.clear();
+});
+
+interface Item { id: string; kind: string; photos: { id: string; file: { id: string } | null; deleted: boolean }[]; proofs: { id: string; version: number; approvedAt: string | null }[] }
+interface Order {
+  id: string; stage: string; payment: string; total: number; quote: number | null; closedAt: string | null; photoMissing: boolean; proofOpen: boolean; quoteMissing: boolean;
+  items: Item[]; events: { who: string; event: string; details: Record<string, unknown> | null }[]; payments: { id: string; voided: boolean }[];
+}
+const read = async (reference: string) => (await portal('read_order', { p_reference: reference })) as Order;
+const pay = (order: string, amount: number, kind = 'payment', id = randomUUID()) =>
+  portal('record_payment', { p_id: id, p_order: order, p_kind: kind, p_amount: amount, p_method: 'upi', p_received_on: today, p_note: '' });
+const move = (order: string, from: string, to: string, reason?: string) => portal('move_order', { p_order: order, p_from: from, p_to: to, ...(reason && { p_reason: reason }) });
+const wish = { id: 'r', kind: 'request' as const, format: 'A3 poster' as const, style: 'Retro' as const, text: 'Amma', colours: '', notes: '', photos: [] };
+
+describe('an order in the portal', () => {
+  it('knows the same steps as the page', async () => {
+    const order = await read(await shop.order(request()));
+    const wrong: string[] = [];
+    for (const handover of ['delivery', 'pickup'] as const) {
+      for (const payment of ['paid', 'unpaid'] as const) {
+        for (const stage of ORDER_STAGES) {
+          for (const to of ORDER_STAGES) {
+            await shop.rows('update public.orders set stage = $1, payment = $2, handover = $3 where id = $4', [stage, payment, handover, order.id]);
+            const state: OrderState = { stage, payment, handover, quoteMissing: false, photoMissing: false, proofOpen: false };
+            const answer = await move(order.id, stage, to, 'x');
+            if (answer !== stageProblem(state, to)) wrong.push(`${handover} ${payment}: ${stage} to ${to} gave ${String(answer)}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  }, 30_000);
+
+  it('goes through its stages once, with the name of who moved it', async () => {
+    const reference = await shop.order(request());
+    const { id } = await read(reference);
+    expect(await move(id, 'awaiting_message', 'received')).toBeNull();
+    // The other owner still sees the old stage
+    expect(await as(second)('move_order', { p_order: id, p_from: 'awaiting_message', p_to: 'received' })).toBe('changed');
+    expect(await as(second)('move_order', { p_order: id, p_from: 'received', p_to: 'confirmed' })).toBeNull();
+    expect(await move(id, 'confirmed', 'in_production')).toBe('unpaid');
+    expect(await move(id, 'confirmed', 'cancelled')).toBe('reasonMissing');
+    expect(await move(id, 'confirmed', 'cancelled', 'Did not answer')).toBeNull();
+    const order = await read(reference);
+    expect(order).toMatchObject({ stage: 'cancelled', cancelReason: 'Did not answer', closedAt: expect.any(String) });
+    expect(order.events.map(({ who, event }) => `${who} ${event}`)).toEqual(['you stage', 'another owner stage', 'you stage', 'customer saved']);
+    expect(await move(id, 'cancelled', 'received')).toBeNull();
+    expect(await read(reference)).toMatchObject({ stage: 'received', cancelReason: null, closedAt: null });
+  });
+
+  it('counts payments and refunds, once each, and confirms a paid order', async () => {
+    const reference = await shop.order(request());
+    const { id, total } = await read(reference);
+    const first = randomUUID();
+    expect(await pay(id, 10_000, 'payment', first)).toBeNull();
+    expect(await pay(id, 10_000, 'payment', first)).toBeNull();
+    expect(await read(reference)).toMatchObject({ payment: 'unpaid', payments: [{ id: first }] });
+    expect(await pay(id, total - 10_000)).toBeNull();
+    expect(await read(reference)).toMatchObject({ payment: 'paid', stage: 'confirmed' });
+    expect(await pay(id, total + 1, 'refund')).toBe('tooMuch');
+    expect(await pay(id, 5_000, 'refund')).toBeNull();
+    expect((await read(reference)).payment).toBe('paid');
+    expect(await portal('void_payment', { p_id: first })).toBeNull();
+    expect((await read(reference)).payment).toBe('unpaid');
+    expect(await portal('void_payment', { p_id: first })).toBe('gone');
+    expect(await portal('record_payment', { p_id: randomUUID(), p_order: id, p_kind: 'payment', p_amount: 1, p_method: 'upi', p_received_on: '2999-01-01' })).toBe('future');
+  });
+
+  it('adds up quote, delivery and discount, and asks for the rest after a higher price', async () => {
+    const reference = await shop.order(request({ items: [...request().items, wish] }));
+    const { id } = await read(reference);
+    const price = (quote: number | null, delivery: number | null, discount = 0) =>
+      portal('price_order', { p_order: id, p_quote: quote, p_delivery: delivery, p_discount: discount });
+    expect(await pay(id, 24_900)).toBeNull();
+    // Paid what is known so far, but the design has no price yet
+    expect(await read(reference)).toMatchObject({ payment: 'unpaid', quoteMissing: true });
+    expect(await price(30_000, 4_900, 1_000)).toBeNull();
+    expect(await read(reference)).toMatchObject({ total: 24_900 + 30_000 + 4_900 - 1_000, payment: 'unpaid', quoteMissing: false });
+    expect(await price(0, 0, 99_999)).toBe('tooMuch');
+    const plain = await read(await shop.order(request()));
+    expect(await portal('price_order', { p_order: plain.id, p_quote: 1, p_delivery: 0, p_discount: 0 })).toBe('noRequest');
+  });
+
+  it('keeps a custom design out of production until the newest proof is approved', async () => {
+    const reference = await shop.order(request({ items: [wish], handover: 'pickup', pin: '', shownTotal: rupees(0) }));
+    const { id, items } = await read(reference);
+    await portal('price_order', { p_order: id, p_quote: 30_000, p_delivery: 0, p_discount: 0 });
+    await pay(id, 30_000);
+    const file = { name: 'amma.png', bytes: 10, sha256: 'a'.repeat(64), width: 3508, height: 4961, size: 'a3', copies: 1 };
+    const proof = (proofId: string) => portal('add_proof', { p_id: proofId, p_item: items[0]!.id, p_files: JSON.stringify([file]) });
+    expect(await move(id, 'confirmed', 'in_production')).toBe('proofOpen');
+    const [one, two] = [randomUUID(), randomUUID()];
+    await proof(one);
+    expect(await portal('approve_proof', { p_proof: one })).toBeNull();
+    expect((await read(reference)).proofOpen).toBe(false);
+    // A changed design needs a new yes
+    await proof(two);
+    expect(await portal('approve_proof', { p_proof: one })).toBe('changed');
+    expect(await move(id, 'confirmed', 'in_production')).toBe('proofOpen');
+    expect(await portal('approve_proof', { p_proof: two })).toBeNull();
+    expect(await move(id, 'confirmed', 'in_production')).toBeNull();
+    expect((await read(reference)).items[0]!.proofs.map(({ version }) => version)).toEqual([2, 1]);
+  });
+
+  it('is blocked while a photo is missing, and takes one from the owner', async () => {
+    const reference = await shop.order(request({ items: withFour, photosLater: true, shownTotal: rupees(347) }));
+    const { id, total, items } = await read(reference);
+    await pay(id, total);
+    expect(await read(reference)).toMatchObject({ payment: 'paid', photoMissing: true });
+    expect(await move(id, 'confirmed', 'in_production')).toBe('photoMissing');
+    expect(await portal('print_queue')).toMatchObject({ orders: [{ reference, photoMissing: true }] });
+    for (const place of items.find(({ kind }) => kind === 'addOn')!.photos) {
+      const asked = (await portal('expect_photo', { p_place: place.id, p_bytes: 400, p_width: 600, p_height: 800 })) as { id: string; path: string };
+      expect(asked.path).toMatch(new RegExp(`^${id}/[0-9a-f-]{36}\\.jpg$`));
+      expect(await portal('read_expected_photo', { p_asset: asked.id })).toEqual({ path: asked.path, bytes: 400, width: 600, height: 800 });
+      expect(await portal('use_photo', { p_asset: asked.id, p_place: place.id })).toBeNull();
+      expect(await portal('use_photo', { p_asset: asked.id, p_place: place.id })).toBe('gone');
+    }
+    expect(await move(id, 'confirmed', 'in_production')).toBeNull();
+  });
+
+  it('is found by reference, name, day and stage, and shows up on the first screen where it belongs', async () => {
+    const waiting = await shop.order(request());
+    const paid = await shop.order(request({ firstName: 'Meena 100%' }));
+    const { id, total } = await read(paid);
+    await pay(id, total);
+    const find = async (args: Record<string, unknown>) => ((await portal('find_orders', args)) as { orders: { reference: string }[] }).orders.map(({ reference }) => reference);
+    expect(await find({})).toEqual([paid, waiting]);
+    expect(await find({ p_search: waiting.slice(3).toLowerCase() })).toEqual([waiting]);
+    expect(await find({ p_search: 'meena 100%' })).toEqual([paid]);
+    expect(await find({ p_search: '%' })).toEqual([]);
+    expect(await find({ p_stage: 'confirmed', p_from: today, p_to: today })).toEqual([paid]);
+    expect(await find({ p_to: '2020-01-01' })).toEqual([]);
+    expect(await portal('today_board')).toMatchObject({
+      reply: { count: 1, orders: [{ reference: waiting, pictures: expect.any(Array) }] }, pay: { count: 0, orders: [] },
+      print: { count: 1, orders: [{ reference: paid, firstName: 'Meena 100%', pieces: 3 }] }, send: { count: 0 },
+    });
+  });
+});
+
+describe('printing and money', () => {
+  it('records a print run once, moves its orders on and counts its cost', async () => {
+    const reference = await shop.order(request());
+    const { id, total } = await read(reference);
+    const sheets = JSON.stringify([{ template: 'a3', pieces: [{ reference, what: 'Smoke', copies: 1 }] }, { template: 'a4', pieces: [] }]);
+    const run = randomUUID();
+    const print = () => portal('save_print_run', { p_run: run, p_orders: [id], p_sheets: sheets });
+    expect(await print()).toBe('changed');
+    await pay(id, total);
+    expect(await print()).toBeNull();
+    expect(await print()).toBeNull();
+    expect(await read(reference)).toMatchObject({ stage: 'in_production', printedAt: expect.any(String) });
+    expect(await portal('print_queue')).toMatchObject({ orders: [], today: { sheets: 2, cost: 4900 } });
+    await portal('note_sending', { p_order: id, p_courier_name: 'ST', p_courier_number: '12', p_courier_cost: 4500, p_packing_cost: 800 });
+    await pay(id, 1000, 'refund');
+    // Somebody who never paid is no income
+    await shop.order(request());
+    expect(await portal('money_report')).toEqual([
+      { month: today.slice(0, 7), received: total, refunded: 1000, printing: 4900, packing: 800, courier: 4500, orders: 1, sheets: 2 },
+    ]);
+    expect(await portal('print_again', { p_order: id })).toBeNull();
+    expect(await portal('print_queue')).toMatchObject({ orders: [{ reference }] });
+  });
+});
+
+describe('the shop in the portal', () => {
+  const design = (changes: object = {}) => ({
+    id: randomUUID(), sku: `PP-T-${randomUUID().slice(0, 6)}`, title: 'Night Market', title_tamil: '', description: 'A market at night', search_words: ['night'],
+    collections: ['cars'], picture: `${randomUUID()}.webp`, wide: false, sizes: [{ size: 'a4', price: null, cost: 900 }, { size: 'a6', price: 2500 }], ...changes,
+  });
+  const save = (one: object) => portal('save_design', { p_design: JSON.stringify(one) });
+  const live = () => liveShopData(shop.supabase, 0);
+
+  it('adds a design, publishes it after a look at the cut, and keeps old orders when it goes', async () => {
+    const one = design();
+    expect(await save(one)).toBeNull();
+    expect((await live().products()).some(({ slug }) => slug === 'night-market')).toBe(false);
+    expect(await portal('set_design_status', { p_ids: [one.id], p_status: 'published' })).toEqual({ problem: 'cutUnchecked', titles: ['Night Market'] });
+    expect(await save({ ...one, cutChecked: true })).toBeNull();
+    expect(await portal('set_design_status', { p_ids: [one.id], p_status: 'published' })).toBeNull();
+    const [sold] = await live().products();
+    expect(sold).toMatchObject({ slug: 'night-market', prices: { a6: 2500 }, imageSmall: expect.stringMatching(/\/design-pictures\/[0-9a-f-]{36}\/400\.webp$/) });
+    expect(sold).not.toHaveProperty('cost');
+    expect(await save({ ...design(), sku: one.sku })).toBe('skuTaken');
+    expect(await save({ ...one, sizes: [] })).toBe('noSize');
+
+    // Its own price counts, on the server too
+    const items = [{ id: 'x', kind: 'poster' as const, design: 'night-market', size: 'a6' as const, quantity: 6 }];
+    const reference = await shop.order(request({ items, handover: 'pickup', pin: '', shownTotal: rupees(150) }));
+    expect(await portal('set_design_status', { p_ids: [one.id], p_status: 'archived' })).toBeNull();
+    expect((await live().products()).some(({ slug }) => slug === 'night-market')).toBe(false);
+    expect(await read(reference)).toMatchObject({ items: [{ title: 'Night Market', picture: one.picture }] });
+    // The address of a published design stays when its title changes
+    await save({ ...one, title: 'Day Market' });
+    expect(await portal('read_design', { p_id: one.id })).toMatchObject({ slug: 'night-market', title: 'Day Market' });
+    expect(await portal('delete_design', { p_id: one.id })).toBeNull();
+  });
+
+  it('does not take down what hangs on a published wall', async () => {
+    const [smoke] = await shop.rows<{ id: string; sku: string }>(`select id, sku from public.products where slug = 'smoke'`);
+    expect(await portal('set_design_status', { p_ids: [smoke!.id], p_status: 'archived' })).toMatchObject({ problem: 'onWall', titles: [expect.stringMatching(/^Smoke \(/)] });
+    expect(await save(design({ id: smoke!.id, sku: smoke!.sku }))).toBe('onWall');
+  });
+
+  it('publishes a wall as a new version and keeps the older one', async () => {
+    const id = randomUUID();
+    const draft = { name: 'Night Shift', rows: [['a4', 'a3', 'a4']], defaultGap: 4000, setSaving: 500, defaultDesigns: ['dhanush', 'smoke', 'kratos'], theme: null, pack: false };
+    const saveWall = (code: string, changes: object = {}) => portal('save_wall', { p_id: id, p_code: code, p_draft: JSON.stringify({ ...draft, ...changes }) });
+    expect(await saveWall('PITLANE')).toBe('codeTaken');
+    expect(await saveWall('NIGHT3')).toBeNull();
+    expect((await live().walls()).some(({ code }) => code === 'NIGHT3')).toBe(false);
+    expect(await portal('publish_wall', { p_id: id })).toBeNull();
+    expect((await live().walls())[0]).toMatchObject({ slug: 'night-shift', code: 'NIGHT3', name: 'Night Shift' });
+    expect((await live().walls())[0]).not.toHaveProperty('version');
+
+    expect(await saveWall('OTHER')).toBe('codeFixed');
+    await saveWall('NIGHT3', { rows: [['a3', 'a3']], defaultDesigns: ['smoke', 'nothing'] });
+    expect(await portal('publish_wall', { p_id: id })).toMatchObject({ problem: 'notSold', titles: ['nothing'] });
+    await saveWall('NIGHT3', { rows: [['a4', 'a4']], defaultDesigns: ['dhanush', 'kratos'] });
+    expect(await portal('publish_wall', { p_id: id })).toBeNull();
+    expect((await live().walls())[0]).toMatchObject({ version: 2, defaultDesigns: ['dhanush', 'kratos'] });
+    expect(await live().olderWalls()).toMatchObject([{ slug: 'night-shift', defaultDesigns: ['dhanush', 'smoke', 'kratos'] }]);
+
+    // A bag from the day of the first version still gets that wall, at its price
+    const item = { id: 'w', kind: 'wall' as const, wall: 'night-shift', gap: 4000 as const, designs: ['dhanush', 'smoke', 'kratos'] };
+    const reference = await shop.order(request({ items: [item], handover: 'pickup', pin: '', shownTotal: rupees(99 + 79 * 2 - 5) }));
+    expect(await read(reference)).toMatchObject({ walls: [{ name: 'Night Shift', saving: 500 }] });
+
+    await portal('archive_wall', { p_id: id });
+    expect(await live().olderWalls()).toEqual([]);
+    expect(await portal('publish_wall', { p_id: id })).toBeNull();
+    expect((await live().walls())[0]).toMatchObject({ slug: 'night-shift', version: 2 });
+    await portal('archive_wall', { p_id: id });
+  });
+
+  it('changes only the settings it is given, and knows whether the shop needs a build', async () => {
+    const before = (await portal('all_settings')) as { rules: Record<string, unknown>; shopChangedAt: string };
+    await portal('save_settings', { p_settings: JSON.stringify({ sheetMargin: 500, templates: [{ slug: 'a3Short', on: true }] }) });
+    expect(await portal('all_settings')).toMatchObject({ shopChangedAt: before.shopChangedAt, sheetMargin: 500 });
+    await portal('save_settings', { p_settings: JSON.stringify({ rules: { card: 1600 }, policies: { privacy: 'We keep little.' } }) });
+    const after = (await portal('all_settings')) as typeof before;
+    expect(after).toMatchObject({ rules: { ...before.rules, card: 1600 }, policies: { privacy: 'We keep little.' }, whatsappNumber: '919876543210' });
+    expect(after.shopChangedAt > before.shopChangedAt).toBe(true);
+    await portal('save_settings', { p_settings: JSON.stringify({ rules: { card: 1500 }, sheetMargin: 400, templates: [{ slug: 'a3Short', on: false }] }) });
+  });
+
+  it('registers print files by the name of the design', async () => {
+    const file = { madeFor: 'a3', name: 'smoke.a3.png', bytes: 5, sha256: 'b'.repeat(64), width: 3508, height: 4961 };
+    expect(await portal('save_print_files', { p_files: JSON.stringify([{ slug: 'smoke', ...file }, { slug: 'nobody', ...file }]) })).toBe(1);
+    const reference = await shop.order(request());
+    const { id, total } = await read(reference);
+    await pay(id, total);
+    expect(await portal('print_queue')).toMatchObject({ files: [{ slug: 'smoke', sha256: file.sha256 }] });
+  });
+});
+
+describe('the daily job', () => {
+  const due = async () => ((await shop.supabase.asServer('photos_to_delete')) as string[]).length;
+  const age = (table: string, column: string, days: number) => shop.rows(`update public.${table} set ${column} = now() - make_interval(hours => $1)`, [Math.round(days * 24)]);
+
+  it('deletes photos when their time has come, and never those of a confirmed order', async () => {
+    const reference = await shop.order(request({ items: withFour, photos: FOUR, shownTotal: rupees(347) }));
+    const { id, total } = await read(reference);
+    await age('assets', 'created_at', 30);
+    expect(await due()).toBe(0);
+    await age('orders', 'created_at', 6.9);
+    expect(await due()).toBe(0);
+    await age('orders', 'created_at', 7.2);
+    expect(await due()).toBe(4);
+    await pay(id, total);
+    expect(await due()).toBe(0);
+    await move(id, 'confirmed', 'cancelled', 'No answer');
+    expect(await due()).toBe(0);
+    await age('orders', 'closed_at', 14.1);
+    const paths = (await shop.supabase.asServer('photos_to_delete')) as string[];
+    expect(paths).toHaveLength(4);
+    // Twice is fine
+    for (let time = 0; time < 2; time += 1) await shop.supabase.asServer('note_deleted', { p_paths: paths });
+    const order = await read(reference);
+    expect(order.events.filter(({ who }) => who === 'daily job')).toEqual([expect.objectContaining({ event: 'photosDeleted', details: { photos: 4 } })]);
+    expect(order).toMatchObject({ photoMissing: true, items: expect.arrayContaining([expect.objectContaining({ kind: 'addOn', photos: expect.arrayContaining([expect.objectContaining({ file: null, deleted: true })]) })]) });
+  });
+
+  it('deletes the photos of an order that was never finished, and files nobody knows', async () => {
+    await shop.start(request({ items: withFour, photos: [...FOUR.slice(1), photo('p1')], shownTotal: rupees(347) }));
+    await shop.rows(`insert into storage.objects (bucket_id, name, created_at) values ('customer-photos', 'lost.jpg', now() - interval '25 hours'), ('customer-photos', 'new.jpg', now()), ('design-pictures', 'old.webp', now() - interval '9 days')`);
+    expect(await shop.supabase.asServer('photos_to_delete')).toEqual(['lost.jpg']);
+    await age('assets', 'created_at', 1.1);
+    const paths = (await shop.supabase.asServer('photos_to_delete')) as string[];
+    expect(paths).toHaveLength(5);
+    await shop.supabase.asServer('note_deleted', { p_paths: paths });
+    expect(await shop.rows('select id from public.assets')).toEqual([]);
+    await age('checkout_sessions', 'updated_at', 1.1);
+    await shop.supabase.asServer('tidy_up');
+    expect(await shop.rows('select id from public.checkout_sessions')).toEqual([]);
+  });
+
+  it('makes a backup that an empty shop can take back', async () => {
+    const reference = await shop.order(request({ items: withFour, photos: FOUR, shownTotal: rupees(347) }));
+    const { id, total } = await read(reference);
+    await pay(id, total);
+    const backup = await shop.supabase.asServer('make_backup');
+    const before = await read(reference);
+
+    await expect(shop.supabase.asServer('restore_backup', { p_backup: backup })).rejects.toThrow('P0001');
+    const other = await openShop();
+    try {
+      const again = await other.addLogin('owner@example.com', true);
+      await other.supabase.asServer('add_catalogue', { p_catalogue: { ...catalogue, products: catalogue.products.slice(0, 3), walls: [] } });
+      expect(await other.supabase.asServer('restore_backup', { p_backup: backup })).toMatchObject({ orders: 1, payments: 1, products: expect.any(Number) });
+      const restored = (await other.database.call('authenticated', 'read_order', { p_reference: reference }, again)) as Order;
+      const nameless = (order: Order) => ({ ...order, events: order.events.map(({ event, details }) => ({ event, details })) });
+      expect(nameless(restored)).toEqual(nameless(before));
+      expect(await liveShopData(other.supabase, 0).walls()).toEqual(await liveShopData(shop.supabase, 0).walls());
+      // The next event gets a number of its own
+      expect(await other.database.call('authenticated', 'write_note', { p_order: id, p_note: 'Back' }, again)).toBeNull();
+    } finally {
+      await other.standIn.close();
+    }
+  }, 60_000);
+
+  it('asks for a backup once a week', async () => {
+    const run = async () => (await shop.supabase.asServer('start_job')) as { run: number; backupDue: boolean };
+    const first = await run();
+    expect(first.backupDue).toBe(true);
+    await shop.supabase.asServer('finish_job', { p_run: first.run, p_photos: 3, p_backup: 'weekly.json', p_problems: ['One file'] });
+    expect((await run()).backupDue).toBe(false);
+    expect(await portal('portal_state')).toMatchObject({ lastJob: { finished: false }, lastBackup: expect.any(String), whatsapp: true });
+    await shop.rows(`update public.job_runs set started_at = now() - interval '7 days'`);
+    expect((await run()).backupDue).toBe(true);
+  });
+});
