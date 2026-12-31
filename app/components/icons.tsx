@@ -156,6 +156,11 @@ export const DownloadIcon = () => (
     <path d="M12 4v11M7 10.500l5 5 5-5M5 20h14" />
   </Icon>
 );
+export const SetIcon = () => (
+  <Icon>
+    <path d="M3 5h8v14H3zM14 5h7v6h-7zM14 14h7v5h-7z" />
+  </Icon>
+);
 export const LeaveIcon = () => (
   <Icon>
     <path d="M10 4H5v16h5M9.500 12H20M16 8l4 4-4 4" />

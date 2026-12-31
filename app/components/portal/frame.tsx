@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Form, Link, NavLink, useFetcher, useLocation } from 'react-router';
 import { BrandMark } from '../brand-mark';
-import { FileIcon, LeaveIcon, MoneyIcon, MoreIcon, OrdersIcon, PrinterIcon, SettingsIcon, ShopIcon, TodayIcon, WallIcon } from '../icons';
+import { FileIcon, LeaveIcon, MoneyIcon, MoreIcon, OrdersIcon, PrinterIcon, SetIcon, SettingsIcon, ShopIcon, TodayIcon, WallIcon } from '../icons';
 import styles from './frame.module.css';
 
 /** `phone`: has a place in the bar at the bottom of a phone. The others are reached through "Shop" and "More". */
@@ -11,12 +11,13 @@ const PAGES = [
   { to: '/admin/print', label: 'Print', Icon: PrinterIcon, phone: true },
   { to: '/admin/designs', label: 'Designs', Icon: ShopIcon, phone: false },
   { to: '/admin/walls', label: 'Walls', Icon: WallIcon, phone: false },
+  { to: '/admin/sets', label: 'Sets', Icon: SetIcon, phone: false },
   { to: '/admin/files', label: 'Print files', Icon: FileIcon, phone: false },
   { to: '/admin/money', label: 'Money', Icon: MoneyIcon, phone: false },
   { to: '/admin/settings', label: 'Settings', Icon: SettingsIcon, phone: false },
   { to: '/admin/more', label: 'Storage', Icon: MoreIcon, phone: false },
 ] as const;
-const SHOP = /^\/admin\/(designs|walls|files)/;
+const SHOP = /^\/admin\/(designs|walls|sets|files)/;
 const MORE = /^\/admin\/(more|money|settings)/;
 
 interface PortalFrameProps {
@@ -107,6 +108,7 @@ export function ShopTabs() {
     <nav className={styles.tabs} aria-label="Shop">
       <NavLink to="/admin/designs">Designs</NavLink>
       <NavLink to="/admin/walls">Walls</NavLink>
+      <NavLink to="/admin/sets">Sets</NavLink>
       <NavLink to="/admin/files">Print files</NavLink>
     </nav>
   );

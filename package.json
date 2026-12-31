@@ -17,6 +17,7 @@
     "build:live": "node --env-file=.env node_modules/@react-router/dev/bin.js build",
     "start:live": "node --env-file=.env node_modules/@react-router/serve/bin.js ./build/server/index.js",
     "fill-database": "node --env-file=.env scripts/live/fill-database.mjs",
+    "upload-catalogue": "python3 scripts/live/upload-catalogue.py",
     "import-pins": "node --env-file=.env scripts/live/import-pins.mjs",
     "add-owner": "node --env-file=.env scripts/live/add-owner.mjs",
     "try:live": "node scripts/local-live.mjs --try",

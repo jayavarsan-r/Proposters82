@@ -1,13 +1,6 @@
-.gallery { position: relative; margin-inline: var(--inset); height: clamp(330px, min(122vw, 100svh - 350px), 620px); border-radius: var(--panel); overflow: hidden; background: var(--surface); }
-.track { display: flex; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.track:focus-visible { outline-offset: -4px; border-radius: inherit; }
-.track figure { position: relative; flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-.room { height: 100%; }
-.track figcaption { position: absolute; left: 50%; bottom: 76px; padding: 5px 13px 6px; border-radius: 99px; background: rgb(255 255 255 / 0.94); color: var(--ink); line-height: 1.3; white-space: nowrap; transform: translateX(-50%); }
-
+.room { width: 100%; height: 100%; }
 .alone { display: grid; place-items: center; height: 100%; padding: calc(var(--header) + 6px) 18px 80px; }
 .alone img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; border-radius: 3px; box-shadow: 0 2px 4px rgb(0 0 0 / 0.2), 0 22px 44px rgb(0 0 0 / 0.28); }
-
 /* Every size to scale, on one line. The box is as large as it can be in the picture. */
 .sizes { container-type: size; height: 100%; border: solid transparent; border-width: calc(var(--header) + 14px) 24px 120px; background: linear-gradient(#ffffff80, #ffffff00 55%) border-box, var(--wall) border-box; }
 .sizes > div { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); margin: max(0px, (100cqh - 100cqw / var(--shape)) / 2) auto 0; }
@@ -15,24 +8,12 @@
 .sizes img { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: 0 2px 3px rgb(0 0 0 / 0.24), 0 14px 26px rgb(0 0 0 / 0.22); }
 .sizes strong { position: absolute; top: calc(100% + 8px); left: 50%; padding: 1px 10px; border-radius: 99px; font-size: 18px; transform: translateX(-50%); }
 .sizes span[data-chosen] strong { background: var(--ink); color: #fff; }
-
-.thumbs { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 6px; width: max-content; max-width: calc(100% - 16px); margin-inline: auto; padding: 5px; border-radius: 17px; background: rgb(255 255 255 / 0.8); backdrop-filter: blur(14px); }
-.thumbs button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--shade); cursor: pointer; transition: transform 250ms var(--spring); }
-.thumbs button > img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.thumbs button > .room { width: 100%; }
-.thumbs button[aria-pressed='true'] { outline: 3px solid var(--ink); }
-.thumbs button:focus-visible { outline: 3px solid var(--accent); }
 .sizesThumb { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
 .sizesThumb i { width: 9px; background: var(--ink); }
 .sizesThumb i:nth-child(2) { width: 7px; }
 .sizesThumb i:nth-child(3) { width: 5px; }
 
 @media (min-width: 768px) {
-  .gallery { position: sticky; top: var(--inset); height: calc(100svh - 2 * var(--inset)); max-height: 980px; margin-right: 0; }
   .alone { padding: calc(var(--header) + 20px) 40px 116px; }
-  .track figcaption { bottom: 104px; }
-  .thumbs { bottom: 20px; gap: 8px; padding: 7px; border-radius: 20px; }
-  .thumbs button { width: 58px; height: 58px; }
   .sizes { border-width: calc(var(--header) + 30px) 48px 150px; }
 }
-@media (hover: hover) { .thumbs button:hover { transform: translateY(-4px); } }

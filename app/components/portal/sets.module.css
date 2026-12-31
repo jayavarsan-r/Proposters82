@@ -1,0 +1,29 @@
+.kinds { display: flex; gap: 6px; margin: 18px -16px 0; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
+.kinds button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--surface); font-weight: 550; }
+.kinds button span { margin-left: 3px; color: var(--muted); font-weight: 450; }
+.kinds button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.kinds button[aria-pressed='true'] span { color: inherit; opacity: 0.75; }
+.none { padding-block: 20px; color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 28px 18px; margin-top: 20px; }
+.grid li { min-width: 0; }
+.grid a { display: block; text-decoration: none; line-height: 1.4; }
+.grid a > span, .grid a > strong { display: block; overflow-wrap: anywhere; }
+.grid strong { margin-top: 10px; font-weight: 600; }
+.grid a > span:not(.picture, .status) { color: var(--muted); }
+.grid .status { font-weight: 550; }
+.picture { aspect-ratio: 4 / 3; border-radius: 14px; background: var(--surface); overflow: hidden; }
+.picture img { width: 100%; height: 100%; object-fit: contain; }
+.grid li[data-off] .picture { opacity: 0.45; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.top > span { padding: 2px 12px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--edge); font-weight: 550; }
+.yours { max-width: 720px; margin-top: 40px; }
+.facts { margin-top: 18px; }
+.facts > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding-block: 11px; border-top: 1px solid var(--rule); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (min-width: 900px) {
+  .kinds { margin-inline: 0; padding-inline: 0; }
+}

@@ -126,6 +126,30 @@ test('a new design is checked, published and told to the shop', async ({ page })
   await expect(page.getByRole('button', { name: 'Put it back in the shop' })).toBeVisible();
 });
 
+test('drafts of split posters and collections can be looked at', async ({ page }) => {
+  const [id, picture, name] = [randomUUID(), `${randomUUID()}.webp`, `Harbour ${randomUUID().slice(0, 6)}`];
+  await sql(`insert into public.bundles (id, kind, slug, sku, title, description, category, tier, configuration, width, height, a4, a6, pictures)
+    values ($1::uuid, 'collection', $2, $2, $3, 'Boats at night', 'Travel', 'mini', 'Centre: 2 x A4 (1 x 2)', 76700, 50700, 4, 2, $4::jsonb)`,
+    [id, id, name, JSON.stringify([{ picture, alt: name }, { picture, alt: `${name}, wall preview` }, { picture, alt: `${name}, how to place it` }])]);
+  await openPortal(page, '/admin/sets');
+  await checkScreen(page, 'the list of sets');
+  await page.getByRole('button', { name: /^Wall collections/ }).click();
+  await page.getByRole('link', { name: new RegExp(name) }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  for (const text of ['Travel, wall collection, mini', '4 × A4', 'One centre picture on 2 A4 sheets', '2 A4 posters around it', '76.7 × 50.7 cm on the wall', 'No price yet']) await expect(page.getByText(text)).toBeVisible();
+  // One picture at a time. The guide opens by its small copy, and from the text about placing it
+  const guide = page.getByRole('img', { name: `${name}, how to place it` });
+  const thumbs = page.getByRole('group', { name: 'Choose a picture' }).getByRole('button');
+  await expect(thumbs).toHaveCount(3);
+  await expect(guide).not.toBeInViewport();
+  await page.getByRole('button', { name: 'Show the picture with the numbers' }).click();
+  await expect(thumbs.last()).toHaveAttribute('aria-pressed', 'true');
+  await thumbs.first().click();
+  await expect(thumbs.first()).toHaveAttribute('aria-pressed', 'true');
+  await checkScreen(page, 'one set');
+  await sql('delete from public.bundles where id = $1::uuid', [id]);
+});
+
 test('a wall is built, published twice, and refused while it is out of line', async ({ page }) => {
   test.setTimeout(60_000);
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
