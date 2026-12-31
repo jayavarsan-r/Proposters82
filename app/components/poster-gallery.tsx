@@ -1,8 +1,9 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Product } from '~/domain/catalogue';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm, mm, type Size } from '~/domain/units';
 import { POSTER_ROOMS } from '~/lib/rooms';
+import { PhotoGallery, showPicture, type GalleryPicture } from './photo-gallery';
 import styles from './poster-gallery.module.css';
 import { RoomScene } from './room-scene';
 
@@ -57,7 +58,7 @@ export function PosterGallery({ product, size, at, onShow }: PosterGalleryProps)
     </div>
   );
 
-  const pictures: { name: string; about: string; picture: ReactNode; thumb: ReactNode }[] = [
+  const pictures: GalleryPicture[] = [
     {
       name: 'The poster',
       about: '',
@@ -79,54 +80,13 @@ export function PosterGallery({ product, size, at, onShow }: PosterGalleryProps)
       : []),
   ];
 
-  /** The row of pictures moves, never the page. */
-  function show(picture: number) {
-    const row = track.current!;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    row.scrollTo({ left: picture * row.clientWidth, behavior: calm ? 'auto' : 'smooth' });
-  }
-
   // The poster alone looks the same in every size, so a new size opens the first room
   const lastSize = useRef(size);
   useEffect(() => {
     if (lastSize.current === size) return;
     lastSize.current = size;
-    if (at === 0) show(1);
+    if (at === 0) showPicture(track.current!, 1);
   }, [size, at]);
 
-  return (
-    <div className={styles.gallery}>
-      <div
-        ref={track}
-        className={styles.track}
-        role="region"
-        aria-label={`Pictures of ${product.title}`}
-        // Without this the keyboard cannot scroll it
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        onScroll={({ currentTarget: row }) => {
-          const next = Math.round(row.scrollLeft / row.clientWidth);
-          if (next !== at) onShow(next);
-        }}
-      >
-        {pictures.map(({ name, about, picture }) => (
-          <figure key={name}>
-            {picture}
-            {about && (
-              <figcaption>
-                <strong>{name}</strong> {about}
-              </figcaption>
-            )}
-          </figure>
-        ))}
-      </div>
-      <div role="group" aria-label="Choose a picture" className={styles.thumbs}>
-        {pictures.map(({ name, thumb }, picture) => (
-          <button key={name} type="button" aria-label={name} aria-pressed={picture === at} onClick={() => show(picture)}>
-            {thumb}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  return <PhotoGallery label={`Pictures of ${product.title}`} pictures={pictures} track={track} at={at} onShow={onShow} />;
 }

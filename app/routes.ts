@@ -42,6 +42,8 @@ export default [
       route('designs/:id', 'routes/admin.design.tsx'),
       route('walls', 'routes/admin.walls.tsx'),
       route('walls/:id', 'routes/admin.wall.tsx'),
+      route('sets', 'routes/admin.sets.tsx'),
+      route('sets/:id', 'routes/admin.set.tsx'),
       route('money', 'routes/admin.money.tsx'),
       route('settings', 'routes/admin.settings.tsx'),
       route('more', 'routes/admin.more.tsx'),

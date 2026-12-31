@@ -1,0 +1,22 @@
+/* The page of a poster (product.module.css) without the shop's header over it */
+.set.set { margin-top: 14px; }
+.set .gallery { height: clamp(330px, min(108vw, 100svh - 300px), 620px); margin-inline: 0; }
+.set .buy { padding-inline: 0; }
+.whole { display: grid; place-items: center; height: 100%; padding: 14px 14px 80px; cursor: zoom-in; }
+.whole img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; border-radius: 3px; }
+.whole:focus-visible { outline-offset: -6px; border-radius: var(--panel); }
+.kind { grid-column: 1 / -1; color: var(--muted); font-weight: 550; }
+.set .buy h1 { overflow-wrap: anywhere; }
+
+.set .label { margin-bottom: 8px; font-size: 18px; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
+.papers { display: flex; flex-wrap: wrap; gap: 6px; }
+.papers li { flex: 1 1 104px; display: grid; justify-items: center; align-content: center; min-height: 76px; padding: 9px 6px; border: 1px solid var(--edge); border-radius: 18px; line-height: 1.3; text-align: center; }
+.papers strong { font-size: 20px; line-height: 1.15; font-weight: 700; font-stretch: 85%; }
+.papers span { color: var(--muted); }
+.guide { min-height: 44px; margin-bottom: 14px; padding: 0; border: 0; background: none; font-weight: 550; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; cursor: pointer; }
+
+@media (min-width: 768px) {
+  .set .gallery { top: 24px; height: min(78svh, 760px); }
+  .set .buy { padding: 0 0 48px clamp(24px, 3vw, 48px); }
+  .whole { padding: 24px 28px 112px; }
+}

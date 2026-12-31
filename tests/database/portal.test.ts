@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { liveShopData } from '~/data/live';
+import { publicPages } from '~/data/public-pages';
 import { rupees } from '~/domain/money';
 import { ORDER_STAGES, stageProblem, type OrderState } from '~/domain/order-stage';
+import { bundleSchema } from '~/owner/bundles';
 import { runDailyJob, saveBackup } from '~/owner/daily.server';
 import type { Claims } from '../stand-in/database';
 import { catalogue, FOUR, openShop, photo, request, withFour, type Shop } from './help';
@@ -402,6 +405,38 @@ describe('the daily job', () => {
     await age('checkout_sessions', 'updated_at', 1.1);
     await shop.supabase.asServer('tidy_up');
     expect(await shop.rows('select id from public.checkout_sessions')).toEqual([]);
+  });
+
+  it('takes drafts from the catalogue, and shows them to owners only', async () => {
+    const [design, taken, split] = [randomUUID(), randomUUID(), randomUUID()];
+    const words = { description: 'A red sun', searchWords: ['Japan'] };
+    const picture = `${randomUUID()}.webp`;
+    const drafts = {
+      collections: [{ slug: 'japanese-art', name: 'Japanese Art' }],
+      designs: [
+        { ...words, id: design, slug: 'crimson-sunrise', sku: 'IND-A4-001', title: 'Crimson Sunrise', collections: ['japanese-art'], picture, wide: false, sizes: ['a4', 'a6'] },
+        { ...words, id: taken, slug: catalogue.products[0]!.slug, sku: 'IND-A4-002', title: 'Taken', collections: ['japanese-art'], picture, wide: false, sizes: ['a4'] },
+      ],
+      bundles: [{ ...words, id: split, kind: 'split', slug: 'crimson-sunrise-split-4-a3', sku: 'SPL-A3x4-001', title: 'Crimson Sunrise - 4 Sheet Split Poster (A3)', category: 'Japanese Art', tier: null,
+        configuration: '4 sheets (2 x 2)', width: 59400, height: 84000, a3: 4, a4: 0, a6: 0, pictures: [{ picture, alt: 'Crimson Sunrise' }] }],
+    };
+    const before = await liveShopData(shop.supabase, 0).products();
+    // One whose address is taken is left out, and said so
+    expect(await shop.supabase.asServer('add_drafts', { p_drafts: drafts })).toEqual({ designs: [design], bundles: [split] });
+    expect(await shop.supabase.asServer('add_drafts', { p_drafts: drafts })).toEqual({ designs: [], bundles: [] });
+    expect(await portal('read_design', { p_id: design })).toMatchObject({ status: 'draft', everPublished: false, sizes: [{ size: 'a4', price: null, enlarged: false }, { size: 'a6' }] });
+    expect(z.array(bundleSchema).parse(await portal('all_bundles'))).toMatchObject([{ id: split, status: 'draft', price: null, width: 59400, sheets: { a3: 4, a4: 0, a6: 0 } }]);
+    expect(await liveShopData(shop.supabase, 0).products()).toEqual(before);
+    // The page of an empty collection would answer 404, and that stops a build
+    expect(await publicPages(liveShopData(shop.supabase, 0))).not.toContain('/collections/japanese-art');
+    // The guide came later. It goes to drafts only
+    const pictures = [...drafts.bundles[0]!.pictures, { picture, alt: 'Crimson Sunrise, how to place it' }];
+    expect(await shop.supabase.asServer('set_bundle_pictures', { p_bundles: [{ id: split, pictures }, { id: taken, pictures }] })).toEqual([split]);
+    expect(z.array(bundleSchema).parse(await portal('all_bundles'))[0]!.pictures).toEqual(pictures);
+    await shop.rows(`update public.bundles set status = 'archived'`);
+    expect(await shop.supabase.asServer('set_bundle_pictures', { p_bundles: [{ id: split, pictures: pictures.slice(0, 1) }] })).toEqual([]);
+    await expect(shop.rows(`update public.bundles set status = 'published'`)).rejects.toThrow('check constraint');
+    expect(await shop.supabase.asServer('make_backup')).toMatchObject({ tables: { bundles: [{ id: split }] } });
   });
 
   it('makes a backup that an empty shop can take back', async () => {

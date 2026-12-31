@@ -1,4 +1,4 @@
-import { isListed } from '../domain/catalogue';
+import { isListed, visibleCollections } from '../domain/catalogue';
 import type { ShopData } from './shop-data';
 
 const paths = (folder: string, items: readonly { slug: string }[]) => items.map(({ slug }) => `/${folder}/${slug}`);
@@ -10,7 +10,8 @@ export async function publicPages(shop: ShopData): Promise<string[]> {
     '/',
     '/shop',
     '/collections',
-    ...paths('collections', collections),
+    // One whose designs are all drafts has no page yet
+    ...paths('collections', visibleCollections(collections, products)),
     ...paths('product', products.filter(isListed)),
     '/packs',
     '/splits',

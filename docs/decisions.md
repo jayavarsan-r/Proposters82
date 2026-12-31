@@ -428,3 +428,15 @@ Choices that are hard to change later.
 - A wide picture goes on 4 × 2 upright sheets, because walls hang upright paper only.
 - **Rejected:** cutting up posters that are sold singly. The owner does not want them twice, and their files are too small for it.
 - **Rejected:** artwork from other shops. Only the owner's own pictures, or original files that a shop has given, go in here.
+
+## 55. Split posters and collections from the catalogue are bundles
+
+- **Choice:** the owner's catalogue of 31 December 2026 has 45 split posters and 45 wall collections. Each is one row in `bundles`, with its
+  photos, its size on the wall and how many sheets it has. They are drafts without a price, and only owners see them.
+- **Rejected:** making them walls, as in decision 54. A wall hangs upright sheets in centred rows. These also use sheets on their side at free
+  places, and a wall needs a picture of every sheet, but the owner wants no print file on a public page.
+- The owner sells some of these pictures singly too. That is their choice for this catalogue, and replaces the rejection in decision 54 for it.
+- Ids are made from the catalogue's codes, so a second upload never makes a second draft. A single poster has the code of its A4 row.
+- Its web copies take about 316 MB of the 900 MB at which the shop stops taking customer photos.
+- On 31 December 2026 the owner also asked for the guide with a number on each sheet as the last picture, and for the layout of a poster's page.
+  The guides were drawn for the print shop too: their small print names `Print-Files` and `Components.csv`. The page says the steps in its own words.

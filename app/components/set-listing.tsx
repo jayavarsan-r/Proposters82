@@ -1,0 +1,137 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { formatRupees } from '~/domain/money';
+import type { ShopRules } from '~/domain/pricing';
+import { FINISHED, POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
+import { formatSizeCm } from '~/domain/units';
+import { GUIDE, kindOf, partsOf, pictureName, sheetsText, type Bundle } from '~/owner/bundles';
+import page from '~/routes/product.module.css';
+import { PhotoGallery, showPicture } from './photo-gallery';
+import styles from './set-listing.module.css';
+
+interface SetListingProps {
+  set: Omit<Bundle, 'pictures'> & { pictures: readonly { alt: string; large: string; small: string }[] };
+  rules: Pick<ShopRules, 'delivery'>;
+  /** Under the price: what can be done with it. */
+  children?: ReactNode;
+}
+
+/** A split poster or a wall collection, on the same page as a single poster: its pictures to swipe, and all about it. */
+export function SetListing({ set, rules, children }: SetListingProps) {
+  const [at, setAt] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const { title, kind, category, description, price, sheets, sku } = set;
+  const papers = POSTER_SIZES.filter((size) => sheets[size] > 0);
+  const parts = partsOf(set);
+  const guide = set.pictures.findIndex(({ alt }) => alt.endsWith(`, ${GUIDE}`));
+  const names = set.pictures.map(({ alt }) => pictureName(alt, title));
+
+  return (
+    <section className={`${page.product} ${styles.set}`} aria-labelledby="set-title">
+      <PhotoGallery
+        label={`Pictures of ${title}`}
+        className={styles.gallery}
+        track={track}
+        at={at}
+        onShow={setAt}
+        pictures={set.pictures.map(({ alt, large, small }, index) => ({
+          // Two pictures on a wall are told apart by a number
+          name: names.filter((name) => name === names[index]).length > 1 ? `${names[index]} ${names.slice(0, index + 1).filter((name) => name === names[index]).length}` : names[index]!,
+          about: '',
+          picture: (
+            <a href={large} target="_blank" rel="noreferrer" className={styles.whole} title="Open it large">
+              <img src={large} alt={alt} loading={index === 0 ? undefined : 'lazy'} />
+            </a>
+          ),
+          thumb: <img src={small} alt="" />,
+        }))}
+      />
+
+      <div className={`${page.buy} ${styles.buy}`}>
+        <div className={page.about}>
+          <p className={styles.kind}>{category}, {kindOf(set).toLowerCase()}</p>
+          <h1 id="set-title">{title}</h1>
+          <p className={page.price}>{price === null ? 'No price yet' : formatRupees(price)}</p>
+        </div>
+
+        <div>
+          <h2 className={styles.label}>What you get</h2>
+          <ul className={styles.papers}>
+            {papers.map((size) => (
+              <li key={size}>
+                <strong>{sheets[size]} × {POSTER_LABEL[size]}</strong>
+                <span>{formatSizeCm(FINISHED[size])} each</span>
+              </li>
+            ))}
+            <li>
+              <strong>On the wall</strong>
+              <span>{formatSizeCm(set)}</span>
+            </li>
+          </ul>
+        </div>
+        {children}
+
+        <div className={page.details}>
+          <details open>
+            <summary>{kind === 'split' ? 'About this split poster' : 'About this collection'}</summary>
+            <p>{description} Code {sku}.</p>
+          </details>
+          <details open>
+            <summary>What is in the set</summary>
+            <ul>
+              {parts ? (
+                <>
+                  <li>One centre picture on {parts.centre.sheets} {POSTER_LABEL[parts.centre.size]} sheets</li>
+                  {POSTER_SIZES.filter((size) => parts.around[size] > 0).map((size) => (
+                    <li key={size}>{parts.around[size]} {POSTER_LABEL[size]} {parts.around[size] === 1 ? 'poster' : 'posters'} around it</li>
+                  ))}
+                </>
+              ) : (
+                <li>One picture on {sheetsText(set).replace(/ prints?$/, '')} sheets</li>
+              )}
+              <li>{formatSizeCm(set)} on the wall, all together</li>
+            </ul>
+          </details>
+          <details open>
+            <summary>How to place it</summary>
+            <ol>
+              <li>Lay all sheets on the floor first, as in the picture with the numbers.</li>
+              {kind === 'split' ? (
+                <>
+                  <li>Hang sheet 1 first. Then go from left to right, and from top to bottom.</li>
+                  <li>Put the edges together, or leave the same gap everywhere, up to 5 mm.</li>
+                </>
+              ) : (
+                <>
+                  <li>Hang the centre picture first. Then add the posters around it, from the inside out.</li>
+                  <li>Leave 25 mm around the centre picture, and 15 to 30 mm between the other posters.</li>
+                </>
+              )}
+              <li>Use removable tape or putty behind all four corners. Test it on a hidden spot of the wall first.</li>
+            </ol>
+            {guide >= 0 && (
+              <button type="button" className={styles.guide} onClick={() => { showPicture(track.current!, guide); track.current!.scrollIntoView({ block: 'nearest' }); }}>
+                Show the picture with the numbers
+              </button>
+            )}
+          </details>
+          <details>
+            <summary>Size and print</summary>
+            <ul>
+              {papers.map((size) => <li key={size}>{POSTER_LABEL[size]} is {formatSizeCm(FINISHED[size])}</li>)}
+              <li>Square corners, no border added, frames not included</li>
+              <li>Printed in Tamil Nadu after you order</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Delivery and pickup</summary>
+            <p>
+              Delivery is {formatRupees(rules.delivery.charge)}, and free from {formatRupees(rules.delivery.freeFrom)}. We
+              deliver in Tamil Nadu only for now, from {formatRupees(rules.delivery.minimumOrder)}. Stall pickup is free for
+              an order of any size. You order on WhatsApp and pay by UPI after we confirm.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}

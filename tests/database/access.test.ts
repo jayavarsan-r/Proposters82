@@ -8,7 +8,7 @@ const VISITOR_FUNCTIONS = ['shop_catalogue'];
 /** Each of these asks `owner_access()` before it does anything, except the first three, which are for every login. */
 const OWNER_FUNCTIONS = {
   is_owner: null, owner_access: null, shop_catalogue: null,
-  add_proof: '$1, $1, $2', all_designs: '', all_settings: '', all_walls: '', approve_proof: '$1', archive_wall: '$1', delete_design: '$1',
+  add_proof: '$1, $1, $2', all_bundles: '', all_designs: '', all_settings: '', all_walls: '', approve_proof: '$1', archive_wall: '$1', delete_design: '$1',
   drop_wall_draft: '$1', expect_photo: '$1, 1, 1, 1', find_orders: '', money_report: '',
   move_order: `$1, 'received', 'quoted'`, note_build: '', note_sending: `$1, '', '', 0, 0`, portal_state: '', price_order: '$1, 1, 1, 1', print_again: '$1',
   print_queue: '', publish_wall: '$1', read_design: '$1', read_expected_photo: '$1', read_order: `'PP-7K2M9Q'`,
