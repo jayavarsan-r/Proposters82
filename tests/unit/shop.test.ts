@@ -139,7 +139,7 @@ describe('single prints in the bag', () => {
 
   it('sets aside a design that is not sold in that size', () => {
     const poster = { id: 'a', kind: 'poster' as const, design: 'virat-kohli-amber', quantity: 1 };
-    const { groups, gone } = readBag([{ ...poster, size: 'a4' }, { ...poster, size: 'a3' }], demoWalls, demoProducts);
+    const { groups, gone } = readBag([{ ...poster, size: 'a4' }, { ...poster, size: 'a3' }], demoWalls, demoProducts, []);
     expect(groups).toHaveLength(1);
     expect(gone).toHaveLength(1);
   });

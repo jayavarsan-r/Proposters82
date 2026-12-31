@@ -6,7 +6,7 @@ import styles from '~/components/portal/today.module.css';
 import { formatRupees } from '~/domain/money';
 import { TEMPLATES } from '~/domain/sheets';
 import { orderSchema } from '~/owner/orders';
-import { printFileSchema } from '~/owner/pieces';
+import { printFileSchema, setFileSchema } from '~/owner/pieces';
 import { answer, ask, jsonOf, pictureAddress, readFields, refuse, tell } from '~/owner/portal.server';
 import { todayInIndia } from '~/lib/today';
 import { requireOwner } from '~/owner/session.server';
@@ -14,19 +14,19 @@ import type { Route } from './+types/admin.print';
 
 /** Time to look at the plan and make the PDFs. */
 const HALF_AN_HOUR = 1800;
-const queueSchema = z.object({ orders: z.array(orderSchema), files: z.array(printFileSchema), today: z.object({ sheets: z.int(), cost: z.int() }) });
+const queueSchema = z.object({ orders: z.array(orderSchema), files: z.array(printFileSchema), setFiles: z.array(setFileSchema), today: z.object({ sheets: z.int(), cost: z.int() }) });
 const settingsSchema = z.object({ sheetMargin: z.int(), templates: z.array(z.object({ slug: z.enum(TEMPLATES), name: z.string(), on: z.boolean(), cost: z.int() })) });
 
 export async function loader({ request }: Route.LoaderArgs) {
   const owner = await requireOwner(request);
   const { supabase, headers } = owner;
-  const [{ orders, files, today: printed }, { sheetMargin, templates }] = await Promise.all([ask(owner, queueSchema, 'print_queue'), ask(owner, settingsSchema, 'all_settings')]);
+  const [{ orders, files, setFiles, today: printed }, { sheetMargin, templates }] = await Promise.all([ask(owner, queueSchema, 'print_queue'), ask(owner, settingsSchema, 'all_settings')]);
   const photos = new Map(orders.flatMap(({ items }) => items.flatMap((item) => item.photos.flatMap(({ file }) => (file ? [[file.id, file.path] as const] : [])))));
   const links = await supabase.photos.viewLinks([...photos.values()], HALF_AN_HOUR);
   return data(
     {
       orders: orders.map((order) => ({ ...order, items: order.items.map((item) => ({ ...item, picture: pictureAddress(supabase, item.picture) })) })),
-      files, printed, sheetMargin, templates,
+      files, setFiles, printed, sheetMargin, templates,
       links: Object.fromEntries([...photos].flatMap(([id, path]) => (links.has(path) ? [[id, links.get(path)!]] : []))),
       today: todayInIndia(),
     },
@@ -45,7 +45,7 @@ export async function action({ request }: Route.ActionArgs) {
   });
 }
 
-export default function AdminPrint({ loaderData: { orders, files, printed, sheetMargin, templates, links, today } }: Route.ComponentProps) {
+export default function AdminPrint({ loaderData: { orders, files, setFiles, printed, sheetMargin, templates, links, today } }: Route.ComponentProps) {
   return (
     <>
       <header className={styles.top}>
@@ -56,7 +56,7 @@ export default function AdminPrint({ loaderData: { orders, files, printed, sheet
         <p role="status" className={styles.none}>{printed.sheets > 0 ? 'All printed. The orders are in production now.' : 'Nothing waits for the printer. Paid and confirmed orders show up here.'}</p>
       ) : (
         <div className={planner.layout}>
-          <Planner orders={orders} files={files} templates={templates} margin={sheetMargin} links={links} today={today} />
+          <Planner orders={orders} files={files} setFiles={setFiles} templates={templates} margin={sheetMargin} links={links} today={today} />
         </div>
       )}
     </>

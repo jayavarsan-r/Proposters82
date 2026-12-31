@@ -116,7 +116,8 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
 
   const inBag = items.find((item) => item.kind === 'poster' && item.design === product.slug && item.size === size);
   const full = inBag?.kind === 'poster' && inBag.quantity >= MOST_OF_ONE;
-  const lines = readBag(items, walls, products).groups.map(({ line }) => line);
+  // Sets do not count for the fewest A6 prints, so they need not be known here
+  const lines = readBag(items, walls, products, []).groups.map(({ line }) => line);
   const shortA6 = quoteBag(lines, 'pickup', rules).blockers.find(
     (blocker) => blocker.reason === 'piecesShort' && blocker.item === 'a6',
   );

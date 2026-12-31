@@ -4,6 +4,7 @@ import { whatsappLink, writeOrderMessage } from '~/domain/order-message';
 import { quoteBag, type BagQuote } from '~/domain/pricing';
 import { createReference } from '~/domain/reference';
 import type { ShopRules } from '~/domain/pricing';
+import { toCard } from '~/domain/sets';
 import { countEnlarged, hasPhotos, readBag, type BagGroup } from '~/lib/bag';
 import { describeBlocker, orderRequestSchema, type OrderRequest, type OrderResult, type PreparedOrder } from './order';
 
@@ -32,9 +33,11 @@ export async function checkOrder(input: unknown, shop: ShopData): Promise<Checke
   if (!parsed.success) return UNREADABLE;
   const request = parsed.data;
   const { items, handover, firstName, address, town, mayPrint, shownTotal } = request;
-  const [walls, older, products, rules] = await Promise.all([shop.walls(), shop.olderWalls(), shop.products(), shop.rules()]);
+  const [walls, older, products, sets, rules] = await Promise.all([
+    shop.walls(), shop.olderWalls(), shop.products(), items.some(({ kind }) => kind === 'set') ? shop.sets() : [], shop.rules(),
+  ]);
 
-  const { groups, gone } = readBag(items, [...walls, ...older], products);
+  const { groups, gone } = readBag(items, [...walls, ...older], products, sets.map(toCard));
   if (gone.length > 0) {
     return {
       status: 'refused',

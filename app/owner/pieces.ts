@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { PieceKind } from '~/domain/sheets';
-import { POSTER_LABEL, STRIP_BORDERS, type PosterSize, type StripBorders } from '~/domain/sizes';
+import { POSTER_LABEL, POSTER_SIZES, STRIP_BORDERS, type PosterSize, type StripBorders } from '~/domain/sizes';
 import type { Order, OrderItem, OrderPhoto } from './orders';
 
 const bordersSchema = z.object({ side: z.int(), top: z.int(), gap: z.int(), bottom: z.int() });
@@ -14,6 +14,14 @@ export const printFileSchema = z.object({
 });
 export type PrintFile = z.infer<typeof printFileSchema>;
 type NeededFile = Pick<PrintFile, 'name' | 'bytes' | 'sha256'>;
+
+/** The file of one sheet of a set. `place` is its number in the guide. */
+export const setFileSchema = printFileSchema.omit({ slug: true, madeFor: true }).extend({ sku: z.string(), place: z.int(), size: z.enum(['a3', 'a4', 'a6']), title: z.string() });
+export type SetFile = z.infer<typeof setFileSchema>;
+
+const madeOfSchema = z.object({ a3: z.int(), a4: z.int(), a6: z.int(), width: z.int(), height: z.int() });
+/** What a set was made of when it was ordered. */
+export const madeOf = (details: OrderItem['details']) => madeOfSchema.parse(details);
 
 /** What is on a piece, and where it comes from. */
 export type Art =
@@ -43,7 +51,7 @@ export function fileFor(files: readonly PrintFile[], slug: string, size: PosterS
 const times = <T>(count: number, value: T): T[] => Array.from({ length: count }, () => value);
 
 /** Everything to print for one order, in the order of its walls. */
-export function piecesOf(order: Order, files: readonly PrintFile[]): PrintPiece[] {
+export function piecesOf(order: Order, files: readonly PrintFile[], setFiles: readonly SetFile[]): PrintPiece[] {
   const placeOf = ({ wallId, place }: OrderItem) => (order.walls.find(({ id }) => id === wallId)?.place ?? place) * 1000 + (wallId ? place : 0);
   return order.items.toSorted((a, b) => placeOf(a) - placeOf(b)).flatMap((item): PrintPiece[] => {
     const { kind, size, wide, title, quantity, photos, details, slug, picture } = item;
@@ -54,6 +62,19 @@ export function piecesOf(order: Order, files: readonly PrintFile[]): PrintPiece[
         const number = order.items.filter(({ wallId }) => wallId === item.wallId).indexOf(item) + 1;
         const art: Art = photos[0] ? { from: 'photo', photo: photos[0] } : { from: 'file', file: slug ? fileFor(files, slug, size!) : null, title, picture };
         return times(quantity, piece({ kind: size!, wide, art, label: wall ? `${wall.name}, print ${number}: ${title}` : `${POSTER_LABEL[size!]} ${title}` }));
+      }
+      case 'set': {
+        const made = madeOf(details);
+        const own = setFiles.filter(({ sku }) => sku === item.sku);
+        // Sheets that no file is known for are still pieces, or the plan would quietly leave them out
+        const sheets = POSTER_SIZES.flatMap((paper) => {
+          const known = own.filter((file) => file.size === paper);
+          return Array.from({ length: made[paper] }, (_, at) => ({ paper, file: known[at] ?? null }));
+        });
+        return times(quantity, sheets.map(({ paper, file }) => piece({
+          kind: paper, wide: file !== null && file.width > file.height, art: { from: 'file', file, title, picture: null },
+          label: file ? `${title}, sheet ${file.place}: ${file.title}` : `${title}, ${POSTER_LABEL[paper]} sheet`,
+        }))).flat();
       }
       case 'cards':
       case 'addOn':

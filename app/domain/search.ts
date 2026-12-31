@@ -1,4 +1,5 @@
 import { isListed, type Collection, type Product } from './catalogue';
+import type { SetCard } from './sets';
 import type { WallTemplate } from './walls';
 
 /** Lower case, without accents or apostrophes. Tamil vowel signs stay. */
@@ -30,19 +31,21 @@ export interface CatalogueMatches {
   /** Best match first. In the shop's own order when nothing was typed. */
   products: Product[];
   walls: WallTemplate[];
+  sets: SetCard[];
 }
 
 interface Catalogue {
   products: readonly Product[];
   collections: readonly Collection[];
   walls: readonly WallTemplate[];
+  sets?: readonly SetCard[];
 }
 
 /** Every word typed has to match something, so more words always narrow the list. */
 export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueMatches {
   const asked = splitWords(query).map(foldSpelling);
   const products = catalogue.products.filter(isListed);
-  if (asked.length === 0) return { products, walls: [] };
+  if (asked.length === 0) return { products, walls: [], sets: [] };
   const code = compact(query);
 
   const score = (product: Product): number => {
@@ -74,6 +77,11 @@ export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueM
       .map(({ product }) => product),
     walls: catalogue.walls.filter((wall) => {
       const words = foldedWords([wall.name, wall.code]);
+      return asked.every((word) => words.some((other) => other.startsWith(word)));
+    }),
+    sets: (catalogue.sets ?? []).filter((set) => {
+      if (code.length >= 4 && compact(set.sku).startsWith(code)) return true;
+      const words = foldedWords([set.title, set.category, ...set.searchWords, set.kind === 'collection' ? 'wall collection' : 'split poster']);
       return asked.every((word) => words.some((other) => other.startsWith(word)));
     }),
   };

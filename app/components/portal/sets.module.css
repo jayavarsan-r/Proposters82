@@ -27,3 +27,13 @@
 @media (min-width: 900px) {
   .kinds { margin-inline: 0; padding-inline: 0; }
 }
+
+.prices { max-width: 720px; margin-top: 18px; border-block: 1px solid var(--rule); }
+.prices summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; }
+.prices li { padding-block: 12px; border-top: 1px solid var(--rule); }
+.price { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 10px; }
+.price > button { margin-top: 30px; }
+.price > p { grid-column: 1 / -1; }
+.publish { margin-top: 18px; }
+.sell { display: grid; gap: 14px; }
+.next { display: flex; flex-wrap: wrap; gap: 8px; }

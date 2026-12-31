@@ -168,21 +168,21 @@ describe('bag', () => {
     ];
     const own: BagItem = { ...item, wall: 'empty', designs: ['dhanush', 'smoke'], free };
     expect(bagSchema.safeParse([own]).success).toBe(true);
-    const { groups } = readBag([own], demoWalls, products);
+    const { groups } = readBag([own], demoWalls, products, []);
     expect(quoteBag(groups.map(({ line }) => line), 'pickup', demoRules).prints).toBe(rupees(178));
     const wrong: BagItem[] = [
       { ...own, free: [free[0]!, { ...free[1]!, x: 20000 }] },
       { ...own, designs: ['smoke', 'dhanush'] },
       { ...own, free: [] },
     ];
-    expect(readBag(wrong, demoWalls, products).gone).toHaveLength(3);
+    expect(readBag(wrong, demoWalls, products, []).gone).toHaveLength(3);
     const outside = { ...own, free: [{ ...free[0]!, x: -1 }, free[1]!] };
     expect(bagSchema.safeParse([outside]).success).toBe(false);
   });
 
   it('sets aside walls and designs that are gone', () => {
     const items = [item, { ...item, designs: ['dhanush', 'gone', 'kratos'] }, { ...item, wall: 'gone' }];
-    const { groups, gone } = readBag(items, demoWalls, products);
+    const { groups, gone } = readBag(items, demoWalls, products, []);
     expect(groups.map((group) => (group.kind === 'wall' ? group.prints.map(({ slug }) => slug) : null))).toEqual([item.designs]);
     expect(gone).toHaveLength(2);
   });

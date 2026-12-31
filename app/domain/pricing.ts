@@ -1,4 +1,5 @@
 import type { Paise } from './money';
+import type { ShopSet } from './sets';
 import type { PosterSize, StripBorders } from './sizes';
 import { slotSizes, type WallTemplate } from './walls';
 
@@ -42,6 +43,7 @@ export type BagLine =
       /** Arranged by the customer, so the template's name no longer says what it is. */
       free?: boolean;
     }
+  | { kind: 'set'; set: Pick<ShopSet, 'slug' | 'kind' | 'title' | 'price'>; quantity: number }
   | { kind: 'card'; quantity: number }
   | { kind: 'strip'; quantity: number }
   | { kind: 'cardAddOn'; quantity: number }
@@ -111,6 +113,8 @@ function priceLine(line: BagLine, rules: ShopRules): Paise {
       return posterPrice(line.size, rules, line.design) * line.quantity;
     case 'wall':
       return priceWall(line.template, line.sizes, rules, line.designs).total * line.quantity;
+    case 'set':
+      return line.set.price * line.quantity;
     case 'calendar':
       return (rules.calendar ?? 0) * line.quantity;
     case 'card':
@@ -137,6 +141,10 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
         break;
       case 'wall':
         pieces.a6 += line.sizes.filter((size) => size === 'a6').length * line.quantity;
+        carriesAddOn = true;
+        break;
+      case 'set':
+        // It is sold as it is, so its A6 prints are no order of single ones
         carriesAddOn = true;
         break;
       case 'card':

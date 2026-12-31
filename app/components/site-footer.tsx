@@ -11,6 +11,7 @@ const LINKS = [
       { to: '/collections', label: 'Collections' },
       { to: '/packs', label: 'Combo packs' },
       { to: '/splits', label: 'Split posters' },
+      { to: '/sets', label: 'Wall collections' },
       { to: '/wall', label: 'Walls' },
       { to: '/customize', label: 'Your photos' },
     ],

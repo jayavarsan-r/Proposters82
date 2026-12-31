@@ -5,14 +5,17 @@
     npm run upload-catalogue -- --upload IND-A4-001 COL-MIN-01     these products
     npm run upload-catalogue -- --upload all                 every product that is not in the log yet
     npm run upload-catalogue -- --pictures                   pictures that were added to PICTURES since, for the drafts in the log
+    npm run upload-catalogue -- --print-files                tells the print planner which file belongs to each sheet of a set
 
 The catalogue and its list are only read, never changed. Only the pictures in PICTURES and the A4 picture of a single
-poster are used, and only as web copies: the print masters stay on this computer. What is done stands in
+poster are used, and only as web copies: the print masters stay on this computer. Of those the shop gets the name, the
+size and the fingerprint, so that the planner finds the right one. What is done stands in
 upload-log.csv, so a run that was stopped goes on where it was.
 
 Needs Pillow, and the keys in .env
 """
 import csv
+import hashlib
 import io
 import json
 import os
@@ -327,6 +330,52 @@ def add_pictures():
     return not failed
 
 
+def facts_of(job):
+    """What the print planner has to know of a print file. The file itself goes nowhere."""
+    place, path, paper, title, wide = job
+    with Image.open(path) as picture:
+        width, height = picture.size
+    if wide is not None and wide != (width > height):
+        raise ValueError(f'{path.name} does not lie as its list says')
+    with path.open('rb') as file:
+        fingerprint = hashlib.file_digest(file, 'sha256').hexdigest()
+    folders = path.relative_to(CATALOGUE).parts
+    # The name of the set and what is in it: many sets have a "01-Top.png"
+    start = next(at for at, part in enumerate(folders) if (CATALOGUE.joinpath(*folders[:at + 1]) / 'Overview.png').is_file())
+    return {'place': place, 'size': paper.lower(), 'title': title[:200], 'name': '/'.join(folders[start:]), 'bytes': path.stat().st_size, 'sha256': fingerprint, 'width': width, 'height': height}
+
+
+def print_jobs(product):
+    main, folder = product['main'], CATALOGUE / product['main']['folder_path']
+    if product['kind'] == 'Split Poster':
+        # The list gives the direction of the whole picture, so that of a sheet comes from its file
+        return [(place, path, main['size'], re.sub(r'^\d+-', '', path.stem).replace('-', ' '), None) for place, path in enumerate(sorted((folder / 'Print-Files').glob('*.png')), 1)]
+    with (folder / 'Components.csv').open(encoding='utf-8-sig', newline='') as file:
+        return [(int(row['Component ID']), folder / row['Printable Filename'], row['Paper Size'], row['Component Name'], row['Orientation'] == 'Landscape') for row in csv.DictReader(file)]
+
+
+def add_print_files():
+    sets = [product for product in read_products()[1] if product['kind'] != 'Individual Poster']
+    bundles, wrong = [], []
+    with ThreadPoolExecutor(6) as readers:
+        for product in sets:
+            try:
+                files = list(readers.map(facts_of, print_jobs(product)))
+            except (OSError, ValueError) as error:
+                wrong.append(f"{product['id']}: {error}")
+                continue
+            wanted = {size: int(product['main'][f'{size}_count']) for size in ('a3', 'a4', 'a6')}
+            if {size: sum(file['size'] == size for file in files) for size in wanted} != wanted:
+                wrong.append(f"{product['id']}: its print files are not the sheets it should have")
+                continue
+            bundles.append({'id': id_of(product['id']), 'files': files})
+    shop = Shop()
+    known = [one for start in range(0, len(bundles), BATCH) for one in shop.call('set_bundle_files', {'p_bundles': bundles[start:start + BATCH]})]
+    print(f"{sum(len(bundle['files']) for bundle in bundles if bundle['id'] in known)} print files of {len(known)} sets are known to the planner. {len(bundles) - len(known)} sets are not in the shop.")
+    print(f'Wrong: {len(wrong)}', *wrong[:20], sep='\n  ')
+    return not wrong
+
+
 def dry_run():
     rows, products = read_products()
     count = Counter(product['kind'] for product in products)
@@ -365,6 +414,8 @@ if __name__ == '__main__':
     asked = sys.argv[1:]
     if asked == ['--pictures']:
         sys.exit(0 if add_pictures() else 1)
+    if asked == ['--print-files']:
+        sys.exit(0 if add_print_files() else 1)
     if asked and (asked[0] != '--upload' or len(asked) == 1):
-        sys.exit('Use it without anything to count, with --pictures, or with --upload and the codes of products, or "all".')
+        sys.exit('Use it without anything to count, with --pictures or --print-files, or with --upload and the codes of products, or "all".')
     sys.exit(0 if (upload(asked[1:]) if asked else dry_run()) else 1)

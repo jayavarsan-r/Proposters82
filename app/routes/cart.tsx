@@ -11,10 +11,11 @@ import { shopData } from '~/data/index.server';
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
 import { describePhotoTimes, posterPrice, priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
+import { sheetsText, toCard } from '~/domain/sets';
 import { POSTER_LABEL } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import { EMPTY_WALL, type WallTemplate } from '~/domain/walls';
-import { hasPhotos, photosFor, readBag, useBag, type PosterGroup, type WallGroup } from '~/lib/bag';
+import { hasPhotos, photosFor, readBag, useBag, type PosterGroup, type SetGroup, type WallGroup } from '~/lib/bag';
 import { keepLastOrder, keepOrder, useAttempt, useLastOrder } from '~/lib/checkout';
 import { cutOf, paperOf } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
@@ -30,14 +31,15 @@ import type { Route } from './+types/cart';
 import styles from './cart.module.css';
 
 export async function loader() {
-  const [walls, older, products, rules] = await Promise.all([
+  const [walls, older, products, sets, rules] = await Promise.all([
     shopData.walls(),
     shopData.olderWalls(),
     shopData.products(),
+    shopData.sets(),
     shopData.rules(),
   ]);
   // Null in the demo, which sends no photos and saves nothing
-  return { walls: [...walls, ...older], products, rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
+  return { walls: [...walls, ...older], products, sets: sets.map(toCard), rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
 }
 
 export const meta: Route.MetaFunction = () => [
@@ -59,7 +61,7 @@ const BUSY: Record<Exclude<Step, 'idle'>, string> = {
 };
 
 export default function Cart({ loaderData }: Route.ComponentProps) {
-  const { walls, products, rules, siteKey } = loaderData;
+  const { walls, products, sets, rules, siteKey } = loaderData;
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const leaving = useNavigation().location?.pathname === '/order-sent';
@@ -126,7 +128,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { groups, gone } = readBag(items, walls, [...products, ...ownProducts(box)]);
+  const { groups, gone } = readBag(items, walls, [...products, ...ownProducts(box)], sets);
   const isMissing = (item: (typeof items)[number]) =>
     box.status !== 'opening' && photosFor(item, box.cuts).some((id) => !box.photos.some((photo) => photo.id === id));
   const missing = items.some(isMissing);
@@ -205,6 +207,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
                 return <WallItemRow key={id} group={group} {...row} />;
               case 'poster':
                 return <PosterItemRow key={id} group={group} {...row} />;
+              case 'set':
+                return <SetItemRow key={id} group={group} {...row} />;
               case 'photos':
                 return <PhotoItemRow key={id} group={group} photos={box.photos} classes={ROW} {...row} />;
             }
@@ -213,7 +217,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             <li key={item.id} className={styles.gone}>
               <p>
                 <strong>
-                  {item.kind === 'wall' ? 'This wall has a design that is' : 'This print is'} no longer sold.
+                  {item.kind === 'wall' ? 'This wall has a design that is' : item.kind === 'set' ? 'This set is' : 'This print is'} no longer sold.
                 </strong> Remove it to go on.
               </p>
               <button type="button" className={styles.remove} onClick={() => remove(item.id)}>
@@ -436,6 +440,27 @@ function PosterItemRow({
         </div>
       </div>
       <p className={styles.price}>{formatRupees(posterPrice(size, rules, product) * quantity)}</p>
+    </li>
+  );
+}
+
+function SetItemRow({ group: { item, set }, onRemove, onQuantity }: RowProps<SetGroup> & { onQuantity: (quantity: number) => void }) {
+  const { title, slug, image, price } = set;
+  return (
+    <li className={styles.group}>
+      <div className={styles.set}><img src={image.small} alt="" /></div>
+      <div>
+        <h2><Link to={`/sets/${slug}`}>{title}</Link></h2>
+        <p>{sheetsText(set)}</p>
+        <p>{formatSizeCm(set)} on the wall</p>
+        <div className={styles.actions}>
+          <Stepper label={`How many of ${title}`} value={item.quantity} onChange={onQuantity} />
+          <button type="button" className={styles.remove} onClick={onRemove}>
+            Remove<span className="visually-hidden"> {title}</span>
+          </button>
+        </div>
+      </div>
+      <p className={styles.price}>{formatRupees(price * item.quantity)}</p>
     </li>
   );
 }

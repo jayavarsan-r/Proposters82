@@ -17,6 +17,8 @@
 .group div > ul { margin-top: 4px; }
 /* Single posters keep their real proportions to each other */
 .group > svg { align-self: start; border-radius: 16px; background: var(--surface); }
+.set { align-self: start; aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: var(--surface); }
+.set img { width: 100%; height: 100%; object-fit: cover; }
 .single { position: relative; align-self: start; aspect-ratio: 1; border-radius: 16px; background: var(--surface); }
 .single img { position: absolute; inset: 0; margin: auto; height: 84%; box-shadow: var(--print-shadow); }
 .single[data-size='a4'] img { height: 60%; }

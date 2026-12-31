@@ -1,22 +1,25 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { formatRupees } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
+import { GUIDE, kindOf, partsOf, pictureName, sheetsText, type ShopSet } from '~/domain/sets';
 import { FINISHED, POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
-import { GUIDE, kindOf, partsOf, pictureName, sheetsText, type Bundle } from '~/owner/bundles';
 import page from '~/routes/product.module.css';
 import { PhotoGallery, showPicture } from './photo-gallery';
 import styles from './set-listing.module.css';
 
 interface SetListingProps {
-  set: Omit<Bundle, 'pictures'> & { pictures: readonly { alt: string; large: string; small: string }[] };
+  /** Without a price only in the portal. */
+  set: Omit<ShopSet, 'price'> & { price: ShopSet['price'] | null };
   rules: Pick<ShopRules, 'delivery'>;
   /** Under the price: what can be done with it. */
   children?: ReactNode;
+  /** The portal has no header that floats over the page. */
+  portal?: boolean;
 }
 
 /** A split poster or a wall collection, on the same page as a single poster: its pictures to swipe, and all about it. */
-export function SetListing({ set, rules, children }: SetListingProps) {
+export function SetListing({ set, rules, children, portal = false }: SetListingProps) {
   const [at, setAt] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const { title, kind, category, description, price, sheets, sku } = set;
@@ -26,20 +29,20 @@ export function SetListing({ set, rules, children }: SetListingProps) {
   const names = set.pictures.map(({ alt }) => pictureName(alt, title));
 
   return (
-    <section className={`${page.product} ${styles.set}`} aria-labelledby="set-title">
+    <section className={`${page.product} ${portal ? styles.portal : ''}`} aria-labelledby="set-title">
       <PhotoGallery
         label={`Pictures of ${title}`}
-        className={styles.gallery}
+        className={styles.gallery!}
         track={track}
         at={at}
         onShow={setAt}
-        pictures={set.pictures.map(({ alt, large, small }, index) => ({
+        pictures={set.pictures.map(({ alt, medium, large, small }, index) => ({
           // Two pictures on a wall are told apart by a number
           name: names.filter((name) => name === names[index]).length > 1 ? `${names[index]} ${names.slice(0, index + 1).filter((name) => name === names[index]).length}` : names[index]!,
           about: '',
           picture: (
             <a href={large} target="_blank" rel="noreferrer" className={styles.whole} title="Open it large">
-              <img src={large} alt={alt} loading={index === 0 ? undefined : 'lazy'} />
+              <img src={medium} srcSet={`${medium} 800w, ${large} 1600w`} sizes="(min-width: 768px) 55vw, 100vw" alt={alt} {...(index === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
             </a>
           ),
           thumb: <img src={small} alt="" />,

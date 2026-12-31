@@ -1,10 +1,16 @@
 import type { ShouldRevalidateFunctionArgs } from 'react-router';
 import { ShopPage } from '~/components/shop-page';
+import { shopData } from '~/data/index.server';
 import { loadShopPage } from '~/data/shop-page.server';
+import { toCard } from '~/domain/sets';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import type { Route } from './+types/shop';
 
-export const loader = loadShopPage;
+/** The search here finds sets too. The collections hold single posters, so their pages do without. */
+export async function loader() {
+  const [page, sets] = await Promise.all([loadShopPage(), shopData.sets()]);
+  return { ...page, sets: sets.map(toCard) };
+}
 
 /** Search and filters only change what is shown, not what was loaded. */
 export const shouldRevalidate = ({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs) =>

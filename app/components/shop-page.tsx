@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import type { ShopRules } from '~/domain/pricing';
 import { findWallByCode, searchCatalogue } from '~/domain/search';
+import type { SetCard as SetInList } from '~/domain/sets';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { fillWall, slotSizes, type WallTemplate } from '~/domain/walls';
 import { printsOf } from '~/lib/packs';
@@ -11,8 +12,10 @@ import { useHydrated } from '~/lib/use-hydrated';
 import { startingWall, wallLink } from '~/lib/wall-link';
 import { SearchIcon } from './icons';
 import { PackCard } from './pack-card';
+import packStyles from './pack-card.module.css';
 import { PosterFan } from './poster-fan';
 import { PrintGrid } from './print-grid';
+import { SetCard } from './set-card';
 import styles from './shop-page.module.css';
 import { biggestFirst, WallCards } from './wall-cards';
 import { WallRow } from './wall-row';
@@ -21,6 +24,7 @@ interface ShopPageProps {
   products: Product[];
   collections: Collection[];
   walls: WallTemplate[];
+  sets?: SetInList[];
   rules: ShopRules;
   /** The open collection. None on the main shop page. */
   collection?: Collection;
@@ -40,7 +44,7 @@ export function ShopPage(props: ShopPageProps) {
   );
 }
 
-function ShopList({ products, collections, walls, rules, collection, initial }: ShopPageProps & { initial: ShopFilters }) {
+function ShopList({ products, collections, walls, sets = [], rules, collection, initial }: ShopPageProps & { initial: ShopFilters }) {
   const [filters, setFilters] = useState(initial);
   const { query, size } = filters;
   const navigate = useNavigate();
@@ -53,7 +57,9 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   }, [focusSearch]);
 
   const inSize = (product: Product) => size === null || product.sizes.includes(size);
-  const found = searchCatalogue(query, { products, collections, walls });
+  const found = searchCatalogue(query, { products, collections, walls, sets });
+  // Sets come in the sizes they are made of, so a chosen size is about single posters
+  const foundSets = size === null ? found.sets : [];
   const sold = found.products.filter(inSize);
   const shown = collection ? sold.filter((product) => product.collections.includes(collection.slug)) : sold;
   const inside = products.filter((product) => isListed(product) && product.collections.includes(collection?.slug ?? ''));
@@ -74,7 +80,8 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
   const count = [
     found.walls.length > 0 && amount(found.walls.length, found.walls.every(({ pack }) => pack) ? 'pack' : 'wall'),
-    (shown.length > 0 || found.walls.length === 0) &&
+    foundSets.length > 0 && amount(foundSets.length, 'set'),
+    (shown.length > 0 || found.walls.length + foundSets.length === 0) &&
       amount(shown.length, 'poster') + (size ? ` in ${POSTER_LABEL[size]}` : ''),
   ].filter(Boolean);
 
@@ -168,7 +175,7 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
         )}
 
         <p role="status" className={styles.count}>
-          {count.join(' and ')}
+          {count.join(', ').replace(/, ([^,]*)$/, ' and $1')}
           {query.trim() && ` for “${query.trim()}”`}
         </p>
 
@@ -186,9 +193,15 @@ function ShopList({ products, collections, walls, rules, collection, initial }: 
           </ul>
         )}
 
+        {foundSets.length > 0 && (
+          <section aria-label="Split posters and wall collections" className={`${packStyles.cards} ${packStyles.rooms} ${styles.found}`}>
+            {foundSets.map((set) => <SetCard key={set.slug} set={set} />)}
+          </section>
+        )}
+
         {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} first />}
 
-        {shown.length === 0 && found.walls.length === 0 && (
+        {shown.length === 0 && found.walls.length + foundSets.length === 0 && (
           <div className={styles.empty}>
             <h2>Nothing matches.</h2>
             <p>

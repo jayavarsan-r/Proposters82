@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { hangs, isListed, type Product } from '~/domain/catalogue';
 import { countCopies } from '~/domain/photo-prints';
 import type { BagLine } from '~/domain/pricing';
+import type { SetCard } from '~/domain/sets';
 import type { PosterSize } from '~/domain/sizes';
 import { hangsWell, MOST_PRINTS, sizesOf } from '~/domain/arrange';
 import { isSpaceLength, LARGEST_SPACE, SPACES, type Over } from '~/domain/space';
@@ -59,9 +60,12 @@ const posterItemSchema = z.object({
   size: z.enum(['a3', 'a4', 'a6']),
   quantity: z.int().min(1).max(MOST_OF_ONE),
 });
+/** A split poster or a wall collection. */
+const setItemSchema = z.object({ id, kind: z.literal('set'), set: slug, quantity: z.int().min(1).max(MOST_OF_ONE) });
 export const bagItemSchema = z.discriminatedUnion('kind', [
   wallItemSchema,
   posterItemSchema,
+  setItemSchema,
   cardsItemSchema,
   addOnItemSchema,
   stripItemSchema,
@@ -73,13 +77,16 @@ export const bagSchema = z.array(bagItemSchema).max(50);
 export type BagItem = z.infer<typeof bagItemSchema>;
 export type WallItem = z.infer<typeof wallItemSchema>;
 export type PosterItem = z.infer<typeof posterItemSchema>;
-type NewItem = Omit<WallItem, 'id'> | Omit<PosterItem, 'id'> | NewPhotoItem;
+export type SetItem = z.infer<typeof setItemSchema>;
+type NewItem = Omit<WallItem, 'id'> | Omit<PosterItem, 'id'> | Omit<SetItem, 'id'> | NewPhotoItem;
 
 interface Bag {
   items: BagItem[];
   add: (item: NewItem) => void;
   /** Adds prints of one design. The same design in the same size becomes a higher quantity. */
   addPoster: (design: string, size: PosterSize, quantity?: number) => void;
+  /** Adds a set once more. */
+  addSet: (set: string) => void;
   setQuantity: (id: string, quantity: number) => void;
   /** Keeps the item's place in the bag. Adds it if it was removed meanwhile. */
   replace: (id: string, item: NewItem) => void;
@@ -103,6 +110,15 @@ export const useBag = create<Bag>()(
                   same(item) ? { ...item, quantity: limit(item.quantity + quantity) } : item,
                 )
               : [...items, { id: newId(), kind: 'poster', design, size, quantity: limit(quantity) }],
+          };
+        }),
+      addSet: (slug) =>
+        set(({ items }) => {
+          const same = (item: BagItem): item is SetItem => item.kind === 'set' && item.set === slug;
+          return {
+            items: items.some(same)
+              ? items.map((item) => (same(item) ? { ...item, quantity: limit(item.quantity + 1) } : item))
+              : [...items, { id: newId(), kind: 'set', set: slug, quantity: 1 }],
           };
         }),
       setQuantity: (id, quantity) =>
@@ -151,12 +167,18 @@ export interface PosterGroup {
   product: Product;
   line: BagLine;
 }
+export interface SetGroup {
+  kind: 'set';
+  item: SetItem;
+  set: SetCard;
+  line: BagLine;
+}
 export interface PhotoGroup {
   kind: 'photos';
   item: PhotoItem;
   line: BagLine;
 }
-export type BagGroup = WallGroup | PosterGroup | PhotoGroup;
+export type BagGroup = WallGroup | PosterGroup | SetGroup | PhotoGroup;
 
 /**
  * Matches the bag to the catalogue. A wall or design that has gone puts the item in `gone`, and so
@@ -167,6 +189,7 @@ export function readBag(
   items: readonly BagItem[],
   walls: readonly WallTemplate[],
   products: readonly Product[],
+  sets: readonly SetCard[],
 ): { groups: BagGroup[]; gone: BagItem[] } {
   const groups: BagGroup[] = [];
   const gone: BagItem[] = [];
@@ -180,6 +203,12 @@ export function readBag(
       const { size, quantity } = item;
       const product = findPrint(item.design, size);
       if (product && isListed(product)) groups.push({ kind: 'poster', item, product, line: { kind: 'poster', size, quantity, ...(product.prices && { design: product }) } });
+      else gone.push(item);
+      continue;
+    }
+    if (item.kind === 'set') {
+      const set = sets.find(({ slug }) => slug === item.set);
+      if (set) groups.push({ kind: 'set', item, set, line: { kind: 'set', set, quantity: item.quantity } });
       else gone.push(item);
       continue;
     }
@@ -213,7 +242,7 @@ export function readBag(
 /** Prints that are bigger than their file was made for. The shop checks these before printing. */
 export const countEnlarged = (groups: readonly BagGroup[]): number =>
   groups.reduce((total, group) => {
-    if (group.kind === 'photos') return total;
+    if (group.kind === 'photos' || group.kind === 'set') return total;
     if (group.kind === 'poster') {
       return total + (group.product.enlarged?.includes(group.item.size) ? group.item.quantity : 0);
     }
@@ -226,11 +255,13 @@ export const hasPhotos = (items: readonly BagItem[]): boolean =>
   items.some((item) => {
     if (item.kind === 'poster') return cutOf(item.design) !== null;
     if (item.kind === 'wall') return item.designs.some((design) => cutOf(design) !== null);
+    if (item.kind === 'set') return false;
     return photosOf(item).length > 0;
   });
 
 /** The photos an item needs from the photo box. Null stands for a poster whose photo is not there. */
 export function photosFor(item: BagItem, cuts: readonly { id: string; photo: string }[]): (string | null)[] {
+  if (item.kind === 'set') return [];
   if (item.kind !== 'poster' && item.kind !== 'wall') return photosOf(item);
   const designs = item.kind === 'poster' ? [item.design] : item.designs;
   return designs.flatMap((design) => {

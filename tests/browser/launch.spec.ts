@@ -58,7 +58,7 @@ test('an order with the keyboard alone', async ({ page }) => {
 test.describe('at 200% zoom', () => {
   // What a laptop of 1440 px shows then
   test.use({ viewport: { width: 720, height: 450 }, deviceScaleFactor: 2 });
-  for (const path of ['/', '/shop', '/collections/vijay', '/product/cr7', '/wall/pit-lane', '/wall/empty', '/packs', '/splits', '/customize/prints', '/cart', '/returns']) {
+  for (const path of ['/', '/shop', '/collections/vijay', '/product/cr7', '/wall/pit-lane', '/wall/empty', '/packs', '/splits', '/sets', '/sets/sample-garage-wall', '/customize/prints', '/cart', '/returns']) {
     test(`${path} fits and can be read`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path, { waitUntil: 'networkidle' });
@@ -110,7 +110,7 @@ test.describe('with long Tamil names', () => {
   test.use({ viewport: { width: 360, height: 800 } });
   // The second word is longer than most, and cannot be broken at a space
   const LONG = 'தளபதி பிறந்தநாள்கொண்டாட்டச்சுவரொட்டி சிறப்புத் தொகுப்பு';
-  for (const path of ['/', '/shop', '/collections', '/product/cr7', '/wall/pit-lane', '/packs', '/splits', '/wall', '/cart']) {
+  for (const path of ['/', '/shop', '/collections', '/product/cr7', '/wall/pit-lane', '/packs', '/splits', '/sets', '/sets/sample-garage-wall', '/wall', '/cart']) {
     test(`${path} keeps its layout`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       if (path === '/cart') {

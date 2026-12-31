@@ -126,7 +126,8 @@ test('a new design is checked, published and told to the shop', async ({ page })
   await expect(page.getByRole('button', { name: 'Put it back in the shop' })).toBeVisible();
 });
 
-test('drafts of split posters and collections can be looked at', async ({ page }) => {
+test('split posters and collections are priced and published', async ({ page }) => {
+  test.setTimeout(150_000);
   const [id, picture, name] = [randomUUID(), `${randomUUID()}.webp`, `Harbour ${randomUUID().slice(0, 6)}`];
   await sql(`insert into public.bundles (id, kind, slug, sku, title, description, category, tier, configuration, width, height, a4, a6, pictures)
     values ($1::uuid, 'collection', $2, $2, $3, 'Boats at night', 'Travel', 'mini', 'Centre: 2 x A4 (1 x 2)', 76700, 50700, 4, 2, $4::jsonb)`,
@@ -136,7 +137,7 @@ test('drafts of split posters and collections can be looked at', async ({ page }
   await page.getByRole('button', { name: /^Wall collections/ }).click();
   await page.getByRole('link', { name: new RegExp(name) }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-  for (const text of ['Travel, wall collection, mini', '4 × A4', 'One centre picture on 2 A4 sheets', '2 A4 posters around it', '76.7 × 50.7 cm on the wall', 'No price yet']) await expect(page.getByText(text)).toBeVisible();
+  for (const text of ['Travel, wall collection, mini', '4 × A4', 'One centre picture on 2 A4 sheets', '2 A4 posters around it', '76.7 × 50.7 cm on the wall', 'No price yet', '0 of 6 are known']) await expect(page.getByText(text)).toBeVisible();
   // One picture at a time. The guide opens by its small copy, and from the text about placing it
   const guide = page.getByRole('img', { name: `${name}, how to place it` });
   const thumbs = page.getByRole('group', { name: 'Choose a picture' }).getByRole('button');
@@ -147,7 +148,58 @@ test('drafts of split posters and collections can be looked at', async ({ page }
   await thumbs.first().click();
   await expect(thumbs.first()).toHaveAttribute('aria-pressed', 'true');
   await checkScreen(page, 'one set');
+
+  // No price, no shop
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('Give it a price first.')).toBeVisible();
+  await page.getByLabel('Price', { exact: true }).fill('329');
+  await page.getByRole('button', { name: 'Save price' }).click();
+  await expect(page.getByText('₹329').first()).toBeVisible();
+  await page.goto('/admin/sets');
+  await page.getByText('Prices by size').click();
+  await page.getByRole('textbox', { name: 'Wall collection, Mini: 4 A4 and 2 A6 prints' }).fill('339');
+  await page.getByRole('button', { name: 'Save the price of Wall collection, Mini: 4 A4 and 2 A6 prints' }).click();
+  await expect.poll(async () => (await sql<{ price: number }>('select price from public.bundles where id = $1::uuid', [id]))[0]!.price).toBe(33900);
+  await checkScreen(page, 'the prices of sets');
+  await page.getByRole('button', { name: 'Publish the draft with a price' }).click();
+  await expect.poll(async () => (await sql<{ status: string }>('select status from public.bundles where id = $1::uuid', [id]))[0]!.status).toBe('published');
+
+  // The shop reads it again within a minute. A page that nobody opened yet is made now.
+  await expect(async () => {
+    await page.goto(`/sets/${id}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name, { timeout: 500 });
+  }).toPass({ timeout: 75_000 });
+  await expect(page.getByRole('main').getByRole('button', { name: /^Add to bag ₹339/ })).toBeVisible();
+
+  await page.goto(`/admin/sets/${id}`);
+  await page.getByRole('button', { name: 'Take out of the shop' }).click();
+  await expect(page.getByRole('button', { name: 'Back to draft' })).toBeVisible();
   await sql('delete from public.bundles where id = $1::uuid', [id]);
+});
+
+test('a set goes from the shop to the print plan', async ({ page }) => {
+  test.setTimeout(60_000);
+  const name = 'Sample Harbour - 4 Sheet Split Poster (A4)';
+  await page.goto('/splits');
+  await page.getByRole('article', { name: 'Sample Harbour' }).getByRole('button', { name: /^Add to bag/ }).click();
+  await page.getByRole('article', { name: 'Sample Harbour' }).getByRole('link', { name: 'Go to bag' }).click();
+  await expect(page.getByRole('link', { name })).toBeVisible();
+  await fillForm(page, { pickup: true });
+  await orderButton(page).click();
+  await saved(page);
+  const reference = await referenceOn(page);
+
+  await openPortal(page, `/admin/orders/${reference}`);
+  await expect(page.getByRole('heading', { name: `1 × ${name}` })).toBeVisible();
+  await expect(page.getByText('4 A4 prints, 42 × 59.4 cm on the wall')).toBeVisible();
+  const picture = page.locator('article img[src*="/design-pictures/"]').first();
+  expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  await checkScreen(page, 'an order with a set');
+  await sql(`update public.orders set payment = 'paid', stage = 'confirmed' where reference = $1`, [reference]);
+  // Without its files the planner says so, and leaves no sheet out
+  await page.goto('/admin/print');
+  await expect(page.getByText(/4 (pieces|prints)/).first()).toBeVisible();
+  await expect(page.getByText(/No print file is known/).first()).toBeVisible();
 });
 
 test('a wall is built, published twice, and refused while it is out of line', async ({ page }) => {
