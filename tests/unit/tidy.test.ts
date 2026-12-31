@@ -119,7 +119,7 @@ describe('walls and combo packs', () => {
     for (const pack of demoWalls.filter((wall) => wall.pack)) {
       const choices = packChoices(pack, printsOf(pack, demoProducts), demoRules);
       for (const { size, price } of choices) {
-        const { groups, gone } = readBag([{ id: 'a', ...toBagItem(pack, packWall(pack, size)) }], demoWalls, demoProducts);
+        const { groups, gone } = readBag([{ id: 'a', ...toBagItem(pack, packWall(pack, size)) }], demoWalls, demoProducts, []);
         expect(gone).toEqual([]);
         const [group] = groups;
         if (group?.line.kind !== 'wall') throw new Error('Not a wall');
@@ -133,7 +133,7 @@ describe('walls and combo packs', () => {
   it('count the prints that need a look before printing', () => {
     const hitman = demoWalls.find(({ slug }) => slug === 'hitman-45')!;
     const enlarged = (size: 'a4' | null) =>
-      countEnlarged(readBag([{ id: 'a', ...toBagItem(hitman, packWall(hitman, size)) }], demoWalls, demoProducts).groups);
+      countEnlarged(readBag([{ id: 'a', ...toBagItem(hitman, packWall(hitman, size)) }], demoWalls, demoProducts, []).groups);
     expect([enlarged(null), enlarged('a4')]).toEqual([0, 6]);
   });
 
@@ -163,6 +163,6 @@ describe('walls and combo packs', () => {
     // Six of The Big Picture, and those of splits.json
     expect(sheets).toHaveLength(6 + splits.reduce((total, { columns, rows }) => total + columns * rows, 0));
     const alone = { id: 'a', kind: 'poster' as const, design: sheets[0]!.slug, size: 'a4' as const, quantity: 1 };
-    expect(readBag([alone], demoWalls, demoProducts).gone).toEqual([alone]);
+    expect(readBag([alone], demoWalls, demoProducts, []).gone).toEqual([alone]);
   });
 });

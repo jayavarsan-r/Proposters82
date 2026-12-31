@@ -5,7 +5,7 @@ const paths = (folder: string, items: readonly { slug: string }[]) => items.map(
 
 /** Every page that search engines may show. */
 export async function publicPages(shop: ShopData): Promise<string[]> {
-  const [collections, products, walls] = await Promise.all([shop.collections(), shop.products(), shop.walls()]);
+  const [collections, products, walls, sets] = await Promise.all([shop.collections(), shop.products(), shop.walls(), shop.sets()]);
   return [
     '/',
     '/shop',
@@ -15,6 +15,8 @@ export async function publicPages(shop: ShopData): Promise<string[]> {
     ...paths('product', products.filter(isListed)),
     '/packs',
     '/splits',
+    '/sets',
+    ...paths('sets', sets),
     '/wall',
     ...paths('wall', walls),
     '/wall/empty',

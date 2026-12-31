@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { data, Link } from 'react-router';
 import { z } from 'zod';
+import { Act, Rupees } from '~/components/portal/act';
 import { ShopTabs } from '~/components/portal/frame';
 import styles from '~/components/portal/sets.module.css';
+import { bundlePictures, bundleSchema } from '~/data/bundles';
 import { formatRupees } from '~/domain/money';
-import { bundlePicture, bundleSchema, KIND_LABEL, kindOf, sheetsText } from '~/owner/bundles';
+import { KIND_LABEL, kindOf, sheetsText } from '~/domain/sets';
 import { STATUS_LABEL } from '~/owner/designs';
-import { ask } from '~/owner/portal.server';
+import { answer, ask, jsonOf, maybeRupees, readFields, refuse, tell } from '~/owner/portal.server';
 import { requireOwner } from '~/owner/session.server';
 import type { Route } from './+types/admin.sets';
 
@@ -17,17 +19,38 @@ export async function loader({ request }: Route.LoaderArgs) {
     {
       sets: bundles.map(({ id, kind, tier, title, sku, category, sheets, pictures, price, status }) => ({
         id, kind, title, sku, category, price, status, kindText: kindOf({ kind, tier }), sheets: sheetsText({ sheets }),
-        picture: bundlePicture(pictures[0]!.picture, 400, owner.supabase.pictures.address),
+        picture: bundlePictures(pictures.slice(0, 1), owner.supabase.pictures.address)[0]!.small,
       })),
     },
     { headers: owner.headers },
   );
 }
 
+const WORDS = { noPrice: 'Give it a price first.', inShop: 'It is in the shop, so it needs a price.' };
+
+/** Here for many sets, and on the page of one. */
+export async function action({ request }: Route.ActionArgs) {
+  const owner = await requireOwner(request);
+  const form = await request.formData();
+  const ids = jsonOf(z.array(z.uuid()).min(1));
+  if (form.get('do') === 'price') {
+    const { fields, problem } = readFields(form, { ids, price: maybeRupees });
+    if (problem !== null) return refuse(owner, problem);
+    if (fields.price === 0) return refuse(owner, 'Type a price above ₹0.');
+    return answer(owner, await tell(owner, 'price_bundles', { p_ids: fields.ids, p_price: fields.price }), WORDS);
+  }
+  const { fields, problem } = readFields(form, { ids, do: z.enum(['published', 'archived', 'draft']) });
+  if (problem !== null) return refuse(owner, problem);
+  return answer(owner, await tell(owner, 'set_bundle_status', { p_ids: fields.ids, p_status: fields.do }), WORDS);
+}
+
+type Shown = Route.ComponentProps['loaderData']['sets'][number];
 const KINDS = [null, 'split', 'collection'] as const;
 
 export default function AdminSets({ loaderData: { sets } }: Route.ComponentProps) {
   const [kind, setKind] = useState<(typeof KINDS)[number]>(null);
+  const shown = sets.filter((set) => !kind || set.kind === kind);
+  const ready = shown.filter(({ status, price }) => status === 'draft' && price !== null);
   return (
     <>
       <ShopTabs />
@@ -41,8 +64,19 @@ export default function AdminSets({ loaderData: { sets } }: Route.ComponentProps
           ))}
         </div>
       )}
+      {shown.length > 0 && <Prices sets={shown} />}
+      {ready.length > 0 && (
+        <Act what="published" className={styles.publish}>
+          {(busy) => (
+            <>
+              <input type="hidden" name="ids" value={JSON.stringify(ready.map(({ id }) => id))} />
+              <button type="submit" className="button" disabled={busy}>{ready.length === 1 ? 'Publish the draft with a price' : `Publish all ${ready.length} drafts with a price`}</button>
+            </>
+          )}
+        </Act>
+      )}
       <ul className={styles.grid}>
-        {sets.filter((set) => !kind || set.kind === kind).map(({ id, title, sku, category, price, status, kindText, sheets, picture }) => (
+        {shown.map(({ id, title, sku, category, price, status, kindText, sheets, picture }) => (
           <li key={id} data-off={status === 'archived' || undefined}>
             <Link to={`/admin/sets/${id}`}>
               <span className={styles.picture}><img src={picture} alt="" loading="lazy" /></span>
@@ -55,5 +89,38 @@ export default function AdminSets({ loaderData: { sets } }: Route.ComponentProps
         ))}
       </ul>
     </>
+  );
+}
+
+/** Sets of the same make cost the same, so one line prices them all. */
+function Prices({ sets }: { sets: readonly Shown[] }) {
+  const makes = new Map<string, Shown[]>();
+  for (const set of sets) {
+    const make = `${set.kindText}: ${set.sheets}`;
+    makes.set(make, [...(makes.get(make) ?? []), set]);
+  }
+  return (
+    <details className={styles.prices}>
+      <summary>Prices by size</summary>
+      <ul>
+        {[...makes].toSorted(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([make, same]) => {
+          const prices = [...new Set(same.map(({ price }) => price))];
+          const key = same[0]!.id;
+          return (
+            <li key={`${make} ${prices.join()}`}>
+              <Act what="price" done="Saved." className={styles.price}>
+                {(busy) => (
+                  <>
+                    <input type="hidden" name="ids" value={JSON.stringify(same.map(({ id }) => id))} />
+                    <Rupees id={`price-${key}`} name="price" label={make} help={`${same.length} ${same.length === 1 ? 'set' : 'sets'}${prices.length > 1 ? ', with different prices now' : ''}`} value={prices.length === 1 ? prices[0]! : null} />
+                    <button type="submit" className="button button-quiet" disabled={busy} aria-label={`Save the price of ${make}`}>Save</button>
+                  </>
+                )}
+              </Act>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

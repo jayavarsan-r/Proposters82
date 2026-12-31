@@ -440,3 +440,16 @@ Choices that are hard to change later.
 - Its web copies take about 316 MB of the 900 MB at which the shop stops taking customer photos.
 - On 31 December 2026 the owner also asked for the guide with a number on each sheet as the last picture, and for the layout of a poster's page.
   The guides were drawn for the print shop too: their small print names `Print-Files` and `Components.csv`. The page says the steps in its own words.
+
+## 56. Sets are sold whole, at one price
+
+- **Choice:** the owner asked on 1 January 2027 to price the 90 bundles and put them in the shop. A set in the bag is its address and a number.
+  Its price is its own, never the sum of its sheets, and nobody changes what is in it. Its A6 prints do not count for the fewest A6 pieces.
+- The prices follow the make: all sets with the same sheets cost the same. The portal sets them by make, under Sets.
+- `shop_bundles()` is apart from `shop_catalogue()`, so pages without sets do not load them.
+- An order keeps the sheets, the size and the price of a set as they were. Its picture and its print files come from the bundle, by its code,
+  so never delete a bundle that was ordered. Archive it.
+- `bundle_files` has the name, the size and the SHA-256 of each sheet's file. The files stay on the owner's computer. A sheet without a known
+  file is still in the print plan, so a paid order never prints short.
+- `/splits` shows the splits of decision 54 and those of the catalogue in one list. `/sets` has the wall collections, and every set has its page there.
+- **Rejected:** letting customers swap sheets. The pictures of a set show exactly what is in it, and `/wall` is there for a wall of one's own.

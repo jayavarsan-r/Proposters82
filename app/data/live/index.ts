@@ -4,6 +4,7 @@ import type { WallTemplate } from '~/domain/walls';
 import type { Supabase } from '~/supabase/client.server';
 import { POLICY_NAMES } from '../../domain/policies';
 import { GAPS } from '../../domain/walls';
+import { bundlePictures, shopBundleSchema } from '../bundles';
 import { wallPreview, withPictures } from '../pictures';
 import type { ShopData } from '../shop-data';
 
@@ -98,6 +99,11 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
     };
   }, keepFor);
 
+  const sets = remember(async () => {
+    const bundles = z.array(shopBundleSchema).parse(await supabase.asVisitor('shop_bundles'));
+    return bundles.map(({ pictures, ...set }) => ({ ...set, pictures: bundlePictures(pictures, supabase.pictures.address) }));
+  }, keepFor);
+
   const settings = remember(async () => {
     const answer = await supabase.asServer('shop_settings');
     if (answer === null) throw new Error('The database is empty. Run "npm run fill-database" first.');
@@ -109,6 +115,7 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
     products: async () => (await catalogue()).products,
     walls: async () => (await catalogue()).walls,
     olderWalls: async () => (await catalogue()).olderWalls,
+    sets,
     rules: async () => (await settings()).rules,
     stall: async () => {
       const { stallAddress, stallHours } = await settings();

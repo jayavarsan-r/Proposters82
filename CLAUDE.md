@@ -10,7 +10,7 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 ## Current stage
 
 All eight stages and the split posters (decision 54) are in `main`. The shop runs on Vercel for the owner's own test, behind Vercel's login: free while only the
-owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the ten migrations up to `20261231110000_bundle_pictures.sql` and the catalogue since
+owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the eleven migrations up to `20270101090000_sell_bundles.sql` and the catalogue since
 30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
@@ -24,7 +24,7 @@ The owner merges.
 | `npm run try:live` | The live shop and portal on this computer, without accounts, with seven made-up orders, http://localhost:3100. `-- --phone` opens it to phones, `-- --dev` runs from the source |
 | `npm run dev:live`, `build:live`, `start:live` | The live shop with the keys in `.env` |
 | `npm run fill-database`, `import-pins`, `add-owner`, `check-live`, `restore-backup` | Set the live shop up. Steps in `docs/live-setup.md` |
-| `npm run upload-catalogue` | Counts the owner's catalogue in `../Poster-Catalogue` and uploads nothing. `-- --upload` with codes, or `all`, makes drafts. `-- --pictures` adds a picture that is new in its list `PICTURES` to the drafts (needs Python and Pillow) |
+| `npm run upload-catalogue` | Counts the owner's catalogue in `../Poster-Catalogue` and uploads nothing. `-- --upload` with codes, or `all`, makes drafts. `-- --pictures` adds a picture that is new in its list `PICTURES` to the drafts (needs Python and Pillow). `-- --print-files` sends the names and fingerprints of the sets' print files, never a file |
 | `npm run print-files` | Full-size files for the planner, from `design/` into `print-files/` (ignored by Git). Slugs after `--` make only those |
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit and database tests |
 | `npm run import-designs` | Web copies of new files in `design/` (needs Python and Pillow). Add the line in `designs.ts` first |
@@ -52,9 +52,11 @@ The owner merges.
 - A combo pack is a ready wall with `pack: true` (`app/data/demo/shop.ts`, helpers in `app/lib/packs.ts`).
 - A split poster is a pack whose prints are all sheets of one picture (`isSplit()`). Its line is in `app/data/demo/splits.json`, its file in
   `design/`, and it is shown on `/splits`, not with the combo packs. Only pictures made for several sheets: never cut up a single poster.
-- A split poster or wall collection from the owner's catalogue is a `bundle` (`app/owner/bundles.ts`, table `bundles`), not a wall: it has several photos
-  of the whole and may use sheets on their side. It has no price until the owner sets one, and is shown only in the portal, under Sets.
-  `SetListing` is its listing, laid out like the page of a poster, for the shop's pages to use later. Both share `PhotoGallery`.
+- A split poster or wall collection from the owner's catalogue is a set: `ShopSet` in `app/domain/sets.ts`, `app/data/bundles.ts`, table `bundles`. It is no wall:
+  it has several photos of the whole and may use sheets on their side. It is sold whole at its own price, on `/sets/…`, and listed on `/sets` or `/splits`.
+  Lists, search and the bag take `toCard()`, which is smaller. `SetListing` is its page in the shop and in the portal. The demo has four made-up ones.
+- A set is published only with a price. Never delete one that was ordered: the order finds its picture and print files by its code. Archive it.
+- `npm run upload-catalogue -- --print-files` tells the planner the file of every sheet (`bundle_files`). A sheet without one stays in the print plan and is said.
 - `scripts/live/upload-catalogue.py` sends web copies of the pictures named in it, never a print master, and makes drafts only.
   The catalogue and its list are never changed. Its log is in `../Poster-Upload`.
 - Rooms are photos with a measured wall (`app/lib/rooms.ts`), so prints on them are to scale. Sources and
@@ -81,7 +83,7 @@ The owner merges.
   project's Environment Variables.
 - The database is reached only through the SQL functions in `supabase/migrations`, called from
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
-  test in `tests/database/`. Never edit a migration that is in use, which all up to `20261231110000_bundle_pictures.sql` are: add one.
+  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101090000_sell_bundles.sql` are: add one.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
 - A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
   and `tidy_up` deletes it at the same times as the photos.
@@ -129,8 +131,11 @@ The owner merges.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.
-- Bundles cannot be priced, published or bought yet. The pages for that are not written.
-- All 90 bundles are in the real project as drafts, and one single poster of the catalogue, IND-A4-145. The other 785 wait until this change is deployed.
+- All 90 sets are priced and published in the real project since 1 January 2027, and their 614 print files are known to the planner. One single poster of the
+  catalogue, IND-A4-145, is there as a draft. The other 785 are not uploaded.
+- The bag page is made in the build, so a set that was published since is "no longer sold" in the bag until "Update the shop". The same goes for posters.
+- The guide pictures of the sets still show the small print for the print shop (`Print-Files`, `Components.csv`).
+- 23 of the 45 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
 - The catalogue has 26 categories that the shop does not. Deploy `publicPages()` of this change before they are added: before it, a build stops at an empty collection.
 - Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
 - CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.

@@ -6,11 +6,13 @@ import packStyles from '~/components/pack-card.module.css';
 import { PhotoStudio } from '~/components/photo-studio';
 import { PrintGrid } from '~/components/print-grid';
 import { RealSizes } from '~/components/real-sizes';
+import { SetCard } from '~/components/set-card';
 import { ShopFacts } from '~/components/shop-facts';
 import { WallDemo } from '~/components/wall-demo';
 import { shopData } from '~/data/index.server';
 import { hangs, isListed, visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
+import { toCard } from '~/domain/sets';
 import type { PosterSize } from '~/domain/sizes';
 import { isSplit } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
@@ -37,8 +39,9 @@ const FACT_PRINTS = [
 const FACT_A6 = ['joker', 'hulk', 'winter-is-coming'];
 
 export async function loader() {
-  const [walls, all, collections, rules, stall] = await Promise.all([
+  const [walls, sets, all, collections, rules, stall] = await Promise.all([
     shopData.walls(),
+    shopData.sets(),
     shopData.products(),
     shopData.collections(),
     shopData.rules(),
@@ -61,8 +64,12 @@ export async function loader() {
   // One pack of each theme, so the row shows the range
   const packs = walls.filter((wall) => wall.pack && !isSplit(wall, all));
   const firstPacks = packs.filter((pack, at) => packs.findIndex(({ theme }) => theme === pack.theme) === at).slice(0, 4);
+  // One of each theme here too, the small and cheap ones first
+  const wallSets = sets.filter(({ kind }) => kind === 'collection').toSorted((a, b) => a.price - b.price);
   return {
     heroThemes,
+    sets: wallSets.filter((set, at) => wallSets.findIndex(({ category }) => category === set.category) === at).slice(0, 3).map(toCard),
+    setCount: wallSets.length,
     packs: firstPacks,
     packPrints: all.filter(({ slug }) => firstPacks.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),
     packCount: packs.length,
@@ -95,7 +102,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { heroThemes, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeSamples, rules, stall } = loaderData;
+  const { heroThemes, sets, setCount, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeSamples, rules, stall } = loaderData;
   return (
     <main>
       <HeroWall themes={heroThemes}>
@@ -136,6 +143,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </section>
+
+      {sets.length > 0 && (
+        <section className={`section ${styles.tight}`} aria-labelledby="sets-title">
+          <div>
+            <div className="heading">
+              <h2 id="sets-title">Wall collections</h2>
+              <Link to="/sets" className="button button-quiet">
+                All {setCount} collections
+              </Link>
+              <p>A whole wall at one price: a big picture in the middle, matching posters around it, and a guide to hang them.</p>
+            </div>
+            <div className={`${packStyles.cards} ${packStyles.rooms} ${packStyles.rail}`}>
+              {sets.map((set) => <SetCard key={set.slug} set={set} />)}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className={`section ${styles.tight}`} aria-labelledby="collections-title">
         <div>

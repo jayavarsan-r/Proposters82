@@ -25,8 +25,9 @@ interface SiteHeaderProps {
 const PAGES = [
   { to: '/packs', label: 'Combo packs', short: 'Packs' },
   { to: '/splits', label: 'Split posters', short: 'Splits' },
+  { to: '/sets', label: 'Wall collections', short: 'Sets' },
   { to: '/wall', label: 'Walls' },
-  { to: '/customize', label: 'Your photos' },
+  { to: '/customize', label: 'Your photos', short: 'Photos' },
 ];
 const POSTER_PAGES = /^\/(shop|collections|product)(\/|$)/;
 
@@ -125,7 +126,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
           )}
           {PAGES.map(({ to, label, short }) => (
             <NavLink key={to} to={to}>
-              {/* On a tablet the menu has room for the short names only */}
+              {/* Only a wide screen has room for the long names */}
               <span className={short && styles.long}>{label}</span>
               {short && <span className={styles.short}>{short}</span>}
             </NavLink>

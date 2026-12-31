@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { data, Link } from 'react-router';
+import packStyles from '~/components/pack-card.module.css';
+import { SetCard } from '~/components/set-card';
+import { SetListing } from '~/components/set-listing';
+import { shopData } from '~/data/index.server';
+import { formatRupees } from '~/domain/money';
+import { quoteBag } from '~/domain/pricing';
+import { setsLike, sheetsText, toCard } from '~/domain/sets';
+import { formatSizeCm } from '~/domain/units';
+import { MOST_OF_ONE, useBag } from '~/lib/bag';
+import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import type { Route } from './+types/set';
+import page from './product.module.css';
+
+export async function loader({ params }: Route.LoaderArgs) {
+  const [sets, rules] = await Promise.all([shopData.sets(), shopData.rules()]);
+  const set = sets.find(({ slug }) => slug === params.slug);
+  if (!set) throw data(null, { status: 404 });
+  return { set, more: setsLike(set, sets).slice(0, 3).map(toCard), rules };
+}
+
+export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
+  if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
+  const { set } = loaderData;
+  return pageMeta({
+    title: set.title,
+    description: `${set.description} ${sheetsText(set)}, ${formatSizeCm(set)} on the wall. ${formatRupees(set.price)}. Printed in Tamil Nadu.`,
+    image: set.pictures[0]!.medium,
+    siteUrl: findSiteUrl(matches),
+  });
+};
+
+export default function SetPage({ loaderData: { set, more, rules } }: Route.ComponentProps) {
+  const list = set.kind === 'split' ? { to: '/splits', name: 'All split posters' } : { to: '/sets', name: 'All wall collections' };
+  return (
+    <main>
+      <SetListing key={set.slug} set={set} rules={rules}>
+        <AddSet set={set} rules={rules} />
+      </SetListing>
+      {more.length > 0 && (
+        <section className="section" aria-labelledby="more-title">
+          <div>
+            <div className={page.moreHeading}>
+              <h2 id="more-title">More like this</h2>
+              <Link to={list.to} className="text-link">{list.name}</Link>
+            </div>
+            <div className={`${packStyles.cards} ${packStyles.rooms}`}>
+              {more.map((other) => <SetCard key={other.slug} set={other} />)}
+            </div>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function AddSet({ set, rules }: Pick<Route.ComponentProps['loaderData'], 'set' | 'rules'>) {
+  const [added, setAdded] = useState(false);
+  const { items, addSet } = useBag();
+  const inBag = items.find((item) => item.kind === 'set' && item.set === set.slug);
+  const quantity = inBag?.kind === 'set' ? inBag.quantity : 0;
+  const full = quantity >= MOST_OF_ONE;
+  // Said before the bag says it: a small set alone is under the least that we deliver
+  const alone = quoteBag([{ kind: 'set', set, quantity: 1 }], 'delivery', rules).blockers.some(({ reason }) => reason === 'belowMinimumOrder');
+  return (
+    <>
+      <button type="button" className={`button ${page.add}`} disabled={full} onClick={() => { addSet(set.slug); setAdded(true); }}>
+        Add to bag <span>{formatRupees(set.price)}</span>
+      </button>
+      <div className={page.after}>
+        <p role="status">
+          {added ? `${quantity > 1 ? `${quantity} × ` : ''}${set.title} in your bag.${full ? ' That is the most of one set we take online.' : ''}`
+            : alone && `We deliver from ${formatRupees(rules.delivery.minimumOrder)}. Add something to it, or pick it up at our stall.`}
+        </p>
+        {added && <div><Link to="/cart" className="text-link">Go to bag</Link></div>}
+      </div>
+    </>
+  );
+}

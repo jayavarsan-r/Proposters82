@@ -5,7 +5,7 @@ import { liveShopData } from '~/data/live';
 import { publicPages } from '~/data/public-pages';
 import { rupees } from '~/domain/money';
 import { ORDER_STAGES, stageProblem, type OrderState } from '~/domain/order-stage';
-import { bundleSchema } from '~/owner/bundles';
+import { bundleSchema } from '~/data/bundles';
 import { runDailyJob, saveBackup } from '~/owner/daily.server';
 import type { Claims } from '../stand-in/database';
 import { catalogue, FOUR, openShop, photo, request, withFour, type Shop } from './help';
@@ -437,6 +437,55 @@ describe('the daily job', () => {
     expect(await shop.supabase.asServer('set_bundle_pictures', { p_bundles: [{ id: split, pictures: pictures.slice(0, 1) }] })).toEqual([]);
     await expect(shop.rows(`update public.bundles set status = 'published'`)).rejects.toThrow('check constraint');
     expect(await shop.supabase.asServer('make_backup')).toMatchObject({ tables: { bundles: [{ id: split }] } });
+    await shop.rows('delete from public.bundles');
+  });
+
+  it('sells a set at its price, from the portal to the printer', async () => {
+    const [split, wall] = [randomUUID(), randomUUID()];
+    const picture = `${randomUUID()}.webp`;
+    const words = { description: 'Boats at night', searchWords: ['boats'], category: 'Travel', configuration: '', width: 42000, height: 59400, pictures: [{ picture, alt: 'Boats' }] };
+    await shop.supabase.asServer('add_drafts', { p_drafts: { bundles: [
+      { ...words, id: split, kind: 'split', slug: 'boats-split', sku: 'SPL-1', title: 'Boats', tier: null, a3: 0, a4: 2, a6: 0 },
+      { ...words, id: wall, kind: 'collection', slug: 'boats-wall', sku: 'COL-1', title: 'Harbour', tier: 'mini', a3: 0, a4: 4, a6: 2 },
+    ] } });
+    const inShop = () => liveShopData(shop.supabase, 0).sets();
+    const publish = (ids: string[], status = 'published') => portal('set_bundle_status', { p_ids: ids, p_status: status });
+
+    // Nothing without a price, and all or none
+    expect(await portal('price_bundles', { p_ids: [split], p_price: 14900 })).toBeNull();
+    expect(await publish([split, wall])).toBe('noPrice');
+    expect(await inShop()).toEqual([]);
+    expect(await publish([split])).toBeNull();
+    expect(await inShop()).toMatchObject([{ slug: 'boats-split', price: 14900, sheets: { a3: 0, a4: 2, a6: 0 }, pictures: [{ alt: 'Boats', small: expect.stringContaining('/400.webp') }] }]);
+    expect(await publicPages(liveShopData(shop.supabase, 0))).toContain('/sets/boats-split');
+    expect(await portal('price_bundles', { p_ids: [split], p_price: null })).toBe('inShop');
+    // An owner who looks at the shop sees no draft in it
+    expect(await portal('shop_bundles')).toHaveLength(1);
+
+    const file = (place: number, size: string) => ({ place, size, title: `Sheet ${place}`, name: `Boats/0${place}.png`, bytes: 10 * place, sha256: String(place).repeat(64), width: 2480, height: 3508 });
+    const files = { id: split, files: [file(1, 'a4'), file(2, 'a4')] };
+    expect(await shop.supabase.asServer('set_bundle_files', { p_bundles: [{ id: split, files: [file(9, 'a3')] }] })).toEqual([split]);
+    expect(await shop.supabase.asServer('set_bundle_files', { p_bundles: [files, { id: randomUUID(), files: [file(1, 'a4')] }] })).toEqual([split]);
+    expect(z.array(bundleSchema).parse(await portal('all_bundles')).map(({ sku, printFiles }) => [sku, printFiles])).toEqual([['SPL-1', 2], ['COL-1', 0]]);
+
+    const two = { id: 's', kind: 'set' as const, set: 'boats-split', quantity: 2 };
+    expect(await shop.start(request({ items: [two], shownTotal: 1 }))).toMatchObject({ status: 'priceChanged', quote: { knownTotal: rupees(298 + 49) } });
+    expect(await shop.start(request({ items: [{ ...two, set: 'boats-wall' }], shownTotal: 1 }))).toMatchObject({ status: 'refused' });
+    const reference = await shop.order(request({ items: [two], shownTotal: rupees(298 + 49) }));
+    // The order keeps its price and its sheets when the shop changes
+    await portal('price_bundles', { p_ids: [split], p_price: 19900 });
+    const { id, total, items } = await read(reference);
+    expect(items).toMatchObject([{ kind: 'set', sku: 'SPL-1', title: 'Boats', quantity: 2, price: 29800, picture, details: { slug: 'boats-split', a4: 2, width: 42000 } }]);
+    expect(await portal('find_orders', { p_search: reference })).toMatchObject({ orders: [{ pieces: 4, pictures: [picture] }] });
+
+    expect(await portal('print_queue')).toMatchObject({ orders: [], setFiles: [] });
+    await pay(id, total);
+    expect(await portal('print_queue')).toMatchObject({ orders: [{ reference }], files: [], setFiles: [{ sku: 'SPL-1', place: 1, size: 'a4', name: 'Boats/01.png' }, { place: 2 }] });
+
+    expect(await publish([split], 'archived')).toBeNull();
+    expect(await inShop()).toEqual([]);
+    expect(await shop.supabase.asServer('make_backup')).toMatchObject({ tables: { bundle_files: [{ place: 1 }, { place: 2 }] } });
+    await shop.rows('delete from public.bundles');
   });
 
   it('makes a backup that an empty shop can take back', async () => {

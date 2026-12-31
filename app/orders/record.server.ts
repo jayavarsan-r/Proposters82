@@ -23,7 +23,7 @@ interface ItemRow {
   id: string;
   wall_id: string | null;
   place: number;
-  kind: 'poster' | 'cards' | 'addOn' | 'strip' | 'calendar' | 'request';
+  kind: 'poster' | 'cards' | 'addOn' | 'strip' | 'calendar' | 'request' | 'set';
   quantity: number;
   price: number | null;
   size: PosterSize | null;
@@ -122,6 +122,12 @@ export function writeRecord(
     const price = quoteBag([group.line], 'pickup', rules).prints;
     if (group.kind === 'poster') {
       addPoster(group.product, group.item.size, { place, quantity: group.item.quantity, price });
+      continue;
+    }
+    if (group.kind === 'set') {
+      // What it was made of, so the order stays readable when the shop changes it
+      const { slug, sku, title, kind, tier, sheets, width, height } = group.set;
+      addItem({ place, kind: 'set', title, sku, quantity: group.item.quantity, price, details: { slug, kind, tier, ...sheets, width, height } });
       continue;
     }
     const { item } = group;

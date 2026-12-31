@@ -55,7 +55,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 
 @media (min-width: 768px) {
   .header { position: sticky; top: 0; }
-  .bar { height: 58px; max-width: 1180px; margin-inline: auto; padding: 0 7px 0 20px; }
+  .bar { height: 58px; max-width: 1240px; margin-inline: auto; padding: 0 7px 0 20px; }
   .wordmark { font-size: 25px; }
   .mark { width: 30px; height: 30px; }
   .menuButton, .sheet { display: none; }
@@ -75,7 +75,7 @@ html:has(.sheet[open]) { overflow: hidden; }
   .search:hover { background: rgb(13 13 14 / 0.07); color: var(--ink); }
   .search span { display: none; }
 
-  .drop { position: absolute; inset: calc(100% - var(--header) + var(--inset) + 66px) calc(var(--inset) + 8px) auto; display: block; max-width: 1180px; margin-inline: auto; padding-top: 10px; visibility: hidden; opacity: 0; transition: opacity 180ms, visibility 0s 180ms; }
+  .drop { position: absolute; inset: calc(100% - var(--header) + var(--inset) + 66px) calc(var(--inset) + 8px) auto; display: block; max-width: 1240px; margin-inline: auto; padding-top: 10px; visibility: hidden; opacity: 0; transition: opacity 180ms, visibility 0s 180ms; }
   .drop[data-open] { visibility: visible; opacity: 1; transition: opacity 180ms; pointer-events: auto; }
   .dropBox { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; max-height: calc(100dvh - var(--header) - 20px); padding: 14px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px rgb(13 13 14 / 0.05), 0 30px 80px rgb(13 13 14 / 0.3); overflow-y: auto; transform: translateY(-10px) scale(0.985); transform-origin: 40% 0; transition: transform 350ms var(--spring); }
   .drop[data-open] .dropBox { transform: none; }
@@ -105,12 +105,17 @@ html:has(.sheet[open]) { overflow: hidden; }
   .drop .collections a:hover { background: var(--surface); }
   .drop .collections a:hover img { transform: rotate(-5deg) scale(1.12); box-shadow: 0 8px 18px rgb(13 13 14 / 0.28); }
 }
-@media (min-width: 1000px) { .short { display: none; } }
+@media (min-width: 1280px) {
+  .short { display: none; }
+  .nav a, .nav button { padding-inline: 12px; }
+  .nav button { padding-right: 8px; }
+  .nav [aria-current]::after, .nav [data-here]::after { left: 12px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) { .long { display: none; } }
 @media (min-width: 768px) and (max-width: 999px) {
-  .long { display: none; }
-  .nav a, .nav button { padding-inline: 10px; }
-  .nav button { padding-right: 6px; }
-  .nav [aria-current]::after, .nav [data-here]::after { left: 10px; }
+  .nav a, .nav button { padding-inline: 8px; }
+  .nav button { padding-right: 5px; }
+  .nav [aria-current]::after, .nav [data-here]::after { left: 8px; }
   .bar { padding-left: 14px; }
   /* The footer says it too */
   .demo { display: none; }

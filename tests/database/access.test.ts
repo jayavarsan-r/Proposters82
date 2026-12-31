@@ -3,17 +3,17 @@ import { demoCollections, demoDesigns } from '~/data/demo/catalogue';
 import { demoRules, demoWalls } from '~/data/demo/shop';
 import { openDatabase, type Claims, type Database } from '../stand-in/database';
 
-const PUBLIC_TABLES = ['collections', 'products', 'variants', 'wall_versions', 'walls'];
-const VISITOR_FUNCTIONS = ['shop_catalogue'];
-/** Each of these asks `owner_access()` before it does anything, except the first three, which are for every login. */
+const PUBLIC_TABLES = ['bundles', 'collections', 'products', 'variants', 'wall_versions', 'walls'];
+const VISITOR_FUNCTIONS = ['shop_bundles', 'shop_catalogue'];
+/** Each of these asks `owner_access()` before it does anything, except the first four, which are for every login. */
 const OWNER_FUNCTIONS = {
-  is_owner: null, owner_access: null, shop_catalogue: null,
+  is_owner: null, owner_access: null, shop_bundles: null, shop_catalogue: null,
   add_proof: '$1, $1, $2', all_bundles: '', all_designs: '', all_settings: '', all_walls: '', approve_proof: '$1', archive_wall: '$1', delete_design: '$1',
   drop_wall_draft: '$1', expect_photo: '$1, 1, 1, 1', find_orders: '', money_report: '',
-  move_order: `$1, 'received', 'quoted'`, note_build: '', note_sending: `$1, '', '', 0, 0`, portal_state: '', price_order: '$1, 1, 1, 1', print_again: '$1',
+  move_order: `$1, 'received', 'quoted'`, note_build: '', note_sending: `$1, '', '', 0, 0`, portal_state: '', price_bundles: 'array[$1]::uuid[], 100', price_order: '$1, 1, 1, 1', print_again: '$1',
   print_queue: '', publish_wall: '$1', read_design: '$1', read_expected_photo: '$1', read_order: `'PP-7K2M9Q'`,
   record_payment: `$1, $1, 'payment', 1, 'upi', '2026-12-30'`, save_collection: `null, 'New', '{}'`, save_design: '$2', save_print_files: '$2',
-  save_print_run: `$1, '{}', $2`, save_settings: '$2', save_wall: `$1, 'NEW', $2`, set_design_status: `array[$1]::uuid[], 'draft'`,
+  save_print_run: `$1, '{}', $2`, save_settings: '$2', save_wall: `$1, 'NEW', $2`, set_bundle_status: `array[$1]::uuid[], 'draft'`, set_design_status: `array[$1]::uuid[], 'draft'`,
   today_board: '', use_photo: '$1, $1', void_payment: '$1', wall_report: '', write_note: `$1, ''`,
 } as const;
 

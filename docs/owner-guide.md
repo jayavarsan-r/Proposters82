@@ -39,6 +39,11 @@ An order can never skip payment: nothing reaches the printer before it is paid.
   collection, and publish it. Put the same file into your `print-files` folder.
 - **A new wall:** Walls (on a phone they are under Shop). Build it, look at the preview on your phone, and publish it. Old links keep
   showing the wall they were made for.
+- **Split posters and wall collections:** Sets. **Prices by size** gives one price to all sets made of the same sheets, and a set's own page
+  changes one alone. A set needs a price before you can publish it. To stop selling one, choose **Take out of the shop**. Do not delete it:
+  its old orders need it.
+- **Print files of sets:** on this computer, `npm run upload-catalogue -- --print-files` tells the planner which file belongs to each sheet. The
+  files stay here. When the planner asks for them, choose your catalogue folder.
 - **Prices, WhatsApp number, stall, texts:** Settings.
 - **Then press "Update the shop"** once, after all changes. The pages need a few minutes. Orders use new
   prices at once.

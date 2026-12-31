@@ -174,7 +174,8 @@ test('shows split posters by collection, and orders one as a set', async ({ page
   await page.goto('/packs');
   await page.getByRole('navigation', { name: 'Shop', exact: true }).getByRole('link', { name: 'Split posters' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Split posters');
-  await expect(page.getByRole('article')).toHaveCount(6);
+  // Six of the demo, and two sets from the catalogue
+  await expect(page.getByRole('article')).toHaveCount(8);
   await page.getByRole('group', { name: 'Show one collection' }).getByRole('button', { name: 'Cars & bikes' }).click();
   await expect(page.getByRole('article')).toHaveCount(2);
   const split = page.getByRole('article', { name: 'Carbon' });
@@ -186,6 +187,46 @@ test('shows split posters by collection, and orders one as a set', async ({ page
   await expect(page.getByText('Carbon', { exact: true }).first()).toBeVisible();
   await page.goto('/collections/motorsport');
   await expect(page.getByRole('article', { name: 'Unleash' })).toBeVisible();
+});
+
+test('sells a wall collection from its list and its page, and finds it by name', async ({ page }) => {
+  await page.goto('/packs');
+  await page.getByRole('navigation', { name: 'Shop', exact: true }).getByRole('link', { name: 'Wall collections' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wall collections');
+  await expect(page.getByRole('article')).toHaveCount(2);
+  // Each picture stays in its own card
+  for (const card of await page.getByRole('article').all()) expect((await card.locator('a').first().boundingBox())!.width).toBeLessThanOrEqual((await card.boundingBox())!.width);
+  await page.getByRole('group', { name: 'Show one theme' }).getByRole('button', { name: 'Cars' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  const garage = page.getByRole('article', { name: 'Sample Garage' });
+  await expect(garage.getByText('Mini. 4 A4 and 2 A6 prints, 76.7 × 50.7 cm')).toBeVisible();
+  await garage.getByRole('button', { name: /^Add to bag/ }).click();
+  await expect(bagLink(page, 1)).toBeVisible();
+
+  await garage.getByRole('link', { name: 'Sample Garage', exact: true }).or(garage.getByRole('link', { name: /^See it big/ })).last().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Garage');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: /^Add to bag ₹329/ }).click();
+  await expect(main.getByText('2 × Sample Garage in your bag.')).toBeVisible();
+  await expect(bagLink(page, 2)).toBeVisible();
+  // The guide is one tap away
+  await page.getByRole('button', { name: 'Show the picture with the numbers' }).click();
+  await expect(page.getByRole('group', { name: 'Choose a picture' }).getByRole('button').last()).toHaveAttribute('aria-pressed', 'true');
+
+  await main.getByRole('link', { name: 'Go to bag' }).click();
+  await expect(page.getByText('4 A4 and 2 A6 prints')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Sample Garage' }).click();
+  await expect(page.getByText('4 A4 and 2 A6 prints')).toHaveCount(0);
+
+  await page.goto('/shop?q=garage');
+  await expect(page.getByRole('article', { name: 'Sample Garage' })).toBeVisible();
+  await page.goto('/sets/nothing-like-it');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Sample Garage');
+});
+
+test('says that a small set alone is under the least for delivery', async ({ page }) => {
+  await page.goto('/sets/sample-peak-split-2-a3');
+  await expect(page.getByText('We deliver from ₹199. Add something to it, or pick it up at our stall.')).toBeVisible();
 });
 
 test('counts A6 prints towards the minimum across designs', async ({ page }) => {

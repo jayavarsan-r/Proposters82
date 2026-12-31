@@ -7,6 +7,8 @@ export default [
   route('collections/:slug', 'routes/collection.tsx'),
   route('packs', 'routes/packs.tsx'),
   route('splits', 'routes/splits.tsx'),
+  route('sets', 'routes/sets.tsx'),
+  route('sets/:slug', 'routes/set.tsx'),
   route('product/:slug', 'routes/product.tsx'),
   route('wall', 'routes/walls.tsx'),
   route('wall/:slug', 'routes/wall.tsx'),

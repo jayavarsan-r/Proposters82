@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { countCopies } from '~/domain/photo-prints';
+import { sheetsText } from '~/domain/sets';
 import { FINISHED, POSTER_LABEL } from '~/domain/sizes';
 import { formatCm, formatSizeCm } from '~/domain/units';
 import { paperOf, type Picture } from '~/lib/own-photos';
 import type { OrderItem, OrderPhoto, OrderWall } from '~/owner/orders';
-import { stripBordersOf } from '~/owner/pieces';
+import { madeOf, stripBordersOf } from '~/owner/pieces';
 import { CalendarPrint, CardPrint, PhotoArea, PosterPrint, StripPrint } from '../photo-print';
 import styles from './order-prints.module.css';
 
@@ -85,6 +86,19 @@ function ItemPart({ item, links, children }: { item: OrderItem; links: Record<st
         <div>
           <h3>{quantity} × {title}</h3>
           <PrintLine print={item} />
+        </div>
+      </article>
+    );
+  }
+  if (kind === 'set') {
+    const made = madeOf(details);
+    return (
+      <article className={styles.single}>
+        <div className={styles.set}>{picture && <img src={picture} alt="" />}</div>
+        <div>
+          <h3>{quantity} × {title}</h3>
+          <p>{sheetsText({ sheets: made })}{quantity > 1 && ' each'}, {formatSizeCm(made)} on the wall</p>
+          <p>{item.sku}</p>
         </div>
       </article>
     );

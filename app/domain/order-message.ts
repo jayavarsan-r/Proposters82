@@ -1,5 +1,6 @@
 import { formatRupees } from './money';
 import type { BagLine, BagQuote, Handover } from './pricing';
+import { fullTitle } from './sets';
 import { POSTER_LABEL } from './sizes';
 import { countSizes } from './walls';
 
@@ -27,6 +28,8 @@ function describe(line: BagLine): string {
     case 'wall':
       if (line.free) return `a wall of ${countSizes(line.sizes)}`;
       return line.quantity === 1 ? line.template.name : `${line.quantity} × ${line.template.name}`;
+    case 'set':
+      return line.quantity === 1 ? fullTitle(line.set) : `${line.quantity} × ${fullTitle(line.set)}`;
     case 'poster':
       return count(line.quantity, `${POSTER_LABEL[line.size]} print`);
     case 'card':
@@ -49,7 +52,8 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
     const at = merged.findIndex(
       (other) =>
         (line.kind === 'poster' && other.kind === 'poster' && line.size === other.size) ||
-        (line.kind === other.kind && line.kind !== 'poster' && line.kind !== 'wall') ||
+        (line.kind === other.kind && line.kind !== 'poster' && line.kind !== 'wall' && line.kind !== 'set') ||
+        (line.kind === 'set' && other.kind === 'set' && line.set.slug === other.set.slug) ||
         (line.kind === 'wall' &&
           other.kind === 'wall' &&
           !line.free &&
@@ -64,9 +68,10 @@ function mergeSame(lines: readonly BagLine[]): BagLine[] {
 }
 
 function countPieces(lines: readonly BagLine[]): string[] {
-  const total = { walls: 0, prints: 0, photos: 0, strips: 0, calendars: 0, designs: 0 };
+  const total = { walls: 0, sets: 0, prints: 0, photos: 0, strips: 0, calendars: 0, designs: 0 };
   for (const line of lines) {
     if (line.kind === 'wall') total.walls += line.quantity;
+    else if (line.kind === 'set') total.sets += line.quantity;
     else if (line.kind === 'poster') total.prints += line.quantity;
     else if (line.kind === 'card') total.photos += line.quantity;
     else if (line.kind === 'cardAddOn') total.photos += line.quantity * 4;
@@ -76,6 +81,7 @@ function countPieces(lines: readonly BagLine[]): string[] {
   }
   return [
     total.walls && count(total.walls, 'wall'),
+    total.sets && count(total.sets, 'set'),
     total.prints && count(total.prints, 'print'),
     total.photos && count(total.photos, 'photo print'),
     total.strips && count(total.strips, 'photo strip'),

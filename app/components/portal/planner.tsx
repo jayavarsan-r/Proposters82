@@ -8,7 +8,7 @@ import { newUuid } from '~/lib/new-id';
 import { saveFile } from '~/lib/save-file';
 import { usePrintFiles } from '~/lib/use-print-files';
 import type { Order } from '~/owner/orders';
-import { fileOf, freeStrip, piecesOf, type PrintFile, type PrintPiece } from '~/owner/pieces';
+import { fileOf, freeStrip, piecesOf, type PrintFile, type PrintPiece, type SetFile } from '~/owner/pieces';
 import { DownloadIcon } from '../icons';
 import { Act } from './act';
 import styles from './planner.module.css';
@@ -23,6 +23,7 @@ export interface Template {
 interface PlannerProps {
   orders: readonly Order[];
   files: readonly PrintFile[];
+  setFiles: readonly SetFile[];
   templates: readonly Template[];
   margin: number;
   links: Record<string, string>;
@@ -45,7 +46,7 @@ function linesOf(sheet: Sheet<PrintPiece>) {
   return [...orders].map(([order, labels]) => ({ order, labels: [...labels].map(([label, many]) => (many > 1 ? `${many} × ${label}` : label)) }));
 }
 
-export function Planner({ orders, files, templates, margin, links, today }: PlannerProps) {
+export function Planner({ orders, files, setFiles, templates, margin, links, today }: PlannerProps) {
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [strips, setStrips] = useState<ReadonlySet<string>>(new Set());
   const [short, setShort] = useState(false);
@@ -58,7 +59,7 @@ export function Planner({ orders, files, templates, margin, links, today }: Plan
   const chosen = ready.filter(({ id }) => !left.has(id));
   const key = JSON.stringify([chosen.map(({ id }) => id), [...strips], short]);
 
-  const pieces = chosen.flatMap((order) => piecesOf(order, files));
+  const pieces = chosen.flatMap((order) => piecesOf(order, files, setFiles));
   const sheets = planSheets([...pieces, ...chosen.filter(({ id }) => strips.has(id)).flatMap((order) => freeStrip(order) ?? [])], { margin, shortA3: short });
   const slimPlaces = sheets.reduce((sum, { places }) => sum + places.filter(({ kind }) => kind === 'slim').length, 0);
   const canHaveStrip = slimPlaces > 0 ? chosen.filter((order) => freeStrip(order)) : [];
@@ -67,6 +68,9 @@ export function Planner({ orders, files, templates, margin, links, today }: Plan
 
   const needed = [...new Map(pieces.flatMap((piece) => { const file = fileOf(piece); return file ? [[file.sha256, file] as const] : []; })).values()];
   const unknown = [...new Set(pieces.flatMap(({ art }) => (art.from === 'file' && !art.file ? [art.title] : [])))];
+  // The files of a set are told to the shop by a program on the owner's computer, not on the page of the print files
+  const sets = new Set(chosen.flatMap(({ items }) => items.filter(({ kind }) => kind === 'set').map(({ title }) => title)));
+  const [unknownSets, unknownDesigns] = [unknown.filter((title) => sets.has(title)), unknown.filter((title) => !sets.has(title))];
   const { found, missing, wrong, checking, problem: folderProblem, look } = usePrintFiles(needed);
   const letter = (id: string) => letterOf(ready.findIndex((order) => order.id === id));
   const complete = (sheet: Sheet<PrintPiece>) => sheet.places.every(({ piece }) => !piece || piece.art.from !== 'file' || (piece.art.file && found.has(piece.art.file.sha256)));
@@ -106,7 +110,7 @@ export function Planner({ orders, files, templates, margin, links, today }: Plan
               <label>
                 <input type="checkbox" checked={!left.has(order.id)} onChange={() => toggle(left, setLeft, order.id)} />
                 <strong>{letter(order.id)}</strong>
-                <span>{order.reference} <span>{order.firstName}, {count(piecesOf(order, files).length, 'piece')}</span></span>
+                <span>{order.reference} <span>{order.firstName}, {count(piecesOf(order, files, setFiles).length, 'piece')}</span></span>
               </label>
               <Link to={`/admin/orders/${order.reference}`}>Open<span className="visually-hidden"> {order.reference}</span></Link>
             </li>
@@ -145,7 +149,8 @@ export function Planner({ orders, files, templates, margin, links, today }: Plan
               {[...new Set(sheets.map(({ template }) => template))].map((template) => `${sheets.filter((sheet) => sheet.template === template).length} × ${nameOf(template)}`).join(', ')}.
               {' '}{count(freePlaces(sheets, 'card'), 'free card space')} left.
             </p>
-            {unknown.length > 0 && <Trouble>No print file is known for {unknown.join(', ')}. <Link to="/admin/files">Add print files</Link></Trouble>}
+            {unknownSets.length > 0 && <Trouble>No print file is known for {unknownSets.join(', ')}. Run “npm run upload-catalogue -- --print-files” on your computer.</Trouble>}
+            {unknownDesigns.length > 0 && <Trouble>No print file is known for {unknownDesigns.join(', ')}. <Link to="/admin/files">Add print files</Link></Trouble>}
             {wrong.length > 0 && <Trouble>{wrong.join(', ')} {wrong.length === 1 ? 'is' : 'are'} in the folder, but not the version the portal knows. It is not printed. <Link to="/admin/files">Update print files</Link></Trouble>}
             {(problem ?? folderProblem) && <Trouble>{problem ?? folderProblem}</Trouble>}
             <div className={styles.buttons}>

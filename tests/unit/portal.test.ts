@@ -7,7 +7,7 @@ import { STRIP_BORDERS } from '~/domain/sizes';
 import { writeSheetPdf } from '~/lib/sheet-pdf';
 import { readFileName } from '~/owner/designs';
 import type { Order, OrderItem, OrderPhoto } from '~/owner/orders';
-import { artKey, fileFor, freeStrip, piecesOf, type PrintFile } from '~/owner/pieces';
+import { artKey, fileFor, freeStrip, piecesOf, type PrintFile, type SetFile } from '~/owner/pieces';
 
 const state = (changes: Partial<OrderState>): OrderState => ({ stage: 'received', payment: 'unpaid', handover: 'delivery', quoteMissing: false, photoMissing: false, proofOpen: false, ...changes });
 
@@ -48,7 +48,7 @@ describe('what an order needs from the printer', () => {
       item({ id: '2', wallId: 'w', place: 2, size: 'a4', slug: 'kratos', title: 'Kratos' }),
       item({ id: '4', kind: 'strip', place: 3, quantity: 2, photos: ['a', 'b', 'c', 'd'].map((id) => photo(id)), details: { caption: 'Goa', borders: { ...STRIP_BORDERS, bottom: 900 } } }),
       item({ id: '5', kind: 'calendar', place: 4, photos: Array.from({ length: 12 }, (_, month) => photo(`m${month}`)), details: { year: 2027 } }),
-    ], [{ id: 'w', name: 'Pit Lane', place: 1 }]), files);
+    ], [{ id: 'w', name: 'Pit Lane', place: 1 }]), files, []);
     expect(pieces.map(({ kind }) => kind).join(' ')).toBe(`a3 a4 ${'card '.repeat(5)}strip strip ${'calendar '.repeat(12)}`.trim());
     expect(pieces.slice(0, 3).map(({ label }) => label)).toEqual(['Pit Lane, print 1: Smoke', 'Pit Lane, print 2: Kratos', 'Polaroid-style: Bruno']);
     expect(pieces[0]!.art).toMatchObject({ file: { sha256: 'smoke-a3' } });
@@ -63,9 +63,22 @@ describe('what an order needs from the printer', () => {
 
   it('prints only the newest proof of a custom design, and turns a wide one', () => {
     const proof = (version: number, width: number, height: number) => ({ id: `p${version}`, version, createdAt: '', approvedAt: null, files: [{ name: `v${version}.png`, bytes: 1, sha256: `v${version}`, width, height, size: 'a4' as const, copies: 2 }] });
-    const pieces = piecesOf(order([item({ kind: 'request', proofs: [proof(2, 3508, 2480), proof(1, 2480, 3508)] })]), []);
+    const pieces = piecesOf(order([item({ kind: 'request', proofs: [proof(2, 3508, 2480), proof(1, 2480, 3508)] })]), [], []);
     expect(pieces).toHaveLength(2);
     expect(pieces[0]).toMatchObject({ kind: 'a4', wide: true, art: { file: { sha256: 'v2' } } });
+  });
+
+  it('takes a set apart into its sheets, and leaves none out when its files are not known', () => {
+    const sheet = (place: number, size: 'a4' | 'a6', width: number, height: number): SetFile => ({ sku: 'COL-1', place, size, title: `Part ${place}`, name: `Boats/0${place}.png`, bytes: 1, sha256: `s${place}`, width, height });
+    const set = item({ kind: 'set', quantity: 2, sku: 'COL-1', title: 'Boats', details: { a3: 0, a4: 2, a6: 1, width: 76700, height: 50700 } });
+    const pieces = piecesOf(order([set]), [], [sheet(3, 'a6', 1240, 1754), sheet(1, 'a4', 3508, 2480), sheet(2, 'a4', 2480, 3508)]);
+    expect(pieces.map(({ kind, wide, label }) => [kind, wide, label])).toEqual([
+      ['a4', true, 'Boats, sheet 1: Part 1'], ['a4', false, 'Boats, sheet 2: Part 2'], ['a6', false, 'Boats, sheet 3: Part 3'],
+      ['a4', true, 'Boats, sheet 1: Part 1'], ['a4', false, 'Boats, sheet 2: Part 2'], ['a6', false, 'Boats, sheet 3: Part 3'],
+    ]);
+    const unknown = piecesOf(order([set]), [], []);
+    expect(unknown).toHaveLength(6);
+    expect(unknown.every(({ art }) => art.from === 'file' && art.file === null)).toBe(true);
   });
 
   it('fills a free strip with the photos of the order, again when there are fewer than four', () => {

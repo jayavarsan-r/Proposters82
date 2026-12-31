@@ -95,7 +95,7 @@ export function photosOf(item: PhotoItem): string[] {
   return [...new Set(used)];
 }
 
-const isPhotoItem = (item: { kind: string }): item is PhotoItem => item.kind !== 'wall' && item.kind !== 'poster';
+const isPhotoItem = (item: { kind: string }): item is PhotoItem => item.kind !== 'wall' && item.kind !== 'poster' && item.kind !== 'set';
 
 /**
  * How many pieces are missing to the fewest the shop sells, with this line next to what is in the bag.
