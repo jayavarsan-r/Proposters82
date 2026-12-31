@@ -23,7 +23,8 @@ interface SiteHeaderProps {
 }
 
 const PAGES = [
-  { to: '/packs', label: 'Combo packs' },
+  { to: '/packs', label: 'Combo packs', short: 'Packs' },
+  { to: '/splits', label: 'Split posters', short: 'Splits' },
   { to: '/wall', label: 'Walls' },
   { to: '/customize', label: 'Your photos' },
 ];
@@ -122,9 +123,11 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
           ) : (
             <NavLink to="/shop">Posters</NavLink>
           )}
-          {PAGES.map(({ to, label }) => (
+          {PAGES.map(({ to, label, short }) => (
             <NavLink key={to} to={to}>
-              {label}
+              {/* On a tablet the menu has room for the short names only */}
+              <span className={short && styles.long}>{label}</span>
+              {short && <span className={styles.short}>{short}</span>}
             </NavLink>
           ))}
         </nav>

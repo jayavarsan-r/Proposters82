@@ -64,14 +64,13 @@ describe('a new design', () => {
 describe('a ready wall made in the portal', () => {
   const shift = (prints: readonly FreePrint[], by: number) => prints.map((print) => ({ ...print, x: print.x + by, y: print.y + by }));
 
-  it('is read back as rows, wherever it hangs', () => {
-    for (const wall of walls) {
-      const prints = slotSizes(wall).map((size, slot) => ({ design: wall.defaultDesigns[slot]!, size }));
-      for (const look of tidyWalls(prints, wall.defaultGap, { over: 'desk', width: 30_000, height: 30_000 })) {
-        const read = readRows(shift(look.prints, 700), wall.defaultGap);
-        expect(read, wall.slug).not.toBeNull();
-        expect([...read!.designs].sort(), wall.slug).toEqual([...wall.defaultDesigns].sort());
-      }
+  // One test each, because the shop gets more walls and each takes a moment
+  it.each(walls)('is read back as rows, wherever it hangs: $slug', (wall) => {
+    const prints = slotSizes(wall).map((size, slot) => ({ design: wall.defaultDesigns[slot]!, size }));
+    for (const look of tidyWalls(prints, wall.defaultGap, { over: 'desk', width: 30_000, height: 30_000 })) {
+      const read = readRows(shift(look.prints, 700), wall.defaultGap);
+      expect(read).not.toBeNull();
+      expect([...read!.designs].sort()).toEqual([...wall.defaultDesigns].sort());
     }
   });
   it('is refused once a print is out of line', () => {

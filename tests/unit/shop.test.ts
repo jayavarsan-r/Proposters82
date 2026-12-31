@@ -45,7 +45,7 @@ describe('search', () => {
 
   it('puts title matches first and needs every word', () => {
     expect(search('joker').prints).toEqual(['joker', 'knight-and-joker', 'joker-close']);
-    const anime = demoProducts.filter(({ collections }) => collections.includes('anime')).map(({ slug }) => slug);
+    const anime = demoProducts.filter((product) => isListed(product) && product.collections.includes('anime')).map(({ slug }) => slug);
     expect(search('anime').prints.sort()).toEqual(anime.toSorted());
     expect(search('messi ronaldo').prints).toEqual([]);
     expect(search('yellow').prints).toContain('boss');

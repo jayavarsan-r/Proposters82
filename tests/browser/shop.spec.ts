@@ -156,7 +156,7 @@ test('adds a poster from the list with one or two taps', async ({ page }) => {
 
 test('puts a combo pack in the bag in another size, and opens it in the studio', async ({ page }) => {
   await page.goto('/packs');
-  await expect(page.getByRole('article')).toHaveCount(12);
+  await expect(page.getByRole('article')).toHaveCount(11);
   await page.getByRole('group', { name: 'Show one collection' }).getByRole('button', { name: 'Cricket' }).click();
   await expect(page.getByRole('article')).toHaveCount(1);
   const pack = page.getByRole('article', { name: 'Hitman 45' });
@@ -168,6 +168,24 @@ test('puts a combo pack in the bag in another size, and opens it in the studio',
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hitman 45');
   await expect(page.locator('[data-print]')).toHaveCount(6);
   await expect(page.locator('[data-print]').first()).toHaveAccessibleName(/, A4, ₹79/);
+});
+
+test('shows split posters by collection, and orders one as a set', async ({ page }) => {
+  await page.goto('/packs');
+  await page.getByRole('navigation', { name: 'Shop', exact: true }).getByRole('link', { name: 'Split posters' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Split posters');
+  await expect(page.getByRole('article')).toHaveCount(6);
+  await page.getByRole('group', { name: 'Show one collection' }).getByRole('button', { name: 'Cars & bikes' }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  const split = page.getByRole('article', { name: 'Carbon' });
+  await expect(split.getByText(/^One picture on 4 A4 prints/)).toBeVisible();
+  await expect(split.locator('[data-print]')).toHaveCount(4);
+  await split.getByRole('button', { name: /^Add to bag/ }).click();
+  await expect(split.getByRole('status')).toHaveText('Carbon is in your bag.');
+  await split.getByRole('link', { name: 'Go to bag' }).click();
+  await expect(page.getByText('Carbon', { exact: true }).first()).toBeVisible();
+  await page.goto('/collections/motorsport');
+  await expect(page.getByRole('article', { name: 'Unleash' })).toBeVisible();
 });
 
 test('counts A6 prints towards the minimum across designs', async ({ page }) => {

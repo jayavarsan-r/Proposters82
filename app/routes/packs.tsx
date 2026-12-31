@@ -6,7 +6,7 @@ import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { slotSizes } from '~/domain/walls';
-import { printsOf } from '~/lib/packs';
+import { isSplit, printsOf } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import type { Route } from './+types/packs';
 import styles from './packs.module.css';
@@ -18,7 +18,7 @@ export async function loader() {
     shopData.collections(),
     shopData.rules(),
   ]);
-  const packs = walls.filter(({ pack }) => pack);
+  const packs = walls.filter((wall) => wall.pack && !isSplit(wall, products));
   return {
     packs,
     prints: products.filter(({ slug }) => packs.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),

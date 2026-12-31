@@ -39,6 +39,9 @@ SOURCES = {
     'a4v': VIJAY / 'Vijay-6A4_fullqilaity.jpg',  # one picture for six sheets
     'a6v': VIJAY / 'WhatsApp Unknown 2026-12-25 at 2.34.30 PM',  # numbered by file name
 }
+# One picture on several A4 sheets, by its number
+SPLITS = {split['number']: split for split in json.loads((ROOT / 'app/data/demo/splits.json').read_text())}
+SPLIT_FILES = [f'a4s-{number * 100 + sheet + 1}' for number, split in SPLITS.items() for sheet in range(split['columns'] * split['rows'])]
 # Which part to keep when a file is not shaped like paper: across, down. The middle is 0.5, 0.5.
 KEEP = {
     'a3c-30': (0.5, 0), 'a3n-08': (0.5, 0), 'a3n-13': (0.5, 0), 'a3n-14': (0.5, 0),
@@ -49,7 +52,18 @@ PAPER = 210 / 297
 
 def read(name: str) -> Image.Image:
     kind, number = re.fullmatch(r'(a\d[a-z]?)-(\d+)[wv]?', name).groups()
-    number, source = int(number), SOURCES[kind]
+    number = int(number)
+    if kind == 'a4s':
+        split, sheet = SPLITS[number // 100], number % 100 - 1
+        whole = Image.open(DESIGN / split['file'])
+        columns, rows = split['columns'], split['rows']
+        # As much of the middle as has the shape of all the sheets together
+        width = min(whole.width, round(whole.height * PAPER * columns / rows)) // columns
+        height = min(whole.height, round(whole.width / PAPER / columns * rows)) // rows
+        left, top = (whole.width - width * columns) // 2, (whole.height - height * rows) // 2
+        row, column = divmod(sheet, columns)
+        return whole.crop((left + column * width, top + row * height, left + (column + 1) * width, top + (row + 1) * height))
+    source = SOURCES[kind]
     if kind == 'a4v':
         sheets = Image.open(source)
         width, height = sheets.width // 3, sheets.height // 2
@@ -104,7 +118,7 @@ def make(name: str) -> str:
 
 if __name__ == '__main__':
     (OUT / 'small').mkdir(parents=True, exist_ok=True)
-    lines = re.findall(r"^  \['([^']+)'", (ROOT / 'app/data/demo/designs.ts').read_text(), re.M)
+    lines = re.findall(r"^  \['([^']+)'", (ROOT / 'app/data/demo/designs.ts').read_text(), re.M) + SPLIT_FILES
     # Only the first file of a line is shown
     missing = [name for name in (line.split()[0] for line in lines) if not all((OUT / file).exists() for file in (f'{name}.jpg', f'{name}.webp', f'small/{name}.webp'))]
     files = sorted({name for line in lines for name in line.split()})

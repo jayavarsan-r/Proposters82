@@ -13,6 +13,7 @@ export async function publicPages(shop: ShopData): Promise<string[]> {
     ...paths('collections', collections),
     ...paths('product', products.filter(isListed)),
     '/packs',
+    '/splits',
     '/wall',
     ...paths('wall', walls),
     '/wall/empty',

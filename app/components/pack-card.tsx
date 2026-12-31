@@ -4,24 +4,29 @@ import type { Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
+import { formatSizeCm } from '~/domain/units';
 import { countSizes, layoutWall, slotSizes, type WallTemplate } from '~/domain/walls';
 import { useBag } from '~/lib/bag';
 import { useCount } from '~/lib/count';
 import { packChoices, packWall, printsOf, toBagItem } from '~/lib/packs';
+import type { Room } from '~/lib/rooms';
 import { wallLink } from '~/lib/wall-link';
 import { CheckIcon } from './icons';
 import styles from './pack-card.module.css';
 import { PosterFan } from './poster-fan';
 import { WallPicture } from './wall-picture';
+import { WallScene } from './wall-scene';
 
 interface PackCardProps {
   pack: WallTemplate;
   products: readonly Product[];
   rules: ShopRules;
+  /** Shows it on the wall of this room, instead of alone. */
+  room?: Room;
 }
 
 /** A combo pack: pick its size, put it in the bag with one tap, or change it in the studio. */
-export function PackCard({ pack, products, rules }: PackCardProps) {
+export function PackCard({ pack, products, rules, room }: PackCardProps) {
   const [size, setSize] = useState<PosterSize | null>(null);
   const [added, setAdded] = useState(false);
   const add = useBag((bag) => bag.add);
@@ -36,8 +41,14 @@ export function PackCard({ pack, products, rules }: PackCardProps) {
 
   return (
     <article className={styles.card} aria-labelledby={`pack-${pack.slug}`}>
-      <Link to={wallLink(pack, packWall(pack, size))} className={styles.picture} tabIndex={-1} aria-hidden="true">
-        {onePicture ? <WallPicture layout={layoutWall(pack.rows, pack.defaultGap)} prints={prints} /> : <PosterFan products={prints} />}
+      <Link to={wallLink(pack, packWall(pack, size))} className={styles.picture} data-room={room ? '' : undefined} tabIndex={-1} aria-hidden="true">
+        {room ? (
+          <WallScene wall={pack} prints={prints} room={room} close />
+        ) : onePicture ? (
+          <WallPicture layout={layoutWall(pack.rows, pack.defaultGap)} prints={prints} />
+        ) : (
+          <PosterFan products={prints} />
+        )}
         {price.saving > 0 && <span className={styles.saving}>Save {formatRupees(price.saving)}</span>}
       </Link>
       <div className={styles.about}>
@@ -47,7 +58,7 @@ export function PackCard({ pack, products, rules }: PackCardProps) {
           {price.saving > 0 && <span className="visually-hidden">, you save {formatRupees(price.saving)}</span>}
         </p>
         <p className={styles.facts}>
-          {onePicture ? `One picture on ${countSizes(made)}` : size ? `${made.length} × ${POSTER_LABEL[size]}` : countSizes(made)}
+          {onePicture ? `One picture on ${countSizes(made)}, ${formatSizeCm(layoutWall(pack.rows, pack.defaultGap).size)}` : size ? `${made.length} × ${POSTER_LABEL[size]}` : countSizes(made)}
         </p>
       </div>
       {choices.length > 1 && (
@@ -89,7 +100,7 @@ export function PackCard({ pack, products, rules }: PackCardProps) {
           </button>
         )}
         <Link to={wallLink(pack, packWall(pack, size))} className={styles.change}>
-          Change it<span className="visually-hidden">: {pack.name}</span>
+          {onePicture ? 'See it big' : 'Change it'}<span className="visually-hidden">: {pack.name}</span>
         </Link>
       </div>
       <p role="status" className={added ? 'visually-hidden' : styles.note}>

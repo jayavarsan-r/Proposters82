@@ -10,6 +10,10 @@ import { startingWall, type WallState } from './wall-link';
 export const printsOf = (wall: WallTemplate, products: readonly Product[]): Product[] =>
   wall.defaultDesigns.flatMap((slug) => products.find((product) => product.slug === slug) ?? []);
 
+/** One picture over all its sheets. These have a page of their own, and are left out of the combo packs. */
+export const isSplit = (wall: WallTemplate, products: readonly Product[]): boolean =>
+  wall.pack === true && printsOf(wall, products).every(({ sheet }) => sheet);
+
 export interface PackChoice {
   /** Every poster in this size. Null for the pack as it was made. */
   size: PosterSize | null;

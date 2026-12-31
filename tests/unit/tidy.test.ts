@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { demoProducts } from '~/data/demo/catalogue';
 import { demoRules, demoWalls } from '~/data/demo/shop';
+import splits from '~/data/demo/splits.json';
 import { boundsOf, hangsWell, MOST_PRINTS } from '~/domain/arrange';
 import { hangs, isListed } from '~/domain/catalogue';
 import { rupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
-import { sizesToSell, type PosterSize } from '~/domain/sizes';
+import { FINISHED, sizesToSell, type PosterSize } from '~/domain/sizes';
 import { makeSpace } from '~/domain/space';
 import { nextLook, tidyWalls } from '~/domain/tidy';
 import { mm } from '~/domain/units';
-import { slotSizes } from '~/domain/walls';
+import { layoutWall, slotSizes } from '~/domain/walls';
 import { countEnlarged, readBag } from '~/lib/bag';
-import { packChoices, packWall, printsOf, toBagItem } from '~/lib/packs';
+import { isSplit, packChoices, packWall, printsOf, toBagItem } from '~/lib/packs';
 import { readWallLink, wallLink } from '~/lib/wall-link';
 
 const SIZES: PosterSize[] = ['a3', 'a4', 'a6'];
@@ -142,9 +143,25 @@ describe('walls and combo packs', () => {
     expect(priceWall(pitLane!, ['a4', 'a3', 'a6'], demoRules).saving).toBe(0);
   });
 
+  it('hang every sheet of a split poster in its own place', () => {
+    const found = demoWalls.filter((wall) => isSplit(wall, demoProducts));
+    expect(found.map(({ slug }) => slug)).toEqual(['the-big-picture', 'rise', 'carbon', 'unleash', 'the-bandaged-fist', 'by-the-fire']);
+    for (const { columns, rows, name } of splits) {
+      const wall = found.find((one) => one.name === name)!;
+      const { prints } = layoutWall(wall.rows, wall.defaultGap);
+      // Left to right, then down: the order in which the picture was cut
+      const across = FINISHED.a4.width + wall.defaultGap;
+      const down = FINISHED.a4.height + wall.defaultGap;
+      expect(prints.map(({ x, y }) => [x / across, y / down])).toEqual(
+        Array.from({ length: rows * columns }, (_, sheet) => [sheet % columns, Math.floor(sheet / columns)]),
+      );
+    }
+  });
+
   it('never list or sell one sheet of a big picture alone', () => {
     const sheets = demoProducts.filter((product) => !isListed(product));
-    expect(sheets).toHaveLength(6);
+    // Six of The Big Picture, and those of splits.json
+    expect(sheets).toHaveLength(6 + splits.reduce((total, { columns, rows }) => total + columns * rows, 0));
     const alone = { id: 'a', kind: 'poster' as const, design: sheets[0]!.slug, size: 'a4' as const, quantity: 1 };
     expect(readBag([alone], demoWalls, demoProducts).gone).toEqual([alone]);
   });

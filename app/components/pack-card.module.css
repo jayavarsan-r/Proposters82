@@ -2,6 +2,9 @@
 .card { position: relative; display: grid; align-content: start; gap: 12px; min-width: 0; }
 .picture { position: relative; isolation: isolate; display: block; height: clamp(250px, 66vw, 330px); overflow: hidden; border-radius: 24px; background: var(--surface); }
 .picture svg { height: 100%; aspect-ratio: auto; background: none; filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28)); }
+.picture[data-room] { height: auto; background: var(--wall); }
+.picture[data-room] > :first-child { transition: transform 700ms var(--spring); }
+.picture[data-room]:hover > :first-child { transform: scale(1.025); }
 .saving { position: absolute; z-index: 6; top: 12px; left: 12px; padding: 0 12px; border-radius: 99px; background: var(--accent); color: var(--ink); font-size: 16px; line-height: 32px; font-weight: 650; }
 .about { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding-inline: 4px; }
 .about h3, .price { font-size: 25px; line-height: 1.15; font-weight: 700; font-stretch: 80%; letter-spacing: -0.025em; }
@@ -25,7 +28,8 @@
 
 @media (min-width: 600px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 900px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 20px; } .picture { height: clamp(280px, 25vw, 380px); } }
-@media (min-width: 1280px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Pictures of rooms stay at three in a row, so that the sheets can be seen */
+@media (min-width: 1280px) { .cards:not(.rooms) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* On the home page a phone shows them side by side */
 @media (max-width: 899px) {

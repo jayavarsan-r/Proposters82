@@ -12,6 +12,7 @@ import { shopData } from '~/data/index.server';
 import { hangs, isListed, visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import type { PosterSize } from '~/domain/sizes';
+import { isSplit } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
@@ -58,7 +59,7 @@ export async function loader() {
   });
   if (heroThemes.length === 0) throw new Error('The home page needs a collection with enough posters');
   // One pack of each theme, so the row shows the range
-  const packs = walls.filter(({ pack }) => pack);
+  const packs = walls.filter((wall) => wall.pack && !isSplit(wall, all));
   const firstPacks = packs.filter((pack, at) => packs.findIndex(({ theme }) => theme === pack.theme) === at).slice(0, 4);
   return {
     heroThemes,

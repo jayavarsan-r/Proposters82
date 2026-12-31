@@ -419,3 +419,12 @@ Choices that are hard to change later.
 - **Rejected:** Cloudflare. Its free plan allows 10 ms of processor time for a request, and saving an order took about 23 ms on
   a Mac. Its paid plan would need an adapter that nobody has written yet.
 - The test runs in live mode from the start. A demo on a public address would open the real WhatsApp for orders it never saves.
+
+## 54. Split posters have their own page
+
+- **Choice:** one big picture on 4, 6 or 8 A4 sheets is a pack whose prints are all `sheet`. So the database, the bag, the prices and
+  the portal needed no change. `/splits` shows each in a room, by collection, and `/packs` leaves them out.
+- One line in `splits.json` makes a split: `npm run import-designs` cuts the file, and the sheets' names, codes and places follow from it.
+- A wide picture goes on 4 × 2 upright sheets, because walls hang upright paper only.
+- **Rejected:** cutting up posters that are sold singly. The owner does not want them twice, and their files are too small for it.
+- **Rejected:** artwork from other shops. Only the owner's own pictures, or original files that a shop has given, go in here.

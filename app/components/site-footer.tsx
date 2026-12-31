@@ -10,6 +10,7 @@ const LINKS = [
       { to: '/shop', label: 'All posters' },
       { to: '/collections', label: 'Collections' },
       { to: '/packs', label: 'Combo packs' },
+      { to: '/splits', label: 'Split posters' },
       { to: '/wall', label: 'Walls' },
       { to: '/customize', label: 'Your photos' },
     ],

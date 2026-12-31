@@ -31,6 +31,8 @@ export interface Room {
   photo: Size;
   /** The free part of the wall, from the top left of the photo. Always in the middle. */
   wall: Size & { x: Hmm; y: Hmm };
+  /** Where a small set and the picture of it end on the right, from the left of the photo. Default: both in the middle. */
+  beside?: { set: Hmm; picture: Hmm };
   /** What this room is in the studio. */
   over: Over;
   /** The light in the room, as a CSS filter, so a print does not glow in a dark corner. */
@@ -49,6 +51,8 @@ const LIVING: PosterRoom = {
   imageSmall: livingSmall,
   photo: { width: mm(3458), height: mm(2594) },
   wall: { x: mm(829), y: mm(270), width: mm(1800), height: mm(1200) },
+  // Left of the plant, with its leaves in the picture
+  beside: { set: mm(2480), picture: mm(2850) },
   over: 'sofa',
   single: { x: mm(2160), y: mm(900), look: { x: mm(2330), y: mm(930), zoom: 1.7 } },
   light: 'brightness(0.97) sepia(0.06)',

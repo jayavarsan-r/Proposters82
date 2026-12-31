@@ -3,6 +3,7 @@ import { STRIP_BORDERS } from '../../domain/sizes';
 import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 import { wallPreview } from '../pictures';
+import { splitWalls } from './splits';
 
 /** The shop's own number. Every order opens a chat with it. In the live shop it is changed under Settings. */
 export const SHOP_WHATSAPP = '917603824404';
@@ -440,7 +441,7 @@ const packs: WallTemplate[] = [
   },
 ];
 
-export const demoWalls: WallTemplate[] = [...readyWalls, ...packs];
+export const demoWalls: WallTemplate[] = [...readyWalls, ...packs, ...splitWalls];
 
 /**
  * A few known PIN codes, enough to try every answer. This is NOT the official list: that must be

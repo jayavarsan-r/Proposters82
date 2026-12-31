@@ -33,7 +33,8 @@ def slug_of(title: str) -> str:
 
 def all_designs() -> dict[str, list[str]]:
     lines = re.findall(r"""^  \['([^']+)', ('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""", (ROOT / 'app/data/demo/designs.ts').read_text(), re.M)
-    return {slug_of(ast.literal_eval(title)): files.split() for files, title in lines}
+    splits = {slug_of(f"{designs.SPLITS[int(file[4:]) // 100]['name']}, sheet {int(file[4:]) % 100}"): [file] for file in designs.SPLIT_FILES}
+    return {slug_of(ast.literal_eval(title)): files.split() for files, title in lines} | splits
 
 
 def make(job: tuple[str, str]) -> str:

@@ -9,9 +9,8 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 
 ## Current stage
 
-**Stage 8, the launch**: help pages, five counted events, speed, accessibility, security and the guides, on branch
-`stage-8-launch` (cut from `stage-7-owner-portal`), waiting for the owner's review. The live host is Vercel: free while only the owner tests, then Pro (decision 53).
-Nothing is live. The real Supabase project has the eight migrations up to `20261231090300_launch.sql` and the catalogue since
+All eight stages and the split posters (decision 54) are in `main`. The shop runs on Vercel for the owner's own test, behind Vercel's login: free while only the
+owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the eight migrations up to `20261231090300_launch.sql` and the catalogue since
 30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
@@ -50,6 +49,8 @@ The owner merges.
   `app/domain/arrange.ts`, and `tidyWalls()` in `tidy.ts` lines prints up by itself after every change,
   until one is placed by hand. `layoutOf()` and `sizesOf()` answer for ready and free walls alike.
 - A combo pack is a ready wall with `pack: true` (`app/data/demo/shop.ts`, helpers in `app/lib/packs.ts`).
+- A split poster is a pack whose prints are all sheets of one picture (`isSplit()`). Its line is in `app/data/demo/splits.json`, its file in
+  `design/`, and it is shown on `/splits`, not with the combo packs. Only pictures made for several sheets: never cut up a single poster.
 - Rooms are photos with a measured wall (`app/lib/rooms.ts`), so prints on them are to scale. Sources and
   licence are in `assets/rooms/README.md`. No phone beside A3, A4 or A6 posters.
 - `placePhoto()` in `app/domain/crop.ts` is the only crop rule. Never crop with CSS or by hand.
@@ -117,6 +118,8 @@ The owner merges.
 - Stall address and hours are not known yet, and the page says so. They are typed in under Settings.
 - Demo orders open a real chat with the shop, but the message names walls and sizes, not each poster. That is in the portal, for live orders.
 - Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
+- The five split posters of 31 December 2026 have 45 to 64 dpi on their A4 sheets: fine on a screen, too soft to sell as prints. Two show real
+  teams' logos.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.

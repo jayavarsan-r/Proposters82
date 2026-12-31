@@ -1,0 +1,7 @@
+[
+  { "number": 1, "name": "Rise", "code": "RISE", "theme": "quotes", "file": "split/Rise Above the Crimson Alps.png", "columns": 2, "rows": 2, "saving": 17, "description": "a snowy peak under a red sky, with the word Rise" },
+  { "number": 2, "name": "Carbon", "code": "CARBON", "theme": "motorsport", "file": "split/Overhead McLaren MCL36 on a Carbon Poster.png", "columns": 2, "rows": 2, "saving": 17, "description": "an orange racing car from above, on the word Carbon" },
+  { "number": 3, "name": "Unleash", "code": "UNLEASH", "theme": "motorsport", "file": "split/Unleash_ Red Bull Racing RB16B.png", "columns": 2, "rows": 2, "saving": 17, "description": "a dark blue racing car from above, on the word Unleash" },
+  { "number": 4, "name": "The Bandaged Fist", "code": "FIST", "theme": "anime", "file": "split/Bandaged Fist in a Noir Crowd.png", "columns": 4, "rows": 2, "saving": 33, "description": "a drawn boxer in a black suit winds a bandage around his fist, with his crew behind him" },
+  { "number": 5, "name": "By the Fire", "code": "BYTHEFIRE", "theme": "anime", "file": "split/Firelit Boss Among Shadows.png", "columns": 4, "rows": 2, "saving": 33, "description": "a drawn gang boss sits by a fire, with his men behind him" }
+]

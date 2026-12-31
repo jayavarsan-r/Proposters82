@@ -13,7 +13,7 @@ import { countSizes, EMPTY_WALL, findWall, layoutWall, slotSizes } from '~/domai
 import { useBag } from '~/lib/bag';
 import { useCount } from '~/lib/count';
 import { useDrafts } from '~/lib/drafts';
-import { printsOf, toBagItem } from '~/lib/packs';
+import { isSplit, printsOf, toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { cutOf, findDesign } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
@@ -59,9 +59,12 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   }
   const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
   const { total } = priceWall(wall, slotSizes(wall), rules, printsOf(wall, products));
+  const split = isSplit(wall, products);
   return pageMeta({
-    title: `${wall.name} poster wall, ${size}`,
-    description: `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
+    title: `${wall.name} ${split ? 'split poster' : 'poster wall'}, ${size}`,
+    description: split
+      ? `${wall.name} is one big picture on ${countSizes(slotSizes(wall))}, ${size}, for ${formatRupees(total)}. See if it fits your wall.`
+      : `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
     image: wall.shareImage,
     siteUrl,
   });
@@ -143,7 +146,9 @@ export default function WallPage({ loaderData }: Route.ComponentProps) {
         lead={
           empty
             ? 'Add posters one at a time and hang them where you like. Everything is drawn to scale.'
-            : `${countSizes(slotSizes(wall))}, drawn to scale. Tap a poster to change it.`
+            : isSplit(wall, products)
+              ? `One picture on ${countSizes(slotSizes(wall))}, drawn to scale.`
+              : `${countSizes(slotSizes(wall))}, drawn to scale. Tap a poster to change it.`
         }
       >
         {(now) => {
