@@ -11,13 +11,15 @@ interface WallSceneProps {
   room?: Room;
   /** For a small set: it hangs just above the furniture, and the picture comes closer. */
   close?: boolean;
+  /** For the top of a page. */
+  eager?: boolean;
 }
 
 /** Free wall between a small set and the furniture. */
 const ABOVE = mm(70);
 
 /** A ready wall in a real room, to scale. It hangs in the middle of the free wall. */
-export function WallScene({ wall, prints, room = WALL_ROOMS[0], close = false }: WallSceneProps) {
+export function WallScene({ wall, prints, room = WALL_ROOMS[0], close = false, eager = false }: WallSceneProps) {
   const { size, prints: places } = layoutWall(wall.rows, wall.defaultGap);
   const beside = close ? room.beside : undefined;
   const left = beside ? beside.set - room.wall.x - size.width : Math.round((room.wall.width - size.width) / 2);
@@ -40,6 +42,7 @@ export function WallScene({ wall, prints, room = WALL_ROOMS[0], close = false }:
   return (
     <RoomScene
       room={room}
+      eager={eager}
       look={close ? near : far}
       className={styles.scene}
       prints={places.flatMap(({ x, y, width, height }, slot) => {

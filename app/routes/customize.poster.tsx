@@ -10,7 +10,7 @@ export const loader = async () => ({ rules: await shopData.rules() });
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Your photo as a poster',
+    title: 'Custom photo posters in A3, A4 and A6',
     description: `One of your photos as an A6, A4 or A3 poster, from ${formatRupees(loaderData?.rules.poster.a6 ?? 0)}. See it on a wall before you order.`,
     siteUrl: findSiteUrl(matches),
   });

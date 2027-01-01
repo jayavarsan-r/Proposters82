@@ -1,11 +1,12 @@
 import { formatRupees } from '~/domain/money';
 import type { BagQuote, OfferStep, ShopRules } from '~/domain/pricing';
+import { joinWords } from '~/lib/page-words';
 import { CheckIcon, GiftIcon } from './icons';
+import { OfferArt, type Art } from './offer-art';
 import styles from './offers.module.css';
 
 type Rules = Pick<ShopRules, 'offers' | 'delivery'>;
 
-const joinWords = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 const number = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 const nameOf = (offer: OfferStep['offer'], { offers }: Rules): string =>
@@ -74,38 +75,46 @@ interface OfferText {
   /** All of it as one line. */
   line: string;
   isGift: boolean;
+  /** Which picture goes with it. */
+  art: Art;
 }
 
 /** Every offer that is on, in words. Gifts that start at the same amount are one. */
 export function offerTexts(rules: Rules): OfferText[] {
   const { cards, posters, photos, a6, wallPhoto } = rules.offers;
   const gifts = ([['delivery', rules.delivery.freeFrom], ['cards', cards.from], ['posters', posters.from], ['photos', photos.from]] as const)
-    .flatMap(([offer, from]) => (from === null ? [] : [{ from, name: nameOf(offer, rules) }]))
+    .flatMap(([offer, from]) => (from === null ? [] : [{ offer, from, name: nameOf(offer, rules) }]))
     .toSorted((a, b) => a.from - b.from);
   const texts = [...new Set(gifts.map(({ from }) => from))].map((from, at): OfferText => {
-    const names = joinWords(gifts.filter((gift) => gift.from === from).map(({ name }) => name));
+    const here = gifts.filter((gift) => gift.from === from);
+    const names = joinWords(here.map(({ name }) => name));
+    // A parcel on the road is the plainest picture, so any gift beside it is shown instead
+    const art = (here.find(({ offer }) => offer !== 'delivery') ?? here[0]!).offer;
     const [big, text] = [formatRupees(from), at === 0 ? names : `Also ${names.replace(/^F/, 'f')}`];
-    return { big, text, line: `From ${big}: ${text}`, isGift: true };
+    return { big, text, line: `From ${big}: ${text}`, isGift: true, art };
   });
   if (a6.free > 0) {
     const text = `A6 posters: take ${a6.of}, pay for ${a6.of - a6.free}. Mix any designs`;
-    texts.push({ big: `${a6.of} for ${a6.of - a6.free}`, text, line: text, isGift: false });
+    texts.push({ big: `${a6.of} for ${a6.of - a6.free}`, text, line: text, isGift: false, art: 'a6' });
   }
   if (wallPhoto.off !== null) {
     const [big, text] = [`${formatRupees(wallPhoto.off)} off`, `your next order from ${formatRupees(wallPhoto.from)}, when you send us a photo of your wall`];
-    texts.push({ big, text, line: `${big} ${text}`, isGift: false });
+    texts.push({ big, text, line: `${big} ${text}`, isGift: false, art: 'wallPhoto' });
   }
   return texts;
 }
 
-/** On the home page. */
-export function OfferTiles({ rules }: { rules: Rules }) {
+/** On the home page: every offer with a picture of what comes in the parcel. `posters` are small pictures, at least 12. */
+export function OfferBoard({ rules, posters }: { rules: Rules; posters: readonly string[] }) {
   return (
-    <ul className={styles.tiles}>
-      {offerTexts(rules).map(({ big, text, isGift }) => (
-        <li key={big} data-gift={isGift || undefined}>
-          <strong>{isGift && <small>From </small>}{big}</strong>
-          <span>{text}</span>
+    <ul className={styles.board}>
+      {offerTexts(rules).map(({ big, text, isGift, art }) => (
+        <li key={big} data-art={art} data-gift={isGift || undefined}>
+          <div className={styles.art} aria-hidden="true"><OfferArt art={art} posters={posters} a6={rules.offers.a6} /></div>
+          <p>
+            <strong>{isGift && <small>From </small>}{big}</strong>
+            <span>{text}</span>
+          </p>
         </li>
       ))}
     </ul>

@@ -54,6 +54,14 @@ An order can never skip payment: nothing reaches the printer before it is paid.
 
 Only add pictures that you may print and sell.
 
+## Being found
+
+- **A poster is found by its words.** Type the name of the person, the team or the series into its title or its search words. Four posters that
+  name the same one get a page of their own, such as `/posters/virat-kohli`. Only names that are in `app/data/topics.ts` do: ask for a new one.
+- People search for what we have little of. On 1 January 2027 only 2 posters named Ajith, 1 Dhanush and 3 Vadivelu.
+- New posters show in search engines after “Update the shop”, and then it takes them days or weeks.
+- A review is worth more than any text. Ask customers for one on your Google Business Profile, and for a photo of their wall. Never write one yourself.
+
 ## Every week
 
 - **Money** shows what came in and what it cost. Below it you see how many people open a wall, put one into the bag and

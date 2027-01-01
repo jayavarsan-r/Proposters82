@@ -1,0 +1,11 @@
+.search form { position: relative; }
+.search input { width: 100%; height: 46px; padding: 0 50px 0 20px; border: 1px solid transparent; border-radius: 99px; background: var(--surface); appearance: none; transition: border-color 150ms, background 150ms; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search input:hover { border-color: var(--edge); }
+.search input:focus-visible { outline-offset: -1px; background: #fff; }
+.search button { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.search button:hover { background: rgb(13 13 14 / 0.08); }
+.search[data-tone='dark'] input { height: 54px; background: #fff; color: var(--ink); }
+.search[data-tone='dark'] button { top: 5px; right: 6px; background: var(--accent); color: var(--ink); }
+.search[data-tone='dark'] button:focus-visible { outline-color: var(--ink); }

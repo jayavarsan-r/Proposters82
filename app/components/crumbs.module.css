@@ -1,0 +1,5 @@
+.crumbs ol { display: flex; flex-wrap: wrap; margin-left: -8px; }
+.crumbs li { display: flex; align-items: center; }
+.crumbs li + li::before { content: '/' / ''; opacity: 0.5; }
+.crumbs a { display: flex; align-items: center; min-height: 44px; padding-inline: 8px; font-weight: 550; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }

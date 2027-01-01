@@ -16,6 +16,9 @@
 .part > div { display: grid; gap: 14px; min-width: 0; max-width: 40em; font-size: 18px; }
 .part p { white-space: pre-line; }
 .part ul { display: grid; gap: 10px; }
+/* A link inside a sentence can be tapped as easily as a button, and the lines stay where they are */
+.part :is(p, li) a:not([class]) { padding-block: 12px; }
+.part ul:has(a:not([class])) { gap: 18px; }
 .part li { position: relative; padding-left: 22px; }
 .part li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
 .gap { display: inline-block; width: 3.2em; border-bottom: 2px solid var(--edge); }

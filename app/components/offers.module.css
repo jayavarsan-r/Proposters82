@@ -15,11 +15,28 @@
 .free li { display: flex; align-items: center; gap: 10px; min-height: 30px; font-weight: 550; line-height: 1.3; }
 .free p { color: var(--muted); }
 
-.tiles { display: grid; gap: 10px; }
-.tiles li { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 150px; padding: 18px 20px 20px; border-radius: 24px; background: var(--surface); line-height: 1.3; }
-.tiles strong { font-size: clamp(44px, 4.7vw, 76px); line-height: 0.92; font-weight: 700; font-stretch: 78%; letter-spacing: -0.045em; }
-.tiles small { display: block; margin-bottom: 6px; font-size: 17px; line-height: 1.2; font-weight: 550; font-stretch: 100%; letter-spacing: -0.005em; color: var(--muted); }
-/* The first that is no gift: more posters for the same money */
-.tiles li[data-gift] + li:not([data-gift]) { background: var(--accent); }
+/* The gifts stand on a dark panel, each on a colour of its own */
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.board li { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 26px; background: #26262a; color: #fff; }
+.board li[data-gift]:nth-child(1) { background: var(--accent); color: var(--ink); }
+.board li[data-gift]:nth-child(2) { background: #fff; color: var(--ink); }
+.board p { position: relative; z-index: 1; display: grid; gap: 10px; margin-top: auto; padding: 0 22px 24px; font-size: 19px; line-height: 1.28; font-weight: 550; }
+.board strong { font-size: clamp(64px, 6.6vw, 112px); line-height: 0.84; font-weight: 700; font-stretch: 76%; letter-spacing: -0.055em; white-space: nowrap; }
+.board small { display: block; margin-bottom: 8px; font-size: 19px; line-height: 1.1; font-weight: 600; font-stretch: 100%; letter-spacing: -0.01em; }
+.art { position: relative; height: clamp(190px, 19vw, 270px); }
+/* A photo of a wall fills its whole tile, and the words stand on it */
+.board li[data-art='wallPhoto'] { min-height: 330px; }
+.board li[data-art='wallPhoto'] .art { position: absolute; inset: 0; height: auto; }
+.board li[data-art='wallPhoto'] .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(13 13 14 / 0) 26%, rgb(13 13 14 / 0.88) 78%); }
 
-@media (min-width: 600px) { .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } .tiles li { grid-column: span 2; min-height: 210px; padding: 22px 24px 24px; } .tiles li:not([data-gift]) { grid-column: span 3; } }
+/* On a phone the first one is as wide as the screen, and two smaller ones stand side by side */
+@media (max-width: 699px) {
+  .board li:not([data-gift]), .board li:first-child, .board li[data-gift]:nth-child(even):has(+ li:not([data-gift])) { grid-column: 1 / -1; }
+  .board li[data-gift]:not(:first-child) .art { height: 150px; }
+  .board li[data-gift]:not(:first-child) p { padding-inline: 16px; font-size: 17px; }
+}
+@media (min-width: 700px) {
+  .board { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  .board li { grid-column: span 2; border-radius: 30px; }
+  .board li:not([data-gift]) { grid-column: span 3; }
+}

@@ -64,7 +64,7 @@ export function PosterGallery({ product, size, at, onShow }: PosterGalleryProps)
       about: '',
       picture: (
         <div className={styles.alone}>
-          <img src={product.image} alt={product.description} width={product.wide ? 1061 : 750} height={product.wide ? 750 : 1061} fetchPriority="high" />
+          <img src={product.image} alt={`${product.title} poster: ${product.description}`} width={product.wide ? 1061 : 750} height={product.wide ? 750 : 1061} fetchPriority="high" />
         </div>
       ),
       thumb: <img src={product.imageSmall} alt="" />,

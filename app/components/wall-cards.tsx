@@ -31,7 +31,7 @@ export function WallCards({ walls, products, rules }: WallCardsProps) {
         <li key={wall.slug}>
           <Link to={`/wall/${wall.slug}`}>
             <span className={styles.picture}>
-              <WallScene wall={wall} prints={printsOf(wall, products)} room={ROOMS[index % ROOMS.length]!} />
+              <WallScene wall={wall} prints={printsOf(wall, products)} room={ROOMS[index % ROOMS.length]!} eager={index < 1} />
               <span className={styles.go}>
                 <NextIcon />
               </span>

@@ -5,7 +5,7 @@ replaced "white wall" on 30 December 2026, after the owner found that one plain 
 site with life in it.
 
 `home`, `menu`, `builder`, `photos`, `collections`, `collection`, `packs`, `shop`, `product`, `room`, `walls`, `wall`,
-`your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending`, `saved`, `shipping`, `returns`, `privacy` and `contact`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
+`guides`, `guide`, `size-tool`, `photo-check`, `about`, `your-photos`, `cards`, `strip`, `poster`, `request`, `bag`, `sending`, `saved`, `shipping`, `returns`, `privacy` and `contact`, each as `-phone.png` (390 × 844) and `-laptop.png` (1440 × 900), are the reference pictures.
 The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `portal-design`, `portal-wall`, `portal-settings` and `portal-money`.
 
 ## Ideas that must stay
@@ -22,7 +22,11 @@ The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `p
 6. **The shop's name is made of posters**, in the footer and nowhere else.
 7. **Your own photos leave the phone.** Small prints lie beside a phone at true size, posters hang in a
    room. The photos are of ordinary days, never of film stars.
-8. **A photo editor is a dark table with the real print on it.** The light on the table is the customer's own
+8. **An offer shows what is in the parcel.** Five fanned prints, two posters that nobody can make out, twelve small ones of
+   which two are free. The panel is dark and its first tile orange, so nobody misses it. No countdown, no sticker.
+9. **Sizes are tried, not read.** All prints stand on one line to scale, and beside them they hang over a desk, a bed, a sofa or
+   a door, with a ruler, a price and a way into the studio.
+10. **A photo editor is a dark table with the real print on it.** The light on the table is the customer's own
    photo, blurred. The print has its true borders, and you drag the photo right on it.
 
 ## Colours
@@ -48,8 +52,9 @@ Tamil supplies Tamil letters and the ₹ sign.
 ## Layout
 
 - Panels with round corners, a few pixels from the edge of the screen. The header floats above them.
-- Laptop: "Posters" in the header opens a menu with a picture of every collection, by mouse, touch or
-  keyboard. Phone: one button opens everything on a full dark screen.
+- Laptop: "Posters" and "Packs & sets" in the header open menus with pictures, by mouse, touch or keyboard, and the search is a
+  field in the header. Phone: one button opens everything on a full dark screen, and the search is in the bar at the bottom.
+- Many choices of one kind, such as 38 collections, are one row with small pictures that moves sideways, never rows of grey names.
 - The mark is three posters on a wall. Under the mouse they change places.
 - Phone: a dark bar at the bottom. The main button stays in reach on poster, wall and bag pages.
 - Laptop: the picture on the left, the choices on the right.

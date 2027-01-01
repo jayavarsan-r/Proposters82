@@ -58,6 +58,16 @@ The owner merges.
 - Offers are `rules.offers` (decision 57). `quoteBag()` works them out, and their words are in `app/components/offers.tsx`. A crossed-out price
   comes only from `pricedSingly()`: what single posters cost today. Never type one in.
 - The server picks the gifts of an order (`app/domain/gifts.ts`) when it saves it. They are order lines at ₹0, and only the portal says which.
+- A page for a person, team, car or style opens by itself when four posters name it (`app/data/topics.ts`, decision 59). Its words must mean
+  nothing else in this shop. Link to one only through `openTopics()`, or the link may lead nowhere.
+- Titles, descriptions and facts for search engines come from `pageMeta()`, `app/lib/page-words.ts` and `app/lib/structured-data.ts`. They say only what
+  the page says. Never add a rating, a review or a delivery area. A new page goes in `app/data/public-pages.ts`, for the build and the sitemap.
+- In the shop a picture from the store has the address `/pictures/<id>/<width>/<name>.webp` (`app/domain/picture-address.ts`). Never change its shape: search
+  engines know it. The portal keeps the store's own addresses.
+- Guides are `app/data/guides.ts` and, by the same slug, `app/guides/texts.tsx`. Every price and size in them is worked out, never typed. `evenWall()`
+  draws their walls and those of the size tool.
+- The first picture of a page loads at once (`eager` on cards, fans and rooms), and all below it are lazy. A lazy first picture cost up to 4 seconds on a slow phone.
+- The menu has one place for packs, split posters and wall collections (`setsLinks()` in `app/data/menu.ts`), and `SetTabs` joins their pages.
 - A page's data holds only the posters it shows (decision 58). Lists draw 60 and a button for more. The bag gets `lighter()` posters.
 - A set is published only with a price. Never delete one that was ordered: the order finds its picture and print files by its code. Archive it.
 - `npm run upload-catalogue -- --print-files` tells the planner the file of every sheet (`bundle_files`). A sheet without one stays in the print plan and is said.
@@ -144,4 +154,7 @@ The owner merges.
 - 23 of the 45 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
 - Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
 - CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.
+- Search Console, Bing and Merchant Center need the owner's accounts. The steps are in `docs/live-setup.md`. Nothing was measured there yet.
+- On a slow phone the main picture of `/splits` and `/wall` takes about 2.9 seconds, a little over Google's 2.5. It is the large photo of the room.
+- `/shop` and the collections carry the whole list for the search, about 180 KB packed.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

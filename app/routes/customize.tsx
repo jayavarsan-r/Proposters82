@@ -19,8 +19,8 @@ export const loader = async () => ({ rules: await shopData.rules() });
 
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta({
-    title: 'Print your own photos',
-    description: 'Your photos as Polaroid-style prints, photo strips and posters. Crop them yourself and see what we print.',
+    title: 'Photo prints and custom photo posters',
+    description: 'Your photos as Polaroid-style prints, photo strips and posters in A6, A4 and A3. Crop them yourself and see what we print. Printed in Tamil Nadu.',
     siteUrl: findSiteUrl(matches),
   });
 

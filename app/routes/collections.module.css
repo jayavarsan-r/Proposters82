@@ -1,3 +1,5 @@
 .page { max-width: var(--content); margin-inline: auto; padding: 20px var(--margin) 48px; }
 .page h1 { margin-bottom: 22px; }
+.topics { display: grid; gap: 14px; margin-top: clamp(48px, 6vw, 88px); }
+.topics h2 { font-size: clamp(30px, 3.2vw, 48px); }
 @media (min-width: 768px) { .page { padding-block: 40px 88px; } .page h1 { margin-bottom: 36px; } }

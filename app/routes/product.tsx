@@ -1,23 +1,33 @@
 import { useState } from 'react';
 import { data, Link, useLocation } from 'react-router';
+import { Crumbs } from '~/components/crumbs';
 import { OfferDetails } from '~/components/offers';
 import { PosterGallery } from '~/components/poster-gallery';
 import { PrintGrid } from '~/components/print-grid';
 import { WallDemo, type DemoPoster } from '~/components/wall-demo';
+import { TopicLinks } from '~/components/topic-links';
+import { searchName } from '~/data/collection-words';
 import { shopData } from '~/data/index.server';
+import { postersLike } from '~/data/similar';
+import { openTopics, toLink, topicsOf } from '~/data/topics';
 import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { posterPrice, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
-import { formatSizeCm } from '~/domain/units';
+import { formatSizeCm, formatSizeInches } from '~/domain/units';
 import type { WallTemplate } from '~/domain/walls';
 import { countA6, MOST_OF_ONE, useBag } from '~/lib/bag';
-import { findSiteUrl, pageMeta } from '~/lib/page-meta';
-import { isPosterSize, productLink } from '~/lib/shop-link';
+import { findSiteUrl, pageMeta, shorten, type Crumb } from '~/lib/page-meta';
+import { firstSentence, posterName, pricesText, sentence } from '~/lib/page-words';
+import { isPosterSize, productLink, topicPath } from '~/lib/shop-link';
+import { posterFacts } from '~/lib/structured-data';
 import { useHydrated } from '~/lib/use-hydrated';
 import { tryOnWallLink } from '~/lib/wall-link';
 import type { Route } from './+types/product';
 import styles from './product.module.css';
+
+/** "Anime and game" is a shelf with two kinds of posters, and one poster is only one of them. */
+const oneTheme = (name: string) => (name.includes(' and ') ? undefined : name);
 
 export async function loader({ params }: Route.LoaderArgs) {
   const [products, collections, walls, rules] = await Promise.all([
@@ -29,26 +39,46 @@ export async function loader({ params }: Route.LoaderArgs) {
   const product = products.find(({ slug }) => slug === params.slug);
   if (!product || !isListed(product)) throw data(null, { status: 404 });
   const collection = collections.find(({ slug }) => slug === product.collections[0]);
-  const others = products.filter((other) => isListed(other) && other.slug !== product.slug);
-  // Its own collection first. This page needs no more of a thousand posters than these
-  const like = others.toSorted((a, b) => Number(b.collections[0] === product.collections[0]) - Number(a.collections[0] === product.collections[0]));
-  return { product, collection, more: like.slice(0, 4), pool: hangs(product) ? wallAround(product, like) : [], walls, rules };
+  const open = openTopics(products);
+  const topics = topicsOf(product, open);
+  // This page needs no more of a thousand posters than these
+  const like = postersLike(product, products, open);
+  return {
+    product,
+    collection,
+    /** What people would call it in a search: the person, the team or the series, or else the collection. */
+    theme: topics.find(({ group }) => group !== 'styles')?.name ?? (collection && oneTheme(searchName(collection))),
+    topics: topics.map(toLink),
+    more: like.slice(0, 8),
+    pool: hangs(product) ? wallAround(product, like) : [],
+    walls,
+    rules,
+  };
 }
+
+/** The pages above this one: its collection, and the narrowest topic. */
+const trailOf = ({ collection, topics }: Pick<Route.ComponentProps['loaderData'], 'collection' | 'topics'>): Crumb[] => [
+  { name: 'Posters', to: '/shop' },
+  ...(collection ? [{ name: collection.name, to: `/collections/${collection.slug}` }] : []),
+  ...topics.slice(0, 1).map(({ slug, name }) => ({ name, to: topicPath(slug) })),
+];
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
-  const { product, rules } = loaderData;
-  const prices = product.sizes.map((size) => `${POSTER_LABEL[size]} ${formatRupees(posterPrice(size, rules, product))}`);
+  const { product, theme, rules } = loaderData;
+  const name = posterName(product, theme);
   return pageMeta({
-    title: `${[product.title, product.titleTamil].filter(Boolean).join(' ')} poster`,
-    description: `${product.description}. ${prices.join(', ')}. Printed in Tamil Nadu.`,
+    title: name,
+    description: shorten([`${firstSentence(product.description)}`, `${theme ? `${theme} poster` : 'Poster'} in ${pricesText(product.sizes, rules, product)}.`, 'Printed in Tamil Nadu.']),
     image: product.shareImage,
     siteUrl: findSiteUrl(matches),
+    trail: [...trailOf(loaderData), { name: product.title, to: productLink(product.slug) }],
+    about: (siteUrl) => [posterFacts(product, name, firstSentence(product.description), rules, siteUrl)],
   });
 };
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
-  const { product, collection, more, pool, rules } = loaderData;
+  const { product, collection, topics, more, pool, rules } = loaderData;
   const hydrated = useHydrated();
   const { search } = useLocation();
   const asked = new URLSearchParams(hydrated ? search : '').get('size');
@@ -59,7 +89,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <main>
-      <BuyPrint key={`${product.slug} ${start}`} {...loaderData} collection={collection} start={start} />
+      <BuyPrint key={`${product.slug} ${start}`} {...loaderData} collection={collection} trail={trailOf(loaderData)} start={start} />
       {pool.length > 0 && (
         <WallDemo key={product.slug} id="build" pool={pool} rules={rules}>
           <h2 id="build-title">Build a wall around it</h2>
@@ -77,6 +107,11 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
             )}
           </div>
           <PrintGrid products={more} prices={rules.poster} />
+          {topics.length > 0 && (
+            <div className={styles.topics}>
+              <TopicLinks topics={topics} label="More posters about the same" />
+            </div>
+          )}
         </div>
       </section>
     </main>
@@ -98,10 +133,11 @@ interface BuyPrintProps {
   walls: WallTemplate[];
   rules: ShopRules;
   collection: Collection | undefined;
+  trail: readonly Crumb[];
   start: PosterSize;
 }
 
-function BuyPrint({ product, walls, rules, collection, start }: BuyPrintProps) {
+function BuyPrint({ product, walls, rules, collection, trail, start }: BuyPrintProps) {
   const [size, setSize] = useState<PosterSize>(start);
   const [added, setAdded] = useState<PosterSize | null>(null);
   const [picture, setPicture] = useState(0);
@@ -126,11 +162,7 @@ function BuyPrint({ product, walls, rules, collection, start }: BuyPrintProps) {
 
       <div className={styles.buy}>
         <div className={styles.about}>
-          {collection && (
-            <Link to={`/collections/${collection.slug}`} className={styles.collection}>
-              {collection.name}
-            </Link>
-          )}
+          <Crumbs trail={trail} />
           <h1 id="print-title">
             {product.title} {product.titleTamil && <span lang="ta">{product.titleTamil}</span>}
           </h1>
@@ -198,7 +230,7 @@ function BuyPrint({ product, walls, rules, collection, start }: BuyPrintProps) {
           <details open>
             <summary>About this poster</summary>
             <p>
-              {product.description}. {collection && `From our ${collection.name} collection.`} Code {product.sku}.
+              {sentence(product.description)} {collection && `From our ${collection.name} collection.`} Code {product.sku}.
             </p>
           </details>
           <details>
@@ -206,7 +238,7 @@ function BuyPrint({ product, walls, rules, collection, start }: BuyPrintProps) {
             <ul>
               {product.sizes.map((option) => (
                 <li key={option}>
-                  {POSTER_LABEL[option]} is {formatSizeCm(FINISHED[option])}
+                  {POSTER_LABEL[option]} is {formatSizeCm(FINISHED[option])}, or {formatSizeInches(FINISHED[option])}
                   {product.enlarged?.includes(option) && ', larger than the original design, so a little softer up close'}
                 </li>
               ))}

@@ -26,3 +26,6 @@ export function readShopLink(search: string): ShopFilters {
 
 export const productLink = (slug: string, size?: PosterSize | null) =>
   size ? `/product/${slug}?size=${size}` : `/product/${slug}`;
+
+/** All posters of a person, a team or a style. */
+export const topicPath = (slug: string) => `/posters/${slug}`;

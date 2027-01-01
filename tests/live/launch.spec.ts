@@ -142,6 +142,23 @@ test('search engines find every public page of the live shop', async ({ request,
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'http://localhost:3100/wall/pit-lane');
 });
 
+test('pictures from the store have our address and a name, and search engines may keep them', async ({ request }) => {
+  const map = await (await request.get('/sitemap.xml')).text();
+  const address = /<loc>http:\/\/localhost:3100\/sets\/sample-harbour<\/loc><image:image><image:loc>http:\/\/localhost:3100([^<]+)</.exec(map)?.[1];
+  expect(address).toMatch(/^\/pictures\/[0-9a-f-]{36}\/800\/sample-harbour[a-z0-9-]*\.webp$/);
+  const picture = await request.get(address!);
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()['content-type']).toBe('image/webp');
+  expect(picture.headers()['cache-control']).toContain('immutable');
+  expect(picture.headers()).not.toHaveProperty('x-robots-tag');
+  expect(picture.headers()).not.toHaveProperty('set-cookie');
+  expect((await picture.body()).length).toBeGreaterThan(1000);
+  // Nothing else of the store can be had this way
+  for (const wrong of [address!.replace('/800/', '/900/'), address!.replace(/\/[^/]+\.webp$/, '/..%2F800.webp'), address!.replace('.webp', '.pdf'), '/pictures/00000000-0000-4000-8000-000000000000/800/a.webp']) {
+    expect((await request.get(wrong)).status(), wrong).toBe(404);
+  }
+});
+
 test('starts an empty shop text from ours, and refuses it while it has gaps', async ({ page }) => {
   await openPortal(page, '/admin/settings');
   const text = page.getByLabel('Returns and refunds');

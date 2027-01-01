@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { formatRupees } from '~/domain/money';
+import type { SetsLink } from '~/data/menu';
 import type { ShopRules } from '~/domain/pricing';
 import { POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { countBag, useBag } from '~/lib/bag';
 import { WALL_ROOMS } from '~/lib/rooms';
 import { BrandMark } from './brand-mark';
 import { BagIcon, CloseIcon, DownIcon, MenuIcon, NextIcon, SearchIcon } from './icons';
+import { SearchField } from './search-field';
 import styles from './site-header.module.css';
 
 export interface ShopMenu {
@@ -15,6 +17,8 @@ export interface ShopMenu {
   prices: ShopRules['poster'];
   /** How many there are. The list has the biggest. */
   allCollections: number;
+  /** Combo packs, split posters and wall collections. */
+  sets: readonly SetsLink[];
   collections: readonly { slug: string; name: string; count: number; image: string }[];
 }
 
@@ -25,34 +29,43 @@ interface SiteHeaderProps {
 }
 
 const PAGES = [
-  { to: '/packs', label: 'Combo packs', short: 'Packs' },
-  { to: '/splits', label: 'Split posters', short: 'Splits' },
-  { to: '/sets', label: 'Wall collections', short: 'Sets' },
-  { to: '/wall', label: 'Walls' },
+  { to: '/wall', label: 'Build a wall', short: 'Walls' },
   { to: '/customize', label: 'Your photos', short: 'Photos' },
 ];
-const POSTER_PAGES = /^\/(shop|collections|product)(\/|$)/;
+/** At the end of the phone's menu. The footer has them too. */
+const MORE_PAGES = [
+  { to: '/guides', label: 'Guides and tools' },
+  { to: '/about', label: 'About us' },
+  { to: '/shipping', label: 'Delivery' },
+  { to: '/contact', label: 'Contact' },
+];
+/** The two names that open a menu with pictures, and the pages each of them stands for. */
+const DROPS = {
+  posters: { label: 'Posters', to: '/shop', pages: /^\/(shop|collections|product|posters)(\/|$)/ },
+  sets: { label: 'Packs & sets', to: '/packs', pages: /^\/(packs|splits|sets)(\/|$)/ },
+} as const;
+type Drop = keyof typeof DROPS;
 
-/** Floats over the page. "Posters" opens a menu with pictures. On a phone everything is behind one button. */
+/** Floats over the page. "Posters" and "Packs & sets" open menus with pictures. On a phone everything is behind one button. */
 export function SiteHeader({ demo, menu }: SiteHeaderProps) {
   const count = useBag(({ items }) => countBag(items));
   const { key, pathname } = useLocation();
-  // The page it was opened on. On another page it is closed again
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === key;
+  // Which menu, and the page it was opened on. On another page it is closed again
+  const [openOn, setOpenOn] = useState<{ drop: Drop; key: string } | null>(null);
+  const open = openOn?.key === key ? openOn.drop : null;
   const header = useRef<HTMLElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const openers = { posters: useRef<HTMLButtonElement>(null), sets: useRef<HTMLButtonElement>(null) };
   const sheet = useRef<HTMLDialogElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   /** A mouse that only passes by opens and closes nothing. */
-  function soon(next: string | null, wait: number) {
+  function soon(drop: Drop | null, wait: number) {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpenOn(next), wait);
+    timer.current = setTimeout(() => setOpenOn(drop && { drop, key }), wait);
   }
-  function now(next: string | null) {
+  function now(drop: Drop | null) {
     clearTimeout(timer.current);
-    setOpenOn(next);
+    setOpenOn(drop && { drop, key });
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -70,7 +83,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== 'Escape' || !open) return;
     now(null);
-    opener.current?.focus();
+    openers[open].current?.focus();
   }
   function onBlur(event: FocusEvent) {
     if (open && event.relatedTarget && !header.current!.contains(event.relatedTarget)) now(null);
@@ -84,8 +97,9 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
     style.setProperty('--left', `${item.offsetLeft}px`);
     style.setProperty('--width', `${item.offsetWidth}px`);
     if (!menu) return;
-    if (item === opener.current) soon(key, 90);
-    else soon(null, 160);
+    const drop = item.dataset.drop as Drop | undefined;
+    // From one menu to the other at once, and slower when none is open yet
+    soon(drop ?? null, drop ? (open ? 0 : 90) : 160);
   }
 
   return (
@@ -110,22 +124,26 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
         </div>
 
         <nav aria-label="Main" className={styles.nav} onPointerOver={onNavOver}>
-          {menu ? (
-            <button
-              ref={opener}
-              type="button"
-              aria-expanded={open}
-              aria-controls="posters-menu"
-              data-here={POSTER_PAGES.test(pathname) || undefined}
-              // The mouse has opened it already, so its click does not close it again
-              onClick={(event) => now(open && (event.nativeEvent as globalThis.PointerEvent).pointerType !== 'mouse' ? null : key)}
-            >
-              Posters
-              <DownIcon />
-            </button>
-          ) : (
-            <NavLink to="/shop">Posters</NavLink>
-          )}
+          {(Object.keys(DROPS) as Drop[]).map((drop) => {
+            const { label, to, pages } = DROPS[drop];
+            if (!menu) return <NavLink key={drop} to={to}>{label}</NavLink>;
+            return (
+              <button
+                key={drop}
+                ref={openers[drop]}
+                type="button"
+                data-drop={drop}
+                aria-expanded={open === drop}
+                aria-controls={`${drop}-menu`}
+                data-here={pages.test(pathname) || undefined}
+                // The mouse has opened it already, so its click does not close it again
+                onClick={(event) => now(open === drop && (event.nativeEvent as globalThis.PointerEvent).pointerType !== 'mouse' ? null : drop)}
+              >
+                {label}
+                <DownIcon />
+              </button>
+            );
+          })}
           {PAGES.map(({ to, label, short }) => (
             <NavLink key={to} to={to}>
               {/* Only a wide screen has room for the long names */}
@@ -136,9 +154,10 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
         </nav>
 
         <div className={styles.tools}>
+          {/* A wide screen has room for the field itself */}
+          <div className={styles.searchField}><SearchField id="header-q" /></div>
           <Link to="/shop" state={{ focusSearch: true }} aria-label="Search posters" className={styles.search}>
             <SearchIcon />
-            <span>Search</span>
           </Link>
           <Link to="/cart" className={styles.bag}>
             <BagIcon />
@@ -157,7 +176,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
       </div>
 
       {menu && (
-        <div id="posters-menu" className={styles.drop} data-open={open || undefined} inert={!open}>
+        <div id="posters-menu" className={styles.drop} data-open={open === 'posters' || undefined} inert={open !== 'posters'}>
           <div className={styles.dropBox}>
             <div className={styles.dropSide}>
               <Link to="/shop" className={styles.all}>
@@ -191,6 +210,12 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
       )}
 
       {menu && (
+        <div id="sets-menu" className={styles.drop} data-open={open === 'sets' || undefined} inert={open !== 'sets'}>
+          <div className={styles.setsBox}><SetLinks sets={menu.sets} /></div>
+        </div>
+      )}
+
+      {menu && (
         <dialog ref={sheet} className={styles.sheet} aria-label="Menu">
           <div className={styles.sheetTop}>
             <Link to="/" className={styles.wordmark}>
@@ -201,10 +226,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
               <CloseIcon />
             </button>
           </div>
-          <Link to="/shop" state={{ focusSearch: true }} className={styles.sheetSearch}>
-            <SearchIcon />
-            Poster, theme or wall code
-          </Link>
+          <div className={styles.sheetSearch}><SearchField id="menu-q" tone="dark" onSearch={() => sheet.current!.close()} /></div>
           <nav aria-label="Menu" className={styles.sheetPages}>
             <NavLink to="/shop">
               Posters <span>{menu.total}</span>
@@ -215,14 +237,38 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
               </NavLink>
             ))}
           </nav>
+          <h2 className={styles.sheetTitle}>Packs & sets</h2>
+          <SetLinks sets={menu.sets} />
           <h2 className={styles.sheetTitle}>Collections</h2>
           <CollectionLinks menu={menu} />
-          <Link to="/wall/empty" className={`button ${styles.sheetBuild}`}>
-            Build your own wall
-          </Link>
+          <nav aria-label="More" className={styles.sheetMore}>
+            {MORE_PAGES.map(({ to, label }) => <NavLink key={to} to={to}>{label}</NavLink>)}
+          </nav>
         </dialog>
       )}
     </header>
+  );
+}
+
+/** The three ways to buy several prints at once, side by side so that the difference shows. */
+function SetLinks({ sets }: { sets: ShopMenu['sets'] }) {
+  return (
+    <ul className={styles.sets}>
+      {sets.map(({ to, name, about, count, from, images }) => (
+        <li key={to}>
+          <Link to={to} prefetch="intent">
+            <span className={styles.setPicture} data-posters={images.length > 1 || undefined} aria-hidden="true">
+              {images.map((image) => <img key={image} src={image} alt="" loading="lazy" />)}
+            </span>
+            <span className={styles.setWords}>
+              <strong>{name}</strong>
+              <span>{about}</span>
+              <span>{count} {count === 1 ? 'set' : 'sets'} from {formatRupees(from)}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

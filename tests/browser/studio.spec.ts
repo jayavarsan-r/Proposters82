@@ -272,7 +272,7 @@ test('tells when a saved wall has a new price or a poster that is gone', async (
   await expect(onWall(page)).toHaveCount(1);
 });
 
-test('shares a link that holds the layout and nothing personal', async ({ page, context }) => {
+test('shares a link that holds the layout and nothing personal', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await arrange(page);
   await tab(page, 'Save and share').click();
@@ -281,7 +281,7 @@ test('shares a link that holds the layout and nothing personal', async ({ page, 
   await press(page, 'Copy link');
   await expect(page.getByText('Copied.')).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/^http:\/\/localhost:3000\/wall\/pit-lane\?free=[a-z0-9_.-]+&space=desk_90000_90000$/);
+  expect(link.replace(baseURL!, '')).toMatch(/^\/wall\/pit-lane\?free=[a-z0-9_.-]+&space=desk_90000_90000$/);
   await expect(page.getByRole('link', { name: 'Send to my WhatsApp' })).toHaveAttribute(
     'href',
     `https://wa.me/?text=${encodeURIComponent(`My poster wall: ${link}`)}`,

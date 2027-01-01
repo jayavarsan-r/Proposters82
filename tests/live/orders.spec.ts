@@ -14,7 +14,7 @@ const referenceOn = async (page: Page) => (await page.getByText(/^Reference/).lo
 test('the live shop shows no demo label, and lets search engines in', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Demo', { exact: true })).toHaveCount(0);
-  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'max-image-preview:large');
   await page.goto('/product/discipline');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discipline');
 });

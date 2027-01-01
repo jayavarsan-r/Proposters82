@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PackCard } from '~/components/pack-card';
 import packStyles from '~/components/pack-card.module.css';
 import { SetCard } from '~/components/set-card';
+import { SetTabs } from '~/components/set-tabs';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
@@ -10,6 +11,7 @@ import { slotSizes } from '~/domain/walls';
 import { isSplit, printsOf } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { WALL_ROOMS } from '~/lib/rooms';
+import { listFacts } from '~/lib/structured-data';
 import type { Route } from './+types/splits';
 import styles from './packs.module.css';
 
@@ -35,13 +37,21 @@ export async function loader() {
   };
 }
 
-export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
-  pageMeta({
-    title: 'Split posters',
-    description: `${(loaderData?.splits.length ?? 0) + (loaderData?.sets.length ?? 0)} split posters. One big picture on several A4 or A3 prints that hang side by side. Printed in Tamil Nadu.`,
-    image: loaderData?.splits[0]?.split.shareImage,
+export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
+  if (!loaderData) return [];
+  const { splits, sets, from } = loaderData;
+  const description = `${splits.length + sets.length} split wall posters from ${formatRupees(from)}: one big picture on several A4 or A3 prints that hang side by side. Cars, anime, films, art and more. Printed in Tamil Nadu.`;
+  return pageMeta({
+    title: 'Split posters for your wall, in A3 and A4',
+    description,
+    image: splits[0]?.split.shareImage ?? sets[0]?.image.medium,
     siteUrl: findSiteUrl(matches),
+    trail: [{ name: 'Split posters', to: '/splits' }],
+    about: (siteUrl) => [
+      listFacts('Split posters', description, '/splits', [...splits.map(({ split }) => ({ name: split.name, to: `/wall/${split.slug}` })), ...sets.map(({ slug, title }) => ({ name: title, to: `/sets/${slug}` }))], siteUrl),
+    ],
   });
+};
 
 export default function Splits({ loaderData: { splits, sets, prints, themes, from, rules } }: Route.ComponentProps) {
   const [theme, setTheme] = useState<string | null>(null);
@@ -51,6 +61,7 @@ export default function Splits({ loaderData: { splits, sets, prints, themes, fro
   const count = shown.length + shownSets.length;
   return (
     <main className={styles.page}>
+      <SetTabs />
       <h1>Split posters</h1>
       <p className={styles.lead}>
         One big picture on several A4 or A3 prints, from {formatRupees(from)}. Hang them side by side with a small gap, and they
@@ -68,11 +79,11 @@ export default function Splits({ loaderData: { splits, sets, prints, themes, fro
         {count} {count === 1 ? 'split poster' : 'split posters'}
       </p>
       <div className={`${packStyles.cards} ${packStyles.rooms}`}>
-        {shown.map(({ split }) => (
+        {shown.map(({ split }, at) => (
           // By its place among all of them, so a poster stays in its room when one collection is chosen
-          <PackCard key={split.slug} pack={split} products={prints} rules={rules} room={WALL_ROOMS[splits.findIndex((other) => other.split === split) % WALL_ROOMS.length]!} />
+          <PackCard key={split.slug} pack={split} products={prints} rules={rules} room={WALL_ROOMS[splits.findIndex((other) => other.split === split) % WALL_ROOMS.length]!} eager={at < 1} />
         ))}
-        {shownSets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
+        {shownSets.map((set, at) => <SetCard key={set.slug} set={set} rules={rules} eager={shown.length + at < 2} />)}
       </div>
     </main>
   );

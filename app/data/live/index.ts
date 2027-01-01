@@ -3,6 +3,7 @@ import type { ShopRules } from '~/domain/pricing';
 import type { WallTemplate } from '~/domain/walls';
 import type { Supabase } from '~/supabase/client.server';
 import { POLICY_NAMES } from '../../domain/policies';
+import { fileName, pictureAddress } from '../../domain/picture-address';
 import { GAPS } from '../../domain/walls';
 import { bundlePictures, shopBundleSchema } from '../bundles';
 import { wallPreview, withPictures } from '../pictures';
@@ -99,7 +100,7 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
           ...(enlarged.length > 0 && { enlarged }),
           ...(wide && { wide }),
           ...(sheet && { sheet }),
-        }, supabase.pictures.address),
+        }, (path) => pictureAddress(path, `${design.slug}-poster`)),
       ),
       walls: walls.map(toWall),
       olderWalls: olderWalls.map(toWall),
@@ -108,7 +109,7 @@ export function liveShopData(supabase: Supabase, keepFor: number): ShopData {
 
   const sets = remember(async () => {
     const bundles = z.array(shopBundleSchema).parse(await supabase.asVisitor('shop_bundles'));
-    return bundles.map(({ pictures, ...set }) => ({ ...set, pictures: bundlePictures(pictures, supabase.pictures.address) }));
+    return bundles.map(({ pictures, ...set }) => ({ ...set, pictures: bundlePictures(pictures, (path, alt) => pictureAddress(path, fileName(alt))) }));
   }, keepFor);
 
   const settings = remember(async () => {

@@ -6,6 +6,7 @@ import { shopData } from '~/data/index.server';
 import { findWallByCode } from '~/domain/search';
 import type { WallTemplate } from '~/domain/walls';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { listFacts } from '~/lib/structured-data';
 import type { Route } from './+types/walls';
 import styles from './walls.module.css';
 
@@ -18,13 +19,18 @@ export async function loader() {
   return { walls, products: products.filter(({ slug }) => walls.some(({ defaultDesigns }) => defaultDesigns.includes(slug))), rules };
 }
 
-export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
-  pageMeta({
-    title: 'Ready poster walls',
-    description: 'Poster walls drawn to scale above a desk or a sofa, with their size in centimetres. Add, swap or remove any print.',
-    image: loaderData?.walls[0]?.shareImage,
+export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
+  const walls = (loaderData?.walls ?? []).filter(({ pack }) => !pack);
+  const description = 'Poster wall layouts drawn to scale above a desk or a sofa, with their size in centimetres and their price. Add, swap or remove any print.';
+  return pageMeta({
+    title: 'Poster wall layouts, ready to hang',
+    description,
+    image: walls[0]?.shareImage,
     siteUrl: findSiteUrl(matches),
+    trail: [{ name: 'Walls', to: '/wall' }],
+    about: (siteUrl) => [listFacts('Ready poster walls', description, '/wall', walls.map(({ slug, name }) => ({ name, to: `/wall/${slug}` })), siteUrl)],
   });
+};
 
 export default function Walls({ loaderData: { walls, products, rules } }: Route.ComponentProps) {
   return (

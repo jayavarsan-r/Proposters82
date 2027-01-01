@@ -45,6 +45,39 @@ test('the posters menu works with the keyboard', async ({ page }) => {
   await expect(postersMenu(page)).toBeHidden();
 });
 
+test('packs, split posters and wall collections are one place in the menu, and one tap apart', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const button = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Packs & sets' });
+  const menu = page.locator('#sets-menu');
+  await postersButton(page).hover();
+  await expect(postersMenu(page)).toBeVisible();
+  await button.hover();
+  await expect(menu).toBeVisible();
+  await expect(postersMenu(page)).toBeHidden();
+  await expect(menu.getByRole('link')).toHaveCount(3);
+  expect(await accessibilityProblems(page)).toEqual([]);
+  await menu.getByRole('link', { name: /^Split posters/ }).click();
+  await expect(page).toHaveURL('/splits');
+  await expect(menu).toBeHidden();
+  const tabs = page.getByRole('navigation', { name: 'Packs and sets' });
+  await expect(tabs.getByRole('link', { name: /^Split posters/ })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('link', { name: /^Wall collections/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wall collections');
+});
+
+test('a laptop has the search in the bar, on every page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/about');
+  const field = page.getByRole('banner').getByRole('searchbox');
+  await field.fill('one piece');
+  await field.press('Enter');
+  await expect(page).toHaveURL('/shop?q=one+piece');
+  await expect(page.getByRole('status').filter({ hasText: 'for “one piece”' })).toBeVisible();
+  await expect(field).toHaveValue('');
+});
+
 for (const width of [768, 1024]) {
   test(`everything in the bar fits at ${width} px, and so does the menu`, async ({ page }) => {
     await page.setViewportSize({ width, height: 768 });
@@ -88,9 +121,11 @@ test.describe('on a phone', () => {
     await expect(menu).toBeHidden();
 
     await button.click();
-    await menu.getByRole('link', { name: 'Poster, theme or wall code' }).click();
-    await expect(page).toHaveURL('/shop');
-    await expect(page.getByRole('searchbox')).toBeFocused();
+    await menu.getByRole('searchbox').fill('messi');
+    await menu.getByRole('searchbox').press('Enter');
+    await expect(page).toHaveURL('/shop?q=messi');
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('status').filter({ hasText: '2 posters for “messi”' })).toBeVisible();
   });
 
   test('the choice of prints, the phone and the paper are on one screen', async ({ page }) => {

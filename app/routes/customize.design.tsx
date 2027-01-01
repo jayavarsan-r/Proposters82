@@ -5,7 +5,7 @@ import type { Route } from './+types/customize.design';
 
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta({
-    title: 'A design made for you',
+    title: 'Custom poster design, made for you',
     description: 'Tell us the format, the words, the photos and the style. You get a price before anything is printed.',
     siteUrl: findSiteUrl(matches),
   });

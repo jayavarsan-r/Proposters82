@@ -28,17 +28,20 @@ interface RoomSceneProps {
   look?: Look | undefined;
   /** For a small picture, such as a button. */
   small?: boolean;
+  /** For the top of a page. */
+  eager?: boolean;
   className?: string | undefined;
 }
 
 const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
 /** Prints on the wall of a real room, to scale. The photo fills the box, whatever its shape. */
-export function RoomScene({ room, prints, look, small = false, className }: RoomSceneProps) {
+export function RoomScene({ room, prints, look, small = false, eager = false, className }: RoomSceneProps) {
   const { photo, wall } = room;
   const x = look?.x ?? wall.x + wall.width / 2;
   const y = look?.y ?? wall.y + wall.height / 2;
   const view = { '--x': x / photo.width, '--y': y / photo.height, ...(look && { '--zoom': look.zoom }) } as CSSProperties;
+  const first = eager ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const };
   return (
     <div className={`${styles.room} ${className ?? ''}`} style={view}>
       <div className={styles.photo} style={{ '--light': room.light ?? 'none' } as CSSProperties}>
@@ -49,7 +52,7 @@ export function RoomScene({ room, prints, look, small = false, className }: Room
           srcSet={small ? undefined : `${room.imageSmall} 900w, ${room.image} 1920w`}
           sizes={small ? undefined : '(min-width: 1000px) 1400px, 130vw'}
           alt=""
-          loading="lazy"
+          {...first}
         />
         {prints.map(({ slug, image, imageSmall, picture, alt, paper, x, y }) => (
           <span
@@ -63,7 +66,7 @@ export function RoomScene({ room, prints, look, small = false, className }: Room
               height: share(paper.height, photo.height),
             }}
           >
-            {picture ? <PosterPrint picture={picture} paper={paper} /> : <img src={image} srcSet={imageSmall && posterSet({ image, imageSmall })} sizes="auto, 30vw" alt={alt} loading="lazy" />}
+            {picture ? <PosterPrint picture={picture} paper={paper} /> : <img src={image} srcSet={imageSmall && posterSet({ image, imageSmall })} sizes={eager ? '30vw' : 'auto, 30vw'} alt={alt} {...first} />}
           </span>
         ))}
       </div>

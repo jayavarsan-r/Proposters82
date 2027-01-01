@@ -35,11 +35,11 @@ export function biggest(tiles: readonly CollectionTile[]): CollectionTile[] {
   return tiles.filter((tile) => chosen.includes(tile));
 }
 
-/** Tiles that fill a grid without holes. The first is the largest. */
-export function CollectionTiles({ tiles }: { tiles: readonly CollectionTile[] }) {
+/** Tiles that fill a grid without holes. The first is the largest. `eager` is for the top of a page. */
+export function CollectionTiles({ tiles, eager = false }: { tiles: readonly CollectionTile[]; eager?: boolean }) {
   return (
     <ul className={styles.tiles}>
-      {tiles.map(({ slug, name, count, covers }) => (
+      {tiles.map(({ slug, name, count, covers }, at) => (
         <li key={slug}>
           <Link to={`/collections/${slug}`} prefetch="intent">
             <span className={styles.name}>{name}</span>
@@ -48,7 +48,7 @@ export function CollectionTiles({ tiles }: { tiles: readonly CollectionTile[] })
               <NextIcon />
             </span>
             <span className={styles.posters}>
-              <PosterFan products={covers} />
+              <PosterFan products={covers} eager={eager && at === 0} />
             </span>
           </Link>
         </li>
