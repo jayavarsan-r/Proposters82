@@ -482,6 +482,13 @@ describe('the daily job', () => {
     await pay(id, total);
     expect(await portal('print_queue')).toMatchObject({ orders: [{ reference }], files: [], setFiles: [{ sku: 'SPL-1', place: 1, size: 'a4', name: 'Boats/01.png' }, { place: 2 }] });
 
+    // A wrong name is put right everywhere but in the address and in old orders. Words of a picture that do not start with it stay
+    await shop.rows(`update public.bundles set pictures = pictures || '[{"picture": "${picture}", "alt": "Boats, wall preview"}, {"picture": "${picture}", "alt": "Old Boats"}]' where id = $1`, [split]);
+    expect(await portal('save_bundle_words', { p_id: split, p_title: 'Ships (Night)', p_description: 'Ships at night', p_search_words: ['ships', 'கப்பல்'] })).toBeNull();
+    expect(await inShop()).toMatchObject([{ slug: 'boats-split', title: 'Ships (Night)', description: 'Ships at night', price: 19900, pictures: [{ alt: 'Ships (Night)' }, { alt: 'Ships (Night), wall preview' }, { alt: 'Old Boats' }] }]);
+    expect((await read(reference)).items).toMatchObject([{ title: 'Boats' }]);
+    expect(await portal('save_bundle_words', { p_id: randomUUID(), p_title: 'A', p_description: 'B', p_search_words: [] })).toBe('gone');
+
     expect(await publish([split], 'archived')).toBeNull();
     expect(await inShop()).toEqual([]);
     expect(await shop.supabase.asServer('make_backup')).toMatchObject({ tables: { bundle_files: [{ place: 1 }, { place: 2 }] } });

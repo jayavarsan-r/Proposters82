@@ -21,6 +21,7 @@ export default function Returns({ loaderData: { policies, photoTimes } }: Route.
     >
       <OwnText text={policies.returns} title="Returns and refunds" />
       <HelpPart title="Prints of your own photos">
+        <p>They are made only for you, so they cannot be returned or exchanged.</p>
         <p>
           We delete your photos {photoTimes.closedDays} days after delivery. Tell us before that when something is wrong,
           so that we can print them again.

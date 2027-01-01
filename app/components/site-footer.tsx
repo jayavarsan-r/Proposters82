@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import strip from '/assets/rooms/poster-strip.webp';
+import { INSTAGRAM } from '~/lib/shop-words';
 import styles from './site-footer.module.css';
 
 const LINKS = [
@@ -46,6 +47,7 @@ export function SiteFooter({ demo }: { demo: boolean }) {
                 {label}
               </Link>
             ))}
+            {title === 'Help' && <a href={INSTAGRAM.url}>Instagram</a>}
           </nav>
         ))}
       </div>

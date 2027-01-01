@@ -5,6 +5,7 @@ import type { ShopSet } from '~/domain/sets';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import type { Hmm, Size } from '~/domain/units';
 import { productLink } from './shop-link';
+import { INSTAGRAM, PAPER } from './shop-words';
 
 /**
  * The facts of a page in the words of schema.org, so that search engines and assistants read prices and sizes
@@ -31,6 +32,7 @@ export function shopFacts(siteUrl: string, { whatsapp, paths }: { whatsapp: stri
       address: { '@type': 'PostalAddress', addressRegion: 'Tamil Nadu', addressCountry: 'IN' },
       areaServed: { '@type': 'State', name: 'Tamil Nadu' },
       currenciesAccepted: 'INR',
+      sameAs: [INSTAGRAM.url],
       ...(whatsapp && {
         contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', telephone: `+${whatsapp}`, url: `${siteUrl}/contact`, availableLanguage: ['en', 'ta'] },
       }),
@@ -62,7 +64,7 @@ const offer = (siteUrl: string, path: string, price: number, least?: number) => 
 
 /** A poster, with one offer for each size. `name` is what the page calls it. */
 export function posterFacts(product: Product, name: string, about: string, rules: Pick<ShopRules, 'poster' | 'minimumPieces'>, siteUrl: string): Thing {
-  const shared = { description: about, image: [full(product.image, siteUrl)], brand: BRAND };
+  const shared = { description: about, image: [full(product.image, siteUrl)], brand: BRAND, material: PAPER };
   const one = (size: PosterSize, path: string) => {
     const { width, height } = FINISHED[size];
     return {
@@ -94,6 +96,7 @@ export const setFacts = (set: ShopSet, name: string, siteUrl: string): Thing => 
   sku: set.sku,
   brand: BRAND,
   category: set.category,
+  material: PAPER,
   ...measures(set),
   offers: offer(siteUrl, `/sets/${set.slug}`, set.price),
 });

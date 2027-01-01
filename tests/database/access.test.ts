@@ -12,7 +12,7 @@ const OWNER_FUNCTIONS = {
   drop_wall_draft: '$1', expect_photo: '$1, 1, 1, 1', find_orders: '', money_report: '',
   move_order: `$1, 'received', 'quoted'`, note_build: '', note_sending: `$1, '', '', 0, 0`, portal_state: '', price_bundles: 'array[$1]::uuid[], 100', price_order: '$1, 1, 1, 1', print_again: '$1',
   print_queue: '', publish_wall: '$1', read_design: '$1', read_expected_photo: '$1', read_order: `'PP-7K2M9Q'`,
-  record_payment: `$1, $1, 'payment', 1, 'upi', '2026-12-30'`, save_collection: `null, 'New', '{}'`, save_design: '$2', save_print_files: '$2',
+  record_payment: `$1, $1, 'payment', 1, 'upi', '2026-12-30'`, save_bundle_words: `$1, 'New', 'New', '{}'`, save_collection: `null, 'New', '{}'`, save_design: '$2', save_print_files: '$2',
   save_print_run: `$1, '{}', $2`, save_settings: '$2', save_wall: `$1, 'NEW', $2`, set_bundle_status: `array[$1]::uuid[], 'draft'`, set_design_status: `array[$1]::uuid[], 'draft'`,
   today_board: '', use_photo: '$1, $1', void_payment: '$1', wall_report: '', write_note: `$1, ''`,
 } as const;
@@ -61,6 +61,14 @@ describe.each([{ openByDefault: true }, { openByDefault: false }])('access rules
     const { rows } = await database.db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`);
     expect(rows).toEqual([]);
     expect(tables.length).toBeGreaterThan(14);
+  });
+
+  // Supabase refuses such a statement on its API ("safeupdate"). PGlite does not, so nothing else here would notice.
+  it('never changes or deletes rows without saying which', async () => {
+    const { rows } = await database.db.query<{ name: string; body: string }>(`select proname as name, prosrc as body from pg_proc where pronamespace = 'public'::regnamespace`);
+    const changes = rows.flatMap(({ name, body }) => body.replace(/--.*$/gm, '').split(';').filter((part) => /\b(update|delete\s+from)\s+public\./i.test(part)).map((part) => ({ name, part })));
+    expect(changes.length).toBeGreaterThan(20);
+    expect(changes.filter(({ part }) => !/\bwhere\b/i.test(part)).map(({ name }) => name)).toEqual([]);
   });
 
   it('shows visitors the published catalogue, and refuses them every other table', async () => {

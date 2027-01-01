@@ -7,7 +7,7 @@ import styles from '~/components/portal/sets.module.css';
 import { bundlePictures, bundleSchema } from '~/data/bundles';
 import { formatRupees } from '~/domain/money';
 import { KIND_LABEL, kindOf, sheetsText } from '~/domain/sets';
-import { STATUS_LABEL } from '~/owner/designs';
+import { STATUS_LABEL, wordsFrom } from '~/owner/designs';
 import { answer, ask, jsonOf, maybeRupees, readFields, refuse, tell } from '~/owner/portal.server';
 import { requireOwner } from '~/owner/session.server';
 import type { Route } from './+types/admin.sets';
@@ -38,6 +38,13 @@ export async function action({ request }: Route.ActionArgs) {
     if (problem !== null) return refuse(owner, problem);
     if (fields.price === 0) return refuse(owner, 'Type a price above ₹0.');
     return answer(owner, await tell(owner, 'price_bundles', { p_ids: fields.ids, p_price: fields.price }), WORDS);
+  }
+  if (form.get('do') === 'words') {
+    const { fields, problem } = readFields(form, {
+      id: z.uuid(), title: z.string().trim().min(1, 'Give it a name.').max(120), description: z.string().trim().min(1, 'Say what the picture shows.').max(600), words: z.string().max(600),
+    });
+    if (problem !== null) return refuse(owner, problem);
+    return answer(owner, await tell(owner, 'save_bundle_words', { p_id: fields.id, p_title: fields.title, p_description: fields.description, p_search_words: wordsFrom(fields.words) }));
   }
   const { fields, problem } = readFields(form, { ids, do: z.enum(['published', 'archived', 'draft']) });
   if (problem !== null) return refuse(owner, problem);
