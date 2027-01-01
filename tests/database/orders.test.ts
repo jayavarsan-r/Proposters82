@@ -81,6 +81,30 @@ describe('live orders', () => {
     expect(await rows('select actor, event from public.order_events')).toEqual([{ actor: 'customer', event: 'saved' }]);
   });
 
+  it('adds the gifts to an order, which only the portal names', async () => {
+    const items = [{ id: 'a', kind: 'poster' as const, design: 'smoke', size: 'a3' as const, quantity: 8 }, { id: 'b', kind: 'poster' as const, design: 'hulk', size: 'a6' as const, quantity: 12 }];
+    // Only these can be printed. One is in the order already, and the Joker is not sold in A4
+    await rows(`insert into public.print_files (product_id, made_for, name, bytes, sha256, width, height)
+      select id, 'a4', slug, 1, md5(slug) || md5(slug), 2480, 3508 from public.products where slug in ('smoke', 'dhanush', 'joker', 'isai', 'boss', 'kratos', 'zoro-red-sun', 'discipline', 'gojo-ink')`);
+    try {
+      expect((await supabase.asServer('printable_designs')) as string[]).toHaveLength(9);
+      const result = await start(request({ items, shownTotal: rupees(792 + 200) }));
+      if (result.status !== 'ready') throw new Error(JSON.stringify(result));
+      expect(result.order.message).toContain('2 of the A6 prints are free. My free gifts: 5 surprise Polaroid-style prints and 2 mystery posters.');
+      const saved = await rows<{ kind: string; size: string | null; price: number; product_slug: string; details: unknown }>('select kind, size, price, product_slug, details from public.order_items order by place');
+      expect(saved.slice(0, 2)).toMatchObject([{ price: 79200, details: null }, { price: 24000, details: null }]);
+      const gifts = saved.slice(2);
+      expect(gifts.map(({ kind, size }) => `${kind} ${size}`)).toEqual([...Array<string>(2).fill('poster a4'), ...Array<string>(5).fill('gift null')]);
+      for (const gift of gifts) expect(gift).toMatchObject({ price: 0, details: { gift: true } });
+      expect(gifts.map((gift) => gift.product_slug).sort()).toEqual(['boss', 'discipline', 'dhanush', 'gojo-ink', 'isai', 'kratos', 'zoro-red-sun'].sort());
+      // Nothing that goes back to the customer says which
+      expect(JSON.stringify(result)).not.toMatch(/dhanush|gojo|Zoro/i);
+      expect(await orders()).toMatchObject([{ prints: 99200, total: 99200 }]);
+    } finally {
+      await rows('delete from public.print_files');
+    }
+  });
+
   it('makes one order when the button is pressed twice, also at the same moment', async () => {
     const order = request();
     const [one, two] = await Promise.all([start(order), start(order)]);

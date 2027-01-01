@@ -41,7 +41,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     now: wall,
     // One with a design that is no longer sold cannot be shown as it was
     older: older.filter((one) => one.slug === wall.slug && printsOf(one, products).length === one.defaultDesigns.length),
-    layouts, collections, products: products.filter(hangs), rules,
+    layouts, collections, // Nobody reads about a poster here, and there are many
+    products: products.filter(hangs).map((product) => ({ ...product, description: '', searchWords: [], shareImage: null })), rules,
   };
 }
 

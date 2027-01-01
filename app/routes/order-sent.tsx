@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { shopData } from '~/data/index.server';
+import { formatRupees } from '~/domain/money';
 import { useCount } from '~/lib/count';
 import { changeLastOrder, finishAttempt, noteOpened, useLastOrder } from '~/lib/checkout';
 import { useHydrated } from '~/lib/use-hydrated';
 import type { Route } from './+types/order-sent';
 import styles from './order-sent.module.css';
+
+export async function loader() {
+  return { wallPhoto: (await shopData.rules()).offers.wallPhoto };
+}
 
 export const meta: Route.MetaFunction = () => [
   { title: 'Your WhatsApp message | Pro Posters' },
@@ -22,7 +28,7 @@ async function copyText(element: HTMLElement): Promise<boolean> {
   }
 }
 
-export default function OrderSent() {
+export default function OrderSent({ loaderData: { wallPhoto } }: Route.ComponentProps) {
   const hydrated = useHydrated();
   const { last } = useLastOrder();
   const order = last?.order;
@@ -79,6 +85,12 @@ export default function OrderSent() {
           )}
           <Link to="/cart" className="text-link" onClick={changeLastOrder}>Change my order</Link>
         </div>
+        {wallPhoto.off !== null && (
+          <p className={styles.later}>
+            <strong>{formatRupees(wallPhoto.off)} off your next order.</strong> When your posters hang, send us a photo of the wall in the same
+            chat. It counts for your next order from {formatRupees(wallPhoto.from)}. We ask you before we show the photo to anybody.
+          </p>
+        )}
         <p role="status" className={styles.status}>
           {copied === true && 'Copied.'}
           {copied === false && 'Your browser did not allow copying. Press and hold the message to copy it.'}

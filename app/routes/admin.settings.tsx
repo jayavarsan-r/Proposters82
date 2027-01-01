@@ -28,6 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const { fields, problem } = readFields(form, {
     ...settingsFields, a3: price, a4: price, a6: price, card: price, strip: price, cardAddOn: price, calendar: maybeRupees,
+    cardsFrom: maybeRupees, postersFrom: maybeRupees, photosFrom: maybeRupees, wallOff: maybeRupees, wallFrom: someRupees,
     delivery: someRupees, freeFrom: someRupees, minimumOrder: someRupees,
   });
   if (problem !== null) return refuse(owner, problem);
@@ -35,6 +36,8 @@ export async function action({ request }: Route.ActionArgs) {
   if ([FINISHED.stripWide, FINISHED.stripSlim].some((paper) => stripFrames(paper, stripBorders).photo.height < SMALLEST_PHOTO)) {
     return refuse(owner, 'With this much white, the photos on a strip get smaller than 15 mm. Take a little less.');
   }
+
+  if (fields.a6Free >= fields.a6Of) return refuse(owner, 'Of a number of A6 posters, fewer than all can be free.');
 
   const now = await ask(owner, settingsSchema, 'all_settings');
   const templates: Settings['templates'] = [];
@@ -47,6 +50,10 @@ export async function action({ request }: Route.ActionArgs) {
     poster: { a3: fields.a3, a4: fields.a4, a6: fields.a6 }, card: fields.card, strip: fields.strip, cardAddOn: fields.cardAddOn, calendar: fields.calendar,
     minimumPieces: { a6: fields.leastA6, card: fields.leastCard, strip: fields.leastStrip },
     delivery: { charge: fields.delivery, freeFrom: fields.freeFrom, minimumOrder: fields.minimumOrder },
+    offers: {
+      cards: { from: fields.cardsFrom, count: fields.cardsCount }, posters: { from: fields.postersFrom, count: fields.postersCount }, photos: { from: fields.photosFrom },
+      a6: { of: fields.a6Of, free: fields.a6Free }, wallPhoto: { off: fields.wallOff, from: fields.wallFrom },
+    },
     stripBorders, photoTimes: { unfinishedHours: fields.unfinishedHours, unconfirmedDays: fields.unconfirmedDays, closedDays: fields.closedDays },
   };
   const next = {
@@ -145,6 +152,18 @@ export default function AdminSettings({ loaderData: { settings } }: Route.Compon
           <Rupees id="delivery-charge" name="delivery" label="Charge" value={rules.delivery.charge} />
           <Rupees id="freeFrom" name="freeFrom" label="Free from" value={rules.delivery.freeFrom} />
           <Rupees id="minimumOrder" name="minimumOrder" label="Smallest order to deliver" value={rules.delivery.minimumOrder} />
+        </Part>
+
+        <Part id="offers" title="Offers" lead="Empty switches one off. Gifts come from our own posters, and each order shows which ones to pack.">
+          <Rupees id="cardsFrom" name="cardsFrom" label="Surprise prints from" value={rules.offers.cards.from} />
+          <Amount id="cardsCount" label="How many" value={rules.offers.cards.count} unit="prints" />
+          <Rupees id="postersFrom" name="postersFrom" label="Mystery A4 posters from" value={rules.offers.posters.from} />
+          <Amount id="postersCount" label="How many" value={rules.offers.posters.count} unit="posters" />
+          <Rupees id="photosFrom" name="photosFrom" label="4 own photos free from" value={rules.offers.photos.from} />
+          <Amount id="a6Of" label="Of this many A6" value={rules.offers.a6.of} unit="posters" />
+          <Amount id="a6Free" label="this many are free" value={rules.offers.a6.free} unit="posters" />
+          <Rupees id="wallOff" name="wallOff" label="Off for a photo of the wall" help="Type it as the discount of their next order" value={rules.offers.wallPhoto.off} />
+          <Rupees id="wallFrom" name="wallFrom" label="When that order is at least" value={rules.offers.wallPhoto.from} />
         </Part>
 
         <Part id="strips" title="White on a photo strip" lead="The photos take the rest of the paper. Orders keep the borders they were made with.">

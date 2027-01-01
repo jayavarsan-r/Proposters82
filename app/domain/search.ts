@@ -27,6 +27,30 @@ const foldSpelling = (word: string) =>
 
 const foldedWords = (texts: readonly string[]) => texts.flatMap(splitWords).map(foldSpelling);
 
+interface Words {
+  title: string[];
+  about: string[];
+  picture: string[];
+}
+/** The words of every poster, kept from one letter typed to the next. A new list of collections starts them again. */
+const kept = new WeakMap<readonly Collection[], WeakMap<Product, Words>>();
+
+function wordsOf(product: Product, collections: readonly Collection[]): Words {
+  let words = kept.get(collections);
+  if (!words) kept.set(collections, (words = new WeakMap()));
+  let own = words.get(product);
+  if (!own) {
+    const names = collections.filter(({ slug }) => product.collections.includes(slug)).flatMap(({ name, searchWords = [] }) => [name, ...searchWords]);
+    own = {
+      title: foldedWords([product.title, product.titleTamil ?? '']),
+      about: foldedWords([...product.searchWords, ...names, product.slug, ...product.sizes]),
+      picture: foldedWords([product.description]),
+    };
+    words.set(product, own);
+  }
+  return own;
+}
+
 export interface CatalogueMatches {
   /** Best match first. In the shop's own order when nothing was typed. */
   products: Product[];
@@ -50,12 +74,7 @@ export function searchCatalogue(query: string, catalogue: Catalogue): CatalogueM
 
   const score = (product: Product): number => {
     if (code.length >= 4 && compact(product.sku).startsWith(code)) return 100;
-    const collections = catalogue.collections
-      .filter(({ slug }) => product.collections.includes(slug))
-      .flatMap(({ name, searchWords = [] }) => [name, ...searchWords]);
-    const title = foldedWords([product.title, product.titleTamil ?? '']);
-    const about = foldedWords([...product.searchWords, ...collections, product.slug, ...product.sizes]);
-    const picture = foldedWords([product.description]);
+    const { title, about, picture } = wordsOf(product, catalogue.collections);
     let total = 0;
     for (const word of asked) {
       const starts = (other: string) => other.startsWith(word);

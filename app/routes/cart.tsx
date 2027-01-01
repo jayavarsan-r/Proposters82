@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useNavigation } from 'react-router';
 import { CardPrint } from '~/components/photo-print';
 import { PhotoItemRow } from '~/components/photo-item-row';
+import { OfferSteps } from '~/components/offers';
 import { Stepper } from '~/components/stepper';
 import { WallPicture } from '~/components/wall-picture';
 import { RobotCheck, type RobotCheckHandle } from '~/components/robot-check';
 import { UploadList } from '~/components/upload-list';
 import { env } from '~/config/env.server';
 import { shopData } from '~/data/index.server';
+import { lighter } from '~/domain/catalogue';
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import { formatRupees } from '~/domain/money';
 import { describePhotoTimes, posterPrice, priceWall, quoteBag, type Handover, type ShopRules } from '~/domain/pricing';
@@ -39,7 +41,7 @@ export async function loader() {
     shopData.rules(),
   ]);
   // Null in the demo, which sends no photos and saves nothing
-  return { walls: [...walls, ...older], products, sets: sets.map(toCard), rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
+  return { walls: [...walls, ...older], products: products.map(lighter), sets: sets.map(toCard), rules, siteKey: env.APP_MODE === 'live' ? env.TURNSTILE_SITE_KEY : null };
 }
 
 export const meta: Route.MetaFunction = () => [
@@ -146,6 +148,8 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     : storeFull ? 'We have no room for more photos just now. Save your order, then send us the photos on WhatsApp.'
     : result?.status === 'failed' ? NOT_SAVED
     : [...(missing ? ['A photo in your bag is not on this phone any more.'] : []), ...quote.blockers.map(describeBlocker)].join(' ');
+  // Reached before they are added: from then on they cost nothing
+  const freePhotos = quote.steps.some(({ offer, addMore }) => offer === 'photos' && addMore === 0);
   const offerFour = quote.canAddPhotos && !items.some(({ kind }) => kind === 'addOn');
   const onlyQuote = quote.quoteNeeded && quote.knownTotal === 0;
 
@@ -226,10 +230,11 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ul>
+        <OfferSteps quote={quote} rules={rules} />
         {offerFour && (
           <Link to="/customize/prints?four=1" className={styles.offer}>
             <span>
-              <strong>Add 4 of your photos for {formatRupees(rules.cardAddOn)}</strong>
+              <strong>Add 4 of your photos{freePhotos ? ', free' : ` for ${formatRupees(rules.cardAddOn)}`}</strong>
               Polaroid-style, with a caption. Only next to a poster or a wall.
             </span>
             <span className={styles.offerCards} aria-hidden="true">
@@ -344,15 +349,14 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
         )}
 
         <dl className={styles.totals}>
-          {!onlyQuote && <div><dt>Prints</dt><dd>{formatRupees(quote.prints)}</dd></div>}
+          {!onlyQuote && <div><dt>Prints</dt><dd>{formatRupees(quote.prints + quote.saved.a6 + quote.saved.photos)}</dd></div>}
+          {quote.saved.a6 > 0 && <div><dt>{quote.free.a6} A6 posters free</dt><dd>−{formatRupees(quote.saved.a6)}</dd></div>}
+          {quote.saved.photos > 0 && <div><dt>4 of your photos free</dt><dd>−{formatRupees(quote.saved.photos)}</dd></div>}
           {quote.quoteNeeded && <div><dt>Custom design</dt><dd>Quote needed</dd></div>}
           {handover === 'delivery' && (
             <div><dt>Delivery</dt><dd>{quote.delivery === 0 ? 'Free' : quote.delivery === null ? 'With your quote' : formatRupees(quote.delivery)}</dd></div>
           )}
         </dl>
-        {quote.addForFreeDelivery !== null && quote.blockers.length === 0 && (
-          <p className={styles.help}>Add {formatRupees(quote.addForFreeDelivery)} more for free delivery.</p>
-        )}
 
         <div aria-live="polite">
           {changedQuote ? (

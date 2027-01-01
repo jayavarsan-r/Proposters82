@@ -100,6 +100,19 @@ function describeAmount({ quote, handover }: OrderMessage): string {
   return quote.quoteNeeded ? `${how}, before the design quote.` : `${how}.`;
 }
 
+/** What the offers give, so that both sides can see it in the chat. Which designs they are stays a surprise. */
+function describeFree({ a6, photos, cards, posters }: BagQuote['free']): string[] {
+  const gifts = [
+    cards > 0 && count(cards, 'surprise Polaroid-style print'),
+    posters > 0 && count(posters, 'mystery poster'),
+  ].filter((part) => typeof part === 'string');
+  return [
+    ...(a6 > 0 ? [`${a6} of the A6 prints ${a6 === 1 ? 'is' : 'are'} free.`] : []),
+    ...(photos > 0 ? [`${photos} photo prints are free.`] : []),
+    ...(gifts.length > 0 ? [`My free gifts: ${joinWords(gifts)}.`] : []),
+  ];
+}
+
 /** The text the customer sends. It never holds a full address, a photo link or a name. */
 export function writeOrderMessage(order: OrderMessage): string {
   const { reference, handover, pin, enlarged = 0, photosLater = false } = order;
@@ -109,6 +122,7 @@ export function writeOrderMessage(order: OrderMessage): string {
   return [
     `Hi Pro Posters! I'd like ${joinWords(wanted)}, reference ${reference}.`,
     describeAmount(order),
+    ...describeFree(order.quote.free),
     ...(handover === 'delivery' ? [`Delivery PIN ${pin}.`] : []),
     ...(enlarged > 0 ? [`${count(enlarged, 'print')} ${enlarged === 1 ? 'is' : 'are'} enlarged from a smaller design, please check.`] : []),
     ...(photosLater ? ['I will send my photos here.'] : []),

@@ -5,7 +5,7 @@
     npm run upload-catalogue -- --upload IND-A4-001 COL-MIN-01     these products
     npm run upload-catalogue -- --upload all                 every product that is not in the log yet
     npm run upload-catalogue -- --pictures                   pictures that were added to PICTURES since, for the drafts in the log
-    npm run upload-catalogue -- --print-files                tells the print planner which file belongs to each sheet of a set
+    npm run upload-catalogue -- --print-files                tells the print planner which files belong to each poster and set
 
 The catalogue and its list are only read, never changed. Only the pictures in PICTURES and the A4 picture of a single
 poster are used, and only as web copies: the print masters stay on this computer. Of those the shop gets the name, the
@@ -62,6 +62,24 @@ STORE = 'design-pictures'
 IDS = uuid.UUID('6f3d2c1e-8a47-4c55-9b0e-2d1f7a9c4e10')
 
 
+# A category of the catalogue is a collection of the shop with the same name. These go into one the shop has already,
+# and some into a second one too. The main one comes first.
+COLLECTIONS = {
+    'Tamil Cinema': ['cinema'], 'Hollywood': ['hollywood'], 'Cricket': ['cricket'], 'Football': ['football'], 'Music': ['music'], 'Anime': ['anime'],
+    'Spiritual': ['devotional'], 'Motorsport': ['motorsport'],
+    'Gaming': ['gaming', 'anime'], 'Web Series': ['web-series', 'hollywood'], 'Tamil Comedy': ['tamil-comedy', 'cinema'],
+    'Cars': ['cars', 'motorsport'], 'Bikes': ['bikes', 'motorsport'], 'Formula 1': ['formula-1', 'motorsport'],
+    'Marvel': ['marvel', 'superheroes'], 'DC': ['dc', 'superheroes'],
+}
+# Who is on a poster is only known from the owner's own list, never guessed from the picture
+STARS = {
+    ('Tamil Cinema', 'Vijay'): 'vijay', ('Cricket', 'MS Dhoni'): 'dhoni-kohli', ('Cricket', 'Virat Kohli'): 'dhoni-kohli',
+    ('Marvel', 'Spider-Man'): 'spider-man', ('Marvel', 'Miles Morales'): 'spider-man', ('Marvel', 'Avengers'): 'avengers', ('Marvel', 'Iron Man'): 'avengers', ('Marvel', 'Thor'): 'avengers',
+}
+# The shop has another poster at the address of this one
+ADDRESSES = {'IND-A4-352': 'spider-man-upside-down-poster'}
+
+
 def read_products():
     """One entry for each product of the website, in the order of the list."""
     with LIST.open(encoding='utf-8-sig', newline='') as file:
@@ -77,7 +95,7 @@ def read_products():
         main = next((row for row in sizes if row['size'] == 'A4'), sizes[0]) if kind == 'Individual Poster' else sizes[0]
         title, slug = main['title'], main['slug']
         if kind == 'Individual Poster':
-            slug = re.sub(r'-a[346]$', '', slug)
+            slug = ADDRESSES.get(main['product_id']) or re.sub(r'-a[346]$', '', slug)
             pictures = [(main['main_image_path'], title)]
         else:
             if kind == 'Split Poster':
@@ -174,6 +192,12 @@ def slug_of(category):
     return re.sub(r'[^a-z0-9]+', '-', category.lower()).strip('-')
 
 
+def collections_of(main):
+    category = main['category']
+    star = STARS.get((category, main['subcategory']))
+    return ([star] if star else []) + COLLECTIONS.get(category, [slug_of(category)])
+
+
 def hundredths(centimetres):
     """The shop measures in hundredths of a millimetre, always whole."""
     value = round(float(centimetres) * 1000)
@@ -193,7 +217,7 @@ def as_draft(product):
     names = [id_of(f"{product['id']}-{number}") for number in range(1, len(product['pictures']) + 1)]
     if product['kind'] == 'Individual Poster':
         return 'designs', draft | {
-            'collections': [slug_of(main['category'])], 'picture': f'{names[0]}.webp', 'wide': main['orientation'] == 'Landscape',
+            'collections': collections_of(main), 'picture': f'{names[0]}.webp', 'wide': main['orientation'] == 'Landscape',
             'sizes': [size.lower() for size in product['sizes']],
         }
     counts = {size: int(main[f'{size}_count']) for size in ('a3', 'a4', 'a6')}
@@ -236,7 +260,9 @@ def upload_one(shop, product):
     upload_pictures(shop, product)
     table, draft = as_draft(product)
     category = product['main']['category']
-    collections = [{'slug': slug_of(category), 'name': category}] if table == 'designs' else []
+    # Only one of its own is new. The shop keeps the names of those it has
+    own = slug_of(category)
+    collections = [{'slug': own, 'name': category}] if table == 'designs' and own in draft['collections'] else []
     return draft['id'] in shop.call('add_drafts', {'p_drafts': {'collections': collections, table: [draft]}})[table]
 
 
@@ -370,10 +396,32 @@ def add_print_files():
                 continue
             bundles.append({'id': id_of(product['id']), 'files': files})
     shop = Shop()
+    log = read_log()
+    singles = [product for product in read_products()[1] if product['kind'] == 'Individual Poster' and log.get(product['id'], {}).get('state') == 'uploaded']
+    done = 0
+    with ThreadPoolExecutor(6) as readers:
+        for product in singles:
+            try:
+                shop.call('put_print_files', {'p_product': id_of(product['id']), 'p_files': list(readers.map(file_of_single, product['rows']))})
+                done += 1
+            except (Refused, OSError, ValueError) as error:
+                wrong.append(f"{product['id']}: {str(error)[:200]}")
+    print(f'The print files of {done} single posters are known to the planner.')
     known = [one for start in range(0, len(bundles), BATCH) for one in shop.call('set_bundle_files', {'p_bundles': bundles[start:start + BATCH]})]
     print(f"{sum(len(bundle['files']) for bundle in bundles if bundle['id'] in known)} print files of {len(known)} sets are known to the planner. {len(bundles) - len(known)} sets are not in the shop.")
     print(f'Wrong: {len(wrong)}', *wrong[:20], sep='\n  ')
     return not wrong
+
+
+def file_of_single(row):
+    path = CATALOGUE / row['printable_component_paths']
+    with Image.open(path) as picture:
+        width, height = picture.size
+    if (row['orientation'] == 'Landscape') != (width > height):
+        raise ValueError(f'{path.name} does not lie as its list says')
+    with path.open('rb') as file:
+        fingerprint = hashlib.file_digest(file, 'sha256').hexdigest()
+    return {'madeFor': row['size'].lower(), 'name': '/'.join(path.relative_to(CATALOGUE).parts[1:])[-200:], 'bytes': path.stat().st_size, 'sha256': fingerprint, 'width': width, 'height': height}
 
 
 def dry_run():

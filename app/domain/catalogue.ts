@@ -46,5 +46,8 @@ export function visibleCollections(
 /** What people can browse and buy on its own. */
 export const isListed = (product: Product): boolean => !product.sheet;
 
+/** For pages that only need the name, the sizes and a small picture of every poster, such as the bag. */
+export const lighter = (product: Product): Product => ({ ...product, description: '', searchWords: [], image: product.imageSmall, shareImage: null });
+
 /** What can hang on a wall in the studio. */
 export const hangs = (product: Product): boolean => !product.wide;

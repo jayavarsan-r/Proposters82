@@ -86,5 +86,5 @@ nobody to recognise.
 
 ## Never
 
-Tape, stickers, cartoons, pink, a phone beside an A3, A4 or A6 poster, crossed-out prices, "most
-popular" badges, emoji as icons, fake reviews, countdowns, popups.
+Tape, stickers, cartoons, pink, a phone beside an A3, A4 or A6 poster, a crossed-out price that we never
+charge (only `pricedSingly()` is real), "most popular" badges, emoji as icons, fake reviews, countdowns, popups.

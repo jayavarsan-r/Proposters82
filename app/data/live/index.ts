@@ -20,6 +20,13 @@ export const rulesSchema: z.ZodType<ShopRules> = z.object({
   calendar: paise.nullable(),
   minimumPieces: z.object({ a6: pieces, card: pieces, strip: pieces }),
   delivery: z.object({ charge: paise, freeFrom: paise, minimumOrder: paise }),
+  offers: z.object({
+    cards: z.object({ from: paise.nullable(), count: pieces }),
+    posters: z.object({ from: paise.nullable(), count: pieces }),
+    photos: z.object({ from: paise.nullable() }),
+    a6: z.object({ of: pieces, free: z.int().nonnegative() }),
+    wallPhoto: z.object({ off: paise.nullable(), from: paise }),
+  }),
   stripBorders: z.object({ side: paise, top: paise, gap: paise, bottom: paise }),
   photoTimes: z.object({ unfinishedHours: pieces, unconfirmedDays: pieces, closedDays: pieces }),
 });

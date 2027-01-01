@@ -6,11 +6,14 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const field = (page: Page) => page.getByRole('searchbox');
 const prints = (page: Page) => page.locator('main a[href^="/product/"]');
+/** A list draws its first 60, and the rest when asked. */
+const all = (page: Page) => page.getByText('60 of 297 posters', { exact: true });
 const orderButton = (page: Page) => page.getByRole('button', { name: 'Order on WhatsApp' });
 
 test('searches in English and Tamil, and keeps the search in the address', async ({ page }) => {
   await page.goto('/shop');
-  await expect(prints(page)).toHaveCount(297);
+  await expect(prints(page)).toHaveCount(60);
+  await expect(all(page)).toBeVisible();
   await field(page).pressSequentially('luffy');
   await expect(prints(page)).toHaveCount(10);
   await expect(prints(page).first()).toContainText('Luffy');
@@ -39,6 +42,10 @@ test('filters by collection and size together', async ({ page }) => {
 test('Back returns to the same search and the same place in the list', async ({ page }) => {
   await page.goto('/shop');
   await page.getByRole('radio', { name: 'A4' }).check();
+  await page.getByRole('button', { name: 'Show 120 more' }).click();
+  await expect(prints(page)).toHaveCount(180);
+  await page.getByRole('button', { name: 'Show 101 more' }).click();
+  await expect(prints(page)).toHaveCount(281);
   const last = prints(page).last();
   // Playwright may scroll a little before it taps, so the page notes where it was at the tap.
   await page.evaluate(() => addEventListener('click', () => sessionStorage.setItem('at-tap', String(scrollY)), true));
@@ -47,7 +54,8 @@ test('Back returns to the same search and the same place in the list', async ({ 
   await page.goBack();
   await expect(page.getByRole('radio', { name: 'A4' })).toBeChecked();
   const atTap = await page.evaluate(() => Number(sessionStorage.getItem('at-tap')));
-  expect(atTap).toBeGreaterThan(300);
+  // So far down that it needs the whole list again
+  expect(atTap).toBeGreaterThan(5000);
   // The browser may round the place by a pixel
   await expect.poll(() => page.evaluate((from) => Math.abs(scrollY - from), atTap)).toBeLessThanOrEqual(1);
 });
@@ -58,7 +66,7 @@ test('the Shop link clears a search that is only in the address', async ({ page 
   await expect(prints(page)).toHaveCount(1);
   await page.getByRole('navigation', { name: 'Shop sections' }).getByRole('link', { name: 'Shop' }).click();
   await expect(field(page)).toHaveValue('');
-  await expect(prints(page)).toHaveCount(297);
+  await expect(all(page)).toBeVisible();
 });
 
 test('typing a wall code opens that wall', async ({ page }) => {
@@ -84,7 +92,7 @@ test('an empty search offers a way out', async ({ page }) => {
   await field(page).fill('zebra');
   await expect(page.getByRole('link', { name: 'Ask us to make it' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear filters' }).click();
-  await expect(prints(page)).toHaveCount(297);
+  await expect(all(page)).toBeVisible();
 });
 
 test('orders a single print', async ({ page }) => {
@@ -229,6 +237,51 @@ test('says that a small set alone is under the least for delivery', async ({ pag
   await expect(page.getByText('We deliver from ₹199. Add something to it, or pick it up at our stall.')).toBeVisible();
 });
 
+test('crosses out what single posters cost, and says what a set brings with it', async ({ page }) => {
+  await page.goto('/sets');
+  const cinema = page.getByRole('article', { name: 'Sample Cinema' });
+  await expect(cinema.getByText('Save ₹73')).toBeVisible();
+  await expect(cinema.getByText(/12 single posters cost ₹712/)).toBeVisible();
+  // It saves less than ₹50, so nothing is crossed out
+  await expect(page.getByRole('article', { name: 'Sample Garage' }).locator('s')).toHaveCount(0);
+
+  await page.goto('/sets/sample-cinema-wall');
+  await expect(page.getByText('You save ₹73. 12 single posters of these sizes cost ₹712.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Free with it' }).getByRole('listitem')).toHaveText(['Free delivery', '5 surprise Polaroid-style prints, free']);
+  await expect(page.getByText('Add ₹110 more for 2 free mystery posters.')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+});
+
+test('the bag says what is free, and how far the next gift is', async ({ page }) => {
+  await fillBag(page, [{ id: 'a', kind: 'poster', design: 'smoke', size: 'a3', quantity: 7 }, { id: 'b', kind: 'poster', design: 'hulk', size: 'a6', quantity: 11 }]);
+  await page.goto('/cart');
+  const offers = page.getByRole('region', { name: 'Free with your order' });
+  await expect(offers.getByRole('status')).toHaveText('Add ₹86 more for 4 free prints of your photos.');
+  await expect(offers.getByRole('listitem').filter({ hasText: '2 mystery A4 posters' })).toContainText('yours');
+  // The twelfth A6 makes two of them free, so the total goes down
+  await page.getByRole('button', { name: 'One more' }).last().click();
+  await expect(page.getByText('2 A6 posters free')).toBeVisible();
+  await expect(offers.getByRole('status')).toHaveText('Add ₹106 more for 4 free prints of your photos.');
+  await page.getByRole('button', { name: 'One more' }).first().click();
+  await page.getByRole('button', { name: 'One more' }).first().click();
+  await expect(offers.getByRole('status')).toHaveText('You have earned all of them.');
+  await expect(page.getByRole('link', { name: /Add 4 of your photos, free/ })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+
+  await page.getByText('I’ll pick it up').or(page.getByText("I'll pick it up")).first().click();
+  await page.getByLabel('First name').fill('Kavya');
+  await orderButton(page).click();
+  await expect(page.getByText(/2 of the A6 prints are free\. My free gifts: 5 surprise Polaroid-style prints and 2 mystery posters\./)).toBeVisible();
+  await expect(page.getByText('₹50 off your next order.')).toBeVisible();
+});
+
+test('the home page shows every offer', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Hang more, get more for free.' }).getByRole('listitem')).toHaveCount(5);
+});
+
 test('counts A6 prints towards the minimum across designs', async ({ page }) => {
   await fillBag(page, [{ id: 'a', kind: 'poster', design: 'hulk', size: 'a6', quantity: 4 }]);
   await page.goto('/product/discipline?size=a6');
@@ -284,6 +337,8 @@ test('offers only designs that are sold in the size of the place', async ({ page
   await expect(page.getByRole('button', { name: 'Discipline', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'The Whistle', exact: true })).toHaveCount(0);
   await page.getByRole('radio', { name: 'A6' }).check();
+  // It comes late in the list, which opens in steps
+  for (let step = 0; step < 2; step += 1) await page.getByRole('button', { name: 'More posters' }).click();
   await expect(page.getByRole('button', { name: 'The Whistle', exact: true })).toBeVisible();
 });
 

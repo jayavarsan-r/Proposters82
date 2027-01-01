@@ -59,6 +59,7 @@ export const phoneNumber = z.string().transform((typed, context) => {
 export const settingsFields = {
   whatsapp: phoneNumber, stallAddress: text(300), stallHours: text(200),
   leastA6: count(1, 99, 'Fewest A6 prints'), leastCard: count(1, 99, 'Fewest cards'), leastStrip: count(1, 99, 'Fewest strips'),
+  cardsCount: count(1, 20, 'Surprise prints'), postersCount: count(1, 10, 'Mystery posters'), a6Of: count(2, 100, 'A6 posters to take'), a6Free: count(0, 50, 'Free A6 posters'),
   side: mm(2, 8, 'White at the sides'), top: mm(2, 10, 'White at the top'), gap: mm(1, 8, 'White between the photos'), bottom: mm(3, 30, 'White at the bottom'),
   margin: mm(0, 15, 'White edge of a sheet'),
   unfinishedHours: count(1, 72, 'Hours for unfinished orders'), unconfirmedDays: count(1, 60, 'Days for orders that were not confirmed'), closedDays: count(1, 90, 'Days after delivery'),

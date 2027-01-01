@@ -1,7 +1,21 @@
-import type { Paise } from './money';
+import { rupees, type Paise } from './money';
 import type { ShopSet } from './sets';
 import type { PosterSize, StripBorders } from './sizes';
 import { slotSizes, type WallTemplate } from './walls';
+
+/** What people get for free or for less. A `from` or an `off` of null switches that offer off. */
+export interface Offers {
+  /** Surprise Polaroid-style prints of our own posters. */
+  cards: { from: Paise | null; count: number };
+  /** Mystery posters in A4. */
+  posters: { from: Paise | null; count: number };
+  /** Four prints of the customer's own photos. */
+  photos: { from: Paise | null };
+  /** Of every 12 A6 posters, 2 are free. With 0 free ones it is off. */
+  a6: { of: number; free: number };
+  /** For a photo of their wall. The owner takes it off the next order by hand. */
+  wallPhoto: { off: Paise | null; from: Paise };
+}
 
 /** Every price and rule the owner can change. */
 export interface ShopRules {
@@ -14,6 +28,7 @@ export interface ShopRules {
   calendar: Paise | null;
   minimumPieces: { a6: number; card: number; strip: number };
   delivery: { charge: Paise; freeFrom: Paise; minimumOrder: Paise };
+  offers: Offers;
   stripBorders: StripBorders;
   /** When customers' photos are deleted. */
   photoTimes: { unfinishedHours: number; unconfirmedDays: number; closedDays: number };
@@ -58,8 +73,22 @@ export type Blocker =
   | { reason: 'addOnNeedsPoster' }
   | { reason: 'notOnSale'; item: 'calendar' };
 
+/** Something for free from a certain amount. `addMore` is 0 once it is reached. */
+export interface OfferStep {
+  offer: 'delivery' | 'cards' | 'posters' | 'photos';
+  from: Paise;
+  addMore: Paise;
+}
+
 export interface BagQuote {
+  /** What they cost now: `saved` is taken off already. */
   prints: Paise;
+  /** What the free A6 posters and the four free photos would have cost. */
+  saved: { a6: Paise; photos: Paise };
+  /** Pieces that cost nothing. The A6 posters and the photos are in the bag, the other two come on top. */
+  free: { a6: number; photos: number; cards: number; posters: number };
+  /** The lowest amount first. Empty while nothing in the bag has a price. */
+  steps: OfferStep[];
   /** Null when nothing has a price yet, so delivery is part of the owner's quote. */
   delivery: Paise | null;
   /** Everything with a known price. Never the final amount while `quoteNeeded` is true. */
@@ -105,7 +134,8 @@ function assertQuantity(quantity: number) {
   }
 }
 
-function priceLine(line: BagLine, rules: ShopRules): Paise {
+/** What a line costs before any offer. */
+export function priceLine(line: BagLine, rules: ShopRules): Paise {
   if (line.kind === 'designRequest') return 0;
   assertQuantity(line.quantity);
   switch (line.kind) {
@@ -124,16 +154,35 @@ function priceLine(line: BagLine, rules: ShopRules): Paise {
   }
 }
 
+/** They are the cheapest ones. A6 posters on a wall or in a set belong to the price of the whole. */
+function freeA6(lines: readonly BagLine[], rules: ShopRules): { count: number; worth: Paise } {
+  const { of, free } = rules.offers.a6;
+  const each = lines.flatMap((line) =>
+    line.kind === 'poster' && line.size === 'a6' ? Array.from({ length: line.quantity }, () => posterPrice('a6', rules, line.design)) : [],
+  );
+  const count = Math.floor(each.length / of) * free;
+  return { count, worth: each.toSorted((a, b) => a - b).slice(0, count).reduce((total, price) => total + price, 0) };
+}
+
+/** Below this, a crossed-out price promises more than it gives. */
+const WORTH_SAYING = rupees(50);
+
+/** What single posters of the same sizes cost, when a set saves enough to say so. This is the only price we ever cross out. */
+export function pricedSingly({ sheets, price }: Pick<ShopSet, 'sheets' | 'price'>, { poster }: Pick<ShopRules, 'poster'>): Paise | null {
+  const singly = sheets.a3 * poster.a3 + sheets.a4 * poster.a4 + sheets.a6 * poster.a6;
+  return singly - price >= WORTH_SAYING ? singly : null;
+}
+
 export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: ShopRules): BagQuote {
   const pieces = { a6: 0, card: 0, strip: 0 };
-  let prints = 0;
+  let listed = 0;
+  let addOns = 0;
   let quoteNeeded = false;
-  let hasAddOn = false;
   let carriesAddOn = false;
   const blockers: Blocker[] = [];
 
   for (const line of lines) {
-    prints += priceLine(line, rules);
+    listed += priceLine(line, rules);
     switch (line.kind) {
       case 'poster':
         if (line.size === 'a6') pieces.a6 += line.quantity;
@@ -152,7 +201,7 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
         pieces[line.kind] += line.quantity;
         break;
       case 'cardAddOn':
-        hasAddOn = true;
+        addOns += line.quantity;
         break;
       case 'calendar':
         if (rules.calendar === null) blockers.push({ reason: 'notOnSale', item: 'calendar' });
@@ -167,7 +216,24 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
     const short = rules.minimumPieces[item] - pieces[item];
     if (pieces[item] > 0 && short > 0) blockers.push({ reason: 'piecesShort', item, addMore: short });
   }
-  if (hasAddOn && !carriesAddOn) blockers.push({ reason: 'addOnNeedsPoster' });
+  if (addOns > 0 && !carriesAddOn) blockers.push({ reason: 'addOnNeedsPoster' });
+
+  const { offers } = rules;
+  const a6 = freeA6(lines, rules);
+  // The photos must not help to earn themselves
+  const withoutPhotos = listed - a6.worth - addOns * rules.cardAddOn;
+  const photosFree = addOns > 0 && carriesAddOn && offers.photos.from !== null && withoutPhotos >= offers.photos.from;
+  const saved = { a6: a6.worth, photos: photosFree ? rules.cardAddOn : 0 };
+  const prints = listed - saved.a6 - saved.photos;
+  const earned = (from: Paise | null) => from !== null && prints >= from;
+  const steps = (
+    [
+      ['delivery', handover === 'delivery' ? rules.delivery.freeFrom : null, prints],
+      ['cards', offers.cards.from, prints],
+      ['posters', offers.posters.from, prints],
+      ['photos', carriesAddOn ? offers.photos.from : null, withoutPhotos],
+    ] as const
+  ).flatMap(([offer, from, amount]): OfferStep[] => (from === null || prints === 0 ? [] : [{ offer, from, addMore: Math.max(0, from - amount) }]));
 
   let delivery: Paise | null = 0;
   let addForFreeDelivery: Paise | null = null;
@@ -187,6 +253,14 @@ export function quoteBag(lines: readonly BagLine[], handover: Handover, rules: S
 
   return {
     prints,
+    saved,
+    free: {
+      a6: a6.count,
+      photos: photosFree ? 4 : 0,
+      cards: earned(offers.cards.from) ? offers.cards.count : 0,
+      posters: earned(offers.posters.from) ? offers.posters.count : 0,
+    },
+    steps: steps.toSorted((a, b) => a.from - b.from),
     delivery,
     knownTotal: prints + (delivery ?? 0),
     quoteNeeded,

@@ -4,6 +4,8 @@
 .whole:focus-visible { outline-offset: -6px; border-radius: var(--panel); }
 .kind { grid-column: 1 / -1; color: var(--muted); font-weight: 550; }
 .buy h1 { overflow-wrap: anywhere; }
+.buy s { font-size: 0.68em; font-weight: 500; color: var(--muted); }
+.worth { grid-column: 1 / -1; color: var(--muted); }
 
 .buy .label { margin-bottom: 8px; font-size: 18px; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
 .papers { display: flex; flex-wrap: wrap; gap: 6px; }

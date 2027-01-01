@@ -10,7 +10,7 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 ## Current stage
 
 All eight stages and the split posters (decision 54) are in `main`. The shop runs on Vercel for the owner's own test, behind Vercel's login: free while only the
-owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the eleven migrations up to `20270101090000_sell_bundles.sql` and the catalogue since
+owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the twelve migrations up to `20270101120000_offers.sql` and the catalogue since
 30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
@@ -55,10 +55,14 @@ The owner merges.
 - A split poster or wall collection from the owner's catalogue is a set: `ShopSet` in `app/domain/sets.ts`, `app/data/bundles.ts`, table `bundles`. It is no wall:
   it has several photos of the whole and may use sheets on their side. It is sold whole at its own price, on `/sets/…`, and listed on `/sets` or `/splits`.
   Lists, search and the bag take `toCard()`, which is smaller. `SetListing` is its page in the shop and in the portal. The demo has four made-up ones.
+- Offers are `rules.offers` (decision 57). `quoteBag()` works them out, and their words are in `app/components/offers.tsx`. A crossed-out price
+  comes only from `pricedSingly()`: what single posters cost today. Never type one in.
+- The server picks the gifts of an order (`app/domain/gifts.ts`) when it saves it. They are order lines at ₹0, and only the portal says which.
+- A page's data holds only the posters it shows (decision 58). Lists draw 60 and a button for more. The bag gets `lighter()` posters.
 - A set is published only with a price. Never delete one that was ordered: the order finds its picture and print files by its code. Archive it.
 - `npm run upload-catalogue -- --print-files` tells the planner the file of every sheet (`bundle_files`). A sheet without one stays in the print plan and is said.
 - `scripts/live/upload-catalogue.py` sends web copies of the pictures named in it, never a print master, and makes drafts only.
-  The catalogue and its list are never changed. Its log is in `../Poster-Upload`.
+  The catalogue and its list are never changed. Its log is in `../Poster-Upload`. `COLLECTIONS` in it maps the catalogue's themes to the shop's.
 - Rooms are photos with a measured wall (`app/lib/rooms.ts`), so prints on them are to scale. Sources and
   licence are in `assets/rooms/README.md`. No phone beside A3, A4 or A6 posters.
 - `placePhoto()` in `app/domain/crop.ts` is the only crop rule. Never crop with CSS or by hand.
@@ -83,7 +87,7 @@ The owner merges.
   project's Environment Variables.
 - The database is reached only through the SQL functions in `supabase/migrations`, called from
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
-  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101090000_sell_bundles.sql` are: add one.
+  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101120000_offers.sql` are: add one.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
 - A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
   and `tidy_up` deletes it at the same times as the photos.
@@ -131,12 +135,13 @@ The owner merges.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.
-- All 90 sets are priced and published in the real project since 1 January 2027, and their 614 print files are known to the planner. One single poster of the
-  catalogue, IND-A4-145, is there as a draft. The other 785 are not uploaded.
+- All 90 sets are priced and published in the real project since 1 January 2027, and their 614 print files are known to the planner.
+- All 786 single posters of the catalogue are in the real project, and 743 of them are published. 43 are still drafts: 42 have a border too near the cut,
+  and IND-A4-402 looks like `a6-074`. Of the published ones 227 have text or detail within 4 mm of the cut. Both lists are in `../Poster-Upload/cut-check.csv`.
+- The planner knows no print file of the 331 older designs, so gifts come from the catalogue's posters. They are loaded under Files in the portal.
 - The bag page is made in the build, so a set that was published since is "no longer sold" in the bag until "Update the shop". The same goes for posters.
 - The guide pictures of the sets still show the small print for the print shop (`Print-Files`, `Components.csv`).
 - 23 of the 45 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
-- The catalogue has 26 categories that the shop does not. Deploy `publicPages()` of this change before they are added: before it, a build stops at an empty collection.
 - Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
 - CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.

@@ -61,6 +61,15 @@ describe('what an order needs from the printer', () => {
     expect(fileFor(files, 'nobody', 'a4')).toBeNull();
   });
 
+  it('prints the gifts of an order: a poster, and a card with a white border', () => {
+    const files = [file('smoke', 'a4', 2480), file('smoke', 'a6', 1240)];
+    const gift = { slug: 'smoke', title: 'Smoke', price: 0, details: { gift: true } };
+    const pieces = piecesOf(order([item({ id: '1', place: 1, size: 'a4', ...gift }), item({ id: '2', kind: 'gift', place: 2, ...gift }), item({ id: '3', kind: 'gift', place: 3, ...gift, slug: 'nobody', title: 'Nobody' })]), files, []);
+    expect(pieces.map(({ kind, label }) => `${kind} ${label}`)).toEqual(['a4 Free mystery poster, A4 Smoke', 'card Free surprise print: Smoke', 'card Free surprise print: Nobody']);
+    expect(pieces.map(({ art }) => art)).toMatchObject([{ from: 'file', file: { sha256: 'smoke-a4' } }, { from: 'file', file: { sha256: 'smoke-a6' }, framed: true }, { from: 'file', file: null }]);
+    expect(pieces[0]!.art).not.toHaveProperty('framed');
+  });
+
   it('prints only the newest proof of a custom design, and turns a wide one', () => {
     const proof = (version: number, width: number, height: number) => ({ id: `p${version}`, version, createdAt: '', approvedAt: null, files: [{ name: `v${version}.png`, bytes: 1, sha256: `v${version}`, width, height, size: 'a4' as const, copies: 2 }] });
     const pieces = piecesOf(order([item({ kind: 'request', proofs: [proof(2, 3508, 2480), proof(1, 2480, 3508)] })]), [], []);

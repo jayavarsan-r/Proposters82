@@ -1,0 +1,25 @@
+.steps { margin-top: 16px; padding: 18px 20px 14px; border-radius: 20px; background: var(--surface); }
+.steps h2 { font-size: 21px; line-height: 1.2; font-stretch: 85%; letter-spacing: -0.02em; }
+.steps p { margin-top: 10px; font-weight: 550; }
+.bar { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 99px; background: var(--rule); }
+.bar span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 500ms var(--spring); }
+.steps ul { display: grid; margin-top: 8px; }
+.steps li { display: flex; align-items: center; gap: 10px; min-height: 38px; color: var(--muted); line-height: 1.3; }
+.steps li + li { border-top: 1px solid var(--rule); }
+.steps li svg, .free li svg { flex: none; width: 21px; height: 21px; }
+.steps li > span:last-child:not(:global(.visually-hidden)) { margin-left: auto; white-space: nowrap; }
+.steps li[data-done] { color: var(--ink); font-weight: 550; }
+
+.free { display: grid; gap: 8px; }
+.free ul { display: grid; gap: 4px; padding: 14px 18px; border-radius: 18px; background: var(--surface); }
+.free li { display: flex; align-items: center; gap: 10px; min-height: 30px; font-weight: 550; line-height: 1.3; }
+.free p { color: var(--muted); }
+
+.tiles { display: grid; gap: 10px; }
+.tiles li { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 150px; padding: 18px 20px 20px; border-radius: 24px; background: var(--surface); line-height: 1.3; }
+.tiles strong { font-size: clamp(44px, 4.7vw, 76px); line-height: 0.92; font-weight: 700; font-stretch: 78%; letter-spacing: -0.045em; }
+.tiles small { display: block; margin-bottom: 6px; font-size: 17px; line-height: 1.2; font-weight: 550; font-stretch: 100%; letter-spacing: -0.005em; color: var(--muted); }
+/* The first that is no gift: more posters for the same money */
+.tiles li[data-gift] + li:not([data-gift]) { background: var(--accent); }
+
+@media (min-width: 600px) { .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } .tiles li { grid-column: span 2; min-height: 210px; padding: 22px 24px 24px; } .tiles li:not([data-gift]) { grid-column: span 3; } }

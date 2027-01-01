@@ -45,6 +45,7 @@ export function SheetView({ sheet: { template, places }, links, letter, label }:
 function Piece({ piece: { wide, art }, place: { kind }, links, short }: { piece: PrintPiece; place: SheetPlace<unknown>; links: Record<string, string>; short: boolean }) {
   switch (art.from) {
     case 'file':
+      if (art.framed && art.picture) return <CardPrint picture={{ image: art.picture, width: FINISHED.a4.width, height: FINISHED.a4.height, crop: FILL }} caption="" />;
       return art.picture ? <img src={art.picture} alt="" /> : <p>{art.title}</p>;
     case 'photo': {
       const size = kind === 'a3' && short ? SHORT_A3 : PIECE_SIZE[kind];

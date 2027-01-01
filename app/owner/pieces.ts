@@ -23,9 +23,13 @@ const madeOfSchema = z.object({ a3: z.int(), a4: z.int(), a6: z.int(), width: z.
 /** What a set was made of when it was ordered. */
 export const madeOf = (details: OrderItem['details']) => madeOfSchema.parse(details);
 
+/** It came with an offer, and the customer does not know which one it is. */
+export const isGift = ({ details }: Pick<OrderItem, 'details'>): boolean => details?.gift === true;
+
 /** What is on a piece, and where it comes from. */
 export type Art =
-  | { from: 'file'; file: NeededFile | null; title: string; picture: string | null }
+  /** `framed` puts it into the white border of a card. */
+  | { from: 'file'; file: NeededFile | null; title: string; picture: string | null; framed?: true }
   | { from: 'photo'; photo: OrderPhoto }
   | { from: 'card'; photo: OrderPhoto }
   | { from: 'strip'; photos: readonly OrderPhoto[]; caption: string; borders: StripBorders }
@@ -61,7 +65,7 @@ export function piecesOf(order: Order, files: readonly PrintFile[], setFiles: re
         const wall = order.walls.find(({ id }) => id === item.wallId);
         const number = order.items.filter(({ wallId }) => wallId === item.wallId).indexOf(item) + 1;
         const art: Art = photos[0] ? { from: 'photo', photo: photos[0] } : { from: 'file', file: slug ? fileFor(files, slug, size!) : null, title, picture };
-        return times(quantity, piece({ kind: size!, wide, art, label: wall ? `${wall.name}, print ${number}: ${title}` : `${POSTER_LABEL[size!]} ${title}` }));
+        return times(quantity, piece({ kind: size!, wide, art, label: wall ? `${wall.name}, print ${number}: ${title}` : `${isGift(item) ? 'Free mystery poster, ' : ''}${POSTER_LABEL[size!]} ${title}` }));
       }
       case 'set': {
         const made = madeOf(details);
@@ -76,6 +80,8 @@ export function piecesOf(order: Order, files: readonly PrintFile[], setFiles: re
           label: file ? `${title}, sheet ${file.place}: ${file.title}` : `${title}, ${POSTER_LABEL[paper]} sheet`,
         }))).flat();
       }
+      case 'gift':
+        return times(quantity, piece({ kind: 'card', art: { from: 'file', file: slug ? fileFor(files, slug, 'a6') : null, title, picture, framed: true }, label: `Free surprise print: ${title}` }));
       case 'cards':
       case 'addOn':
         return photos.flatMap((photo) => times(photo.copies * quantity, piece({ kind: 'card', art: { from: 'card', photo }, label: `Polaroid-style${photo.caption && `: ${photo.caption}`}` })));

@@ -1,17 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { formatRupees } from '~/domain/money';
-import type { ShopRules } from '~/domain/pricing';
-import { GUIDE, kindOf, partsOf, pictureName, sheetsText, type ShopSet } from '~/domain/sets';
+import { pricedSingly, type ShopRules } from '~/domain/pricing';
+import { countSheets, GUIDE, kindOf, partsOf, pictureName, sheetsText, type ShopSet } from '~/domain/sets';
 import { FINISHED, POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import page from '~/routes/product.module.css';
+import { OfferDetails } from './offers';
 import { PhotoGallery, showPicture } from './photo-gallery';
 import styles from './set-listing.module.css';
 
 interface SetListingProps {
   /** Without a price only in the portal. */
   set: Omit<ShopSet, 'price'> & { price: ShopSet['price'] | null };
-  rules: Pick<ShopRules, 'delivery'>;
+  rules: Pick<ShopRules, 'delivery' | 'poster' | 'offers'>;
   /** Under the price: what can be done with it. */
   children?: ReactNode;
   /** The portal has no header that floats over the page. */
@@ -25,6 +26,7 @@ export function SetListing({ set, rules, children, portal = false }: SetListingP
   const { title, kind, category, description, price, sheets, sku } = set;
   const papers = POSTER_SIZES.filter((size) => sheets[size] > 0);
   const parts = partsOf(set);
+  const singly = price === null ? null : pricedSingly({ sheets, price }, rules);
   const guide = set.pictures.findIndex(({ alt }) => alt.endsWith(`, ${GUIDE}`));
   const names = set.pictures.map(({ alt }) => pictureName(alt, title));
 
@@ -53,7 +55,11 @@ export function SetListing({ set, rules, children, portal = false }: SetListingP
         <div className={page.about}>
           <p className={styles.kind}>{category}, {kindOf(set).toLowerCase()}</p>
           <h1 id="set-title">{title}</h1>
-          <p className={page.price}>{price === null ? 'No price yet' : formatRupees(price)}</p>
+          <p className={page.price}>
+            {singly !== null && <><span className="visually-hidden">Instead of </span><s>{formatRupees(singly)}</s> </>}
+            {price === null ? 'No price yet' : formatRupees(price)}
+          </p>
+          {singly !== null && <p className={styles.worth}>You save {formatRupees(singly - price!)}. {countSheets(set)} single posters of these sizes cost {formatRupees(singly)}.</p>}
         </div>
 
         <div>
@@ -125,6 +131,7 @@ export function SetListing({ set, rules, children, portal = false }: SetListingP
               <li>Printed in Tamil Nadu after you order</li>
             </ul>
           </details>
+          <OfferDetails rules={rules} />
           <details>
             <summary>Delivery and pickup</summary>
             <p>

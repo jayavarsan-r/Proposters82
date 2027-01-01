@@ -26,6 +26,15 @@ export function toTiles(collections: readonly Collection[], products: readonly P
   });
 }
 
+/** The menu and the home page have room for this many. */
+const IN_MENU = 14;
+
+/** The collections with the most posters, in the shop's own order. */
+export function biggest(tiles: readonly CollectionTile[]): CollectionTile[] {
+  const chosen = tiles.toSorted((a, b) => b.count - a.count).slice(0, IN_MENU);
+  return tiles.filter((tile) => chosen.includes(tile));
+}
+
 /** Tiles that fill a grid without holes. The first is the largest. */
 export function CollectionTiles({ tiles }: { tiles: readonly CollectionTile[] }) {
   return (

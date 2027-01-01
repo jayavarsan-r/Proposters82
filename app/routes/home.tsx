@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { CollectionTiles, toTiles } from '~/components/collection-tiles';
+import { biggest, CollectionTiles, toTiles } from '~/components/collection-tiles';
 import { HERO_POSTERS, HeroWall, type HeroTheme } from '~/components/hero-wall';
+import { OfferTiles } from '~/components/offers';
 import { PackCard } from '~/components/pack-card';
 import packStyles from '~/components/pack-card.module.css';
 import { PhotoStudio } from '~/components/photo-studio';
@@ -73,7 +74,7 @@ export async function loader() {
     packs: firstPacks,
     packPrints: all.filter(({ slug }) => firstPacks.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),
     packCount: packs.length,
-    tiles: toTiles(shown, products),
+    tiles: biggest(toTiles(shown, products)),
     demo: DEMO_WALL.flatMap(([slug, size]) =>
       pick([slug]).map(({ title, image, imageSmall, prices }) => ({ product: { slug, title, image, imageSmall, ...(prices && { prices }) }, size })),
     ),
@@ -127,7 +128,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <ShopFacts total={total} rules={rules} posters={factPrints} prints={factA6} />
 
-      <section className="section" aria-labelledby="packs-title">
+      <section id="offers" className="section" aria-labelledby="free-title">
+        <div>
+          <div className="heading">
+            <h2 id="free-title">Hang more, get more for free.</h2>
+            <p>The gifts come by themselves with your order. We pick the surprises from our own posters, and you see them when you open the parcel.</p>
+          </div>
+          <OfferTiles rules={rules} />
+        </div>
+      </section>
+
+      <section className={`section ${styles.tight}`} aria-labelledby="packs-title">
         <div>
           <div className="heading">
             <h2 id="packs-title">Combo packs</h2>
@@ -155,7 +166,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <p>A whole wall at one price: a big picture in the middle, matching posters around it, and a guide to hang them.</p>
             </div>
             <div className={`${packStyles.cards} ${packStyles.rooms} ${packStyles.rail}`}>
-              {sets.map((set) => <SetCard key={set.slug} set={set} />)}
+              {sets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
             </div>
           </div>
         </section>

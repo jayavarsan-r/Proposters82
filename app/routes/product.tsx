@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { data, Link, useLocation } from 'react-router';
+import { OfferDetails } from '~/components/offers';
 import { PosterGallery } from '~/components/poster-gallery';
 import { PrintGrid } from '~/components/print-grid';
 import { WallDemo, type DemoPoster } from '~/components/wall-demo';
 import { shopData } from '~/data/index.server';
 import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
-import { posterPrice, quoteBag, type ShopRules } from '~/domain/pricing';
+import { posterPrice, type ShopRules } from '~/domain/pricing';
 import { FINISHED, POSTER_LABEL, type PosterSize } from '~/domain/sizes';
 import { formatSizeCm } from '~/domain/units';
 import type { WallTemplate } from '~/domain/walls';
-import { MOST_OF_ONE, readBag, useBag } from '~/lib/bag';
+import { countA6, MOST_OF_ONE, useBag } from '~/lib/bag';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
 import { isPosterSize, productLink } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
@@ -28,7 +29,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   const product = products.find(({ slug }) => slug === params.slug);
   if (!product || !isListed(product)) throw data(null, { status: 404 });
   const collection = collections.find(({ slug }) => slug === product.collections[0]);
-  return { product, collection, products, walls, rules };
+  const others = products.filter((other) => isListed(other) && other.slug !== product.slug);
+  // Its own collection first. This page needs no more of a thousand posters than these
+  const like = others.toSorted((a, b) => Number(b.collections[0] === product.collections[0]) - Number(a.collections[0] === product.collections[0]));
+  return { product, collection, more: like.slice(0, 4), pool: hangs(product) ? wallAround(product, like) : [], walls, rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -44,7 +48,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 };
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
-  const { product, collection, products, rules } = loaderData;
+  const { product, collection, more, pool, rules } = loaderData;
   const hydrated = useHydrated();
   const { search } = useLocation();
   const asked = new URLSearchParams(hydrated ? search : '').get('size');
@@ -52,13 +56,6 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
     isPosterSize(asked) && product.sizes.includes(asked) ? asked
     : product.sizes.includes('a4') ? 'a4'
     : product.sizes[0]!;
-
-  const others = products.filter((other) => isListed(other) && other.slug !== product.slug);
-  const more = [
-    ...others.filter((other) => other.collections[0] === product.collections[0]),
-    ...others.filter((other) => other.collections[0] !== product.collections[0]),
-  ];
-  const pool = hangs(product) ? wallAround(product, more) : [];
 
   return (
     <main>
@@ -79,7 +76,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
               </Link>
             )}
           </div>
-          <PrintGrid products={more.slice(0, 4)} prices={rules.poster} />
+          <PrintGrid products={more} prices={rules.poster} />
         </div>
       </section>
     </main>
@@ -98,14 +95,13 @@ const wallAround = (product: Product, more: readonly Product[]): DemoPoster[] =>
 
 interface BuyPrintProps {
   product: Product;
-  products: Product[];
   walls: WallTemplate[];
   rules: ShopRules;
   collection: Collection | undefined;
   start: PosterSize;
 }
 
-function BuyPrint({ product, products, walls, rules, collection, start }: BuyPrintProps) {
+function BuyPrint({ product, walls, rules, collection, start }: BuyPrintProps) {
   const [size, setSize] = useState<PosterSize>(start);
   const [added, setAdded] = useState<PosterSize | null>(null);
   const [picture, setPicture] = useState(0);
@@ -116,11 +112,7 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
 
   const inBag = items.find((item) => item.kind === 'poster' && item.design === product.slug && item.size === size);
   const full = inBag?.kind === 'poster' && inBag.quantity >= MOST_OF_ONE;
-  // Sets do not count for the fewest A6 prints, so they need not be known here
-  const lines = readBag(items, walls, products, []).groups.map(({ line }) => line);
-  const shortA6 = quoteBag(lines, 'pickup', rules).blockers.find(
-    (blocker) => blocker.reason === 'piecesShort' && blocker.item === 'a6',
-  );
+  const shortA6 = countA6(items, walls) > 0 ? least - countA6(items, walls) : 0;
 
   function choose(next: PosterSize) {
     setSize(next);
@@ -181,11 +173,11 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
               <>
                 {inBag?.kind === 'poster' && inBag.quantity > 1 ? `${inBag.quantity} × ` : ''}
                 {product.title}, {POSTER_LABEL[added]} in your bag.
-                {shortA6?.reason === 'piecesShort' && ` ${shortA6.addMore} more A6 to go, any design.`}
+                {shortA6 > 0 && ` ${shortA6} more A6 to go, any design.`}
                 {full && ' That is the most of one poster we take online.'}
               </>
             )}
-            {!added && size === 'a6' && `A6 posters start at ${least} pieces. Mix any designs.`}
+            {!added && size === 'a6' && `A6 posters start at ${least} pieces. Mix any designs.${rules.offers.a6.free > 0 ? ` Take ${rules.offers.a6.of} and ${rules.offers.a6.free} are free.` : ''}`}
           </p>
           <div>
             {added && (
@@ -232,6 +224,7 @@ function BuyPrint({ product, products, walls, rules, collection, start }: BuyPri
               <li>Press the top corners on the marks, then smooth the paper down.</li>
             </ol>
           </details>
+          <OfferDetails rules={rules} />
           <details>
             <summary>Delivery and pickup</summary>
             <p>
