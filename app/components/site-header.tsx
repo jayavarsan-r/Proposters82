@@ -13,6 +13,8 @@ export interface ShopMenu {
   /** All posters in the shop. */
   total: number;
   prices: ShopRules['poster'];
+  /** How many there are. The list has the biggest. */
+  allCollections: number;
   collections: readonly { slug: string; name: string; count: number; image: string }[];
 }
 
@@ -224,7 +226,7 @@ export function SiteHeader({ demo, menu }: SiteHeaderProps) {
   );
 }
 
-/** Every collection with its first poster. */
+/** The biggest collections, each with its first poster. */
 function CollectionLinks({ menu }: { menu: ShopMenu }) {
   return (
     <ul className={styles.collections}>
@@ -244,7 +246,7 @@ function CollectionLinks({ menu }: { menu: ShopMenu }) {
           <span aria-hidden="true">
             <NextIcon />
           </span>
-          <strong>All collections</strong>
+          <strong>All {menu.allCollections > menu.collections.length && `${menu.allCollections} `}collections</strong>
         </Link>
       </li>
     </ul>

@@ -5,6 +5,7 @@ import { mayTakePhotos, MOST_UPLOADED } from '~/domain/photo-upload';
 import { createReference } from '~/domain/reference';
 import { photosFor } from '~/lib/bag';
 import { SupabaseError, type Supabase } from '~/supabase/client.server';
+import { giftsFor } from './gifts.server';
 import { checkoutSchema, type CheckoutRequest, type CheckoutResult } from './order';
 import { checkOrder, messageFor, readyOrder, UNREADABLE, type CheckedOrder } from './prepare.server';
 import { writeRecord } from './record.server';
@@ -147,9 +148,10 @@ async function saveChecked(
   { supabase, shop }: Omit<Checkout, 'isHuman'>,
 ): Promise<CheckoutResult> {
   const assetOf = (id: string) => photos.find(({ photo }) => photo === id)?.id ?? null;
+  const gifts = await giftsFor(order, { supabase, shop });
   for (let tries = 3; ; tries -= 1) {
     const reference = createReference();
-    const record = writeRecord(order, reference, messageFor(order, reference), assetOf);
+    const record = writeRecord(order, reference, messageFor(order, reference), assetOf, gifts);
     try {
       const saved = savedSchema.parse(
         await supabase.asServer('save_order', { p_checkout: checkout, p_order: record, p_replaces: replaces }),

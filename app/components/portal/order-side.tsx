@@ -114,7 +114,7 @@ export function OrderPrice({ order: { id, prints, quote, quoteNeeded, delivery, 
               <input type="hidden" name="order" value={id} />
               {quoteNeeded && <Rupees id="quote" name="quote" label="Custom design" value={quote} />}
               {handover === 'delivery' && <Rupees id="delivery" name="delivery" label="Delivery" value={delivery} help="0 is free delivery" />}
-              <Rupees id="discount" name="discount" label="Discount" value={discount || null} />
+              <Rupees id="discount" name="discount" label="Discount" value={discount || null} help="Also for a photo of their wall, see Settings" />
               <button type="submit" className="button button-quiet" disabled={busy}>{busy ? 'Saving…' : 'Save the price'}</button>
             </>
           )}

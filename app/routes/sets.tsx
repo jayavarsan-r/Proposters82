@@ -10,9 +10,10 @@ import type { Route } from './+types/sets';
 import styles from './packs.module.css';
 
 export async function loader() {
-  const sets = (await shopData.sets()).filter(({ kind }) => kind === 'collection');
+  const [all, rules] = await Promise.all([shopData.sets(), shopData.rules()]);
+  const sets = all.filter(({ kind }) => kind === 'collection');
   // Small ones first
-  return { sets: sets.toSorted((a, b) => a.price - b.price).map(toCard) };
+  return { sets: sets.toSorted((a, b) => a.price - b.price).map(toCard), rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
@@ -23,7 +24,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
     siteUrl: findSiteUrl(matches),
   });
 
-export default function Sets({ loaderData: { sets } }: Route.ComponentProps) {
+export default function Sets({ loaderData: { sets, rules } }: Route.ComponentProps) {
   const [theme, setTheme] = useState<string | null>(null);
   const shown = sets.filter(({ category }) => theme === null || category === theme);
   const themes = [...new Set(sets.map(({ category }) => category))].toSorted();
@@ -46,7 +47,7 @@ export default function Sets({ loaderData: { sets } }: Route.ComponentProps) {
           <h2 className="visually-hidden">Collections on a wall</h2>
           <p className="visually-hidden" role="status">{shown.length} {shown.length === 1 ? 'wall collection' : 'wall collections'}</p>
           <div className={`${packStyles.cards} ${packStyles.rooms}`}>
-            {shown.map((set) => <SetCard key={set.slug} set={set} />)}
+            {shown.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
           </div>
         </>
       )}

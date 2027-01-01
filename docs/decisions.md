@@ -453,3 +453,27 @@ Choices that are hard to change later.
   file is still in the print plan, so a paid order never prints short.
 - `/splits` shows the splits of decision 54 and those of the catalogue in one list. `/sets` has the wall collections, and every set has its page there.
 - **Rejected:** letting customers swap sheets. The pictures of a set show exactly what is in it, and `/wall` is there for a wall of one's own.
+
+## 57. Offers are rules of the shop, and gifts are lines of the order
+
+- **Choice:** the owner asked for offers on 1 January 2027 and approved these: the four Ultimate sets at ₹999, a crossed-out price on the larger
+  sets, 5 surprise Polaroid-style prints from ₹349, 2 mystery A4 posters from ₹749, 4 prints of one's own photos from ₹999, 12 A6 posters for
+  the price of 10, and ₹50 off the next order for a photo of the wall. All are in `rules.offers` and can be changed or switched off in Settings.
+- **The crossed-out price is real.** It is what single posters of the same sizes cost today (`pricedSingly()`), and it only shows from ₹50 of
+  saving. The owner first asked for ₹1,299. It was never charged, so it would have been a made-up price.
+- Amounts count after the savings and without delivery, so a saving can never earn the next gift by itself. The four photos do not count towards
+  their own offer.
+- **The server picks the gifts** when it saves the order, and only the portal shows which ones. A mystery poster is a poster line at ₹0, and a
+  surprise print is a line of the kind `gift`. So the print plan, the sheets and the backup have them without rules of their own.
+- `pickGifts()` takes designs whose print file the planner knows, first from the collections the customer bought from, and never one that is in
+  the order. Gods and actresses are only given to people who bought such a poster: they are no surprise for just anybody.
+- **The photo of the wall is done by hand.** The customer sends it in the chat, and the owner types the ₹50 as a discount on the next order.
+  **Rejected:** codes. They need a table, limits and a field in the bag, for an offer of a few orders a month.
+
+## 58. A page gets only the posters it shows
+
+- **Choice:** the catalogue grew from 331 to more than 1,000 posters. Every page of a poster held the whole list, 189 KB, which would have been
+  about 600 KB on more than 1,000 pages. Now it holds its own poster and the ones shown with it. The bag gets `lighter()` posters, and lists draw the
+  first 60 and a button for more. The search still looks through all of them.
+- The menu and the home page show the 14 biggest collections. All of them are on `/collections` and in the shop.
+- **Rejected:** pages of a list with numbers. The filter and the search work on the whole list at once, and Back returns to the same place.

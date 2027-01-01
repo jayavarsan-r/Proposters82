@@ -35,6 +35,11 @@ export const BagIcon = () => (
     <path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2" />
   </Icon>
 );
+export const GiftIcon = () => (
+  <Icon>
+    <path d="M4 12h16v9H4zM3 8h18v4H3zM12 8v13M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5" />
+  </Icon>
+);
 export const UndoIcon = () => (
   <Icon>
     <path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3" />

@@ -14,6 +14,7 @@ Start at **Today**. Its four numbers are the day's work, from left to right. The
    payment**. When everything is paid, the order is confirmed by itself.
 3. **Print.** Open **Print**, choose the folder `print-files` on the laptop, and save the PDF. Print it at 100%,
    never "fit to page". Check one print, then press **They are printed**.
+   An order with **Free gifts** has its surprises in the same plan: the shop chose them, so print and pack them like the rest.
 4. **Pack and send.** The customer's address is under **Packing and courier**. **Copy address** takes it with the name and PIN
    code, for the label. Press **It is packed**. Write what packing and the courier cost you and the tracking number into the
    order, then press **The courier has it**. For a pickup, press **It is ready for pickup** and write to the customer.
@@ -29,6 +30,7 @@ An order can never skip payment: nothing reaches the printer before it is paid.
 | The customer sends the photos on WhatsApp | Open the order and add each photo to its print |
 | They want a custom design | **Change the price**, add a proof of your design, and send it to them. Printing opens after **The customer approved it** |
 | A print came damaged | Open the order, then **Change the stage**, then **Print it again, a print was damaged**. It costs the customer nothing |
+| They send a photo of their wall | It gives ₹50 off their next order from ₹349. Open that order, **Change the price**, and type it as the discount. Ask them before you show the photo to anybody |
 | They cancel | **Change the stage**, then **Cancel the order**. Pay the money back in your UPI app, then **Record a refund** |
 | You typed a payment wrong | **Cross out** the wrong one and record the right one. Nothing is ever erased |
 | Their photos are gone | They are deleted some days after delivery (Settings says how many). Ask the customer to send them again |
@@ -45,6 +47,8 @@ An order can never skip payment: nothing reaches the printer before it is paid.
 - **Print files of sets:** on this computer, `npm run upload-catalogue -- --print-files` tells the planner which file belongs to each sheet. The
   files stay here. When the planner asks for them, choose your catalogue folder.
 - **Prices, WhatsApp number, stall, texts:** Settings.
+- **Offers:** Settings, **Offers**. An empty amount switches one off. Gifts are picked from posters whose print file the planner knows, so load
+  the files of new designs under **Files**.
 - **Then press "Update the shop"** once, after all changes. The pages need a few minutes. Orders use new
   prices at once.
 

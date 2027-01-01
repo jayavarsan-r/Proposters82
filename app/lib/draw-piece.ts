@@ -50,7 +50,9 @@ export async function drawPiece({ kind, wide, art }: PrintPiece, image: Images, 
   switch (art.from) {
     case 'file': {
       const source = image(art.file!.sha256);
-      photo(source, { width: source.naturalWidth, height: source.naturalHeight }, FILL, paper);
+      const size = { width: source.naturalWidth, height: source.naturalHeight };
+      if (art.framed) photo(source, size, FILL, FINISHED.cardPhoto, CARD_BORDER.side, CARD_BORDER.top);
+      else photo(source, size, FILL, paper);
       break;
     }
     case 'photo':

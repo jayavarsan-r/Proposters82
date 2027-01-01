@@ -239,6 +239,14 @@ export function readBag(
   return { groups, gone };
 }
 
+/** A6 posters in the bag, alone and on walls. They start at a few pieces. Those in sets do not count for that. */
+export const countA6 = (items: readonly BagItem[], walls: readonly WallTemplate[]): number =>
+  items.reduce((total, item) => {
+    if (item.kind === 'poster') return total + (item.size === 'a6' ? item.quantity : 0);
+    const wall = item.kind === 'wall' && findWall(item.wall, walls, item.version ?? 1);
+    return wall ? total + sizesOf(wall, item.free).filter((size) => size === 'a6').length : total;
+  }, 0);
+
 /** Prints that are bigger than their file was made for. The shop checks these before printing. */
 export const countEnlarged = (groups: readonly BagGroup[]): number =>
   groups.reduce((total, group) => {

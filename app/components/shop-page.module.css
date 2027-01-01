@@ -40,6 +40,9 @@
 .count { margin: 16px 0; color: var(--muted); overflow-wrap: anywhere; }
 .walls { display: grid; gap: 20px; margin-bottom: 36px; }
 
+.further { display: grid; justify-items: center; gap: 12px; margin-top: 40px; }
+.further p { color: var(--muted); }
+
 .empty { max-width: 620px; padding-block: 24px; }
 .empty p { margin-block: 12px 24px; }
 .empty div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }

@@ -25,7 +25,7 @@ test('opens Pit Lane, swaps a print, adds it to the bag and shows the message', 
   await expect(page).toHaveURL('/cart');
   await expect(bagLink(page, 1)).toBeVisible();
   await expect(page.getByText('Kratos, A4')).toBeVisible();
-  await expect(page.getByText('Add ₹100 more for free delivery.')).toBeVisible();
+  await expect(page.getByText('Add ₹100 more for free delivery and 5 free surprise prints.')).toBeVisible();
   await fillForm(page);
   // It goes straight on to the chat with the shop, with the message typed in
   const chat = page.waitForRequest('https://wa.me/**');
@@ -116,7 +116,7 @@ test('shows a changed price and asks before going on', async ({ page }) => {
   await page.route('**/api/orders', async (route) => {
     totals.push(route.request().postDataJSON().shownTotal);
     if (totals.length > 1) return route.abort();
-    const quote = { prints: 25900, delivery: 4900, knownTotal: 30800, quoteNeeded: false, addForFreeDelivery: 9000, blockers: [] };
+    const quote = { prints: 25900, delivery: 4900, knownTotal: 30800, quoteNeeded: false, addForFreeDelivery: 9000, blockers: [], saved: { a6: 0, photos: 0 }, free: { a6: 0, photos: 0, cards: 0, posters: 0 }, steps: [] };
     return route.fulfill({ json: { status: 'priceChanged', quote } });
   });
   await orderButton(page).click();

@@ -17,6 +17,13 @@ export const demoRules: ShopRules = {
   calendar: null,
   minimumPieces: { a6: 6, card: 10, strip: 3 },
   delivery: { charge: rupees(49), freeFrom: rupees(349), minimumOrder: rupees(199) },
+  offers: {
+    cards: { from: rupees(349), count: 5 },
+    posters: { from: rupees(749), count: 2 },
+    photos: { from: rupees(999) },
+    a6: { of: 12, free: 2 },
+    wallPhoto: { off: rupees(50), from: rupees(349) },
+  },
   stripBorders: STRIP_BORDERS,
   photoTimes: { unfinishedHours: 24, unconfirmedDays: 7, closedDays: 14 },
 };

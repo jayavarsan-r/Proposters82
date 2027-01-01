@@ -55,7 +55,7 @@ const itemSchema = z.object({
   id: z.string(),
   wallId: z.string().nullable(),
   place: z.int(),
-  kind: z.enum(['poster', 'cards', 'addOn', 'strip', 'calendar', 'request', 'set']),
+  kind: z.enum(['poster', 'cards', 'addOn', 'strip', 'calendar', 'request', 'set', 'gift']),
   quantity: z.int(),
   price: paise.nullable(),
   size: size.nullable(),

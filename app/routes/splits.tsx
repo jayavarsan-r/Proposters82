@@ -72,7 +72,7 @@ export default function Splits({ loaderData: { splits, sets, prints, themes, fro
           // By its place among all of them, so a poster stays in its room when one collection is chosen
           <PackCard key={split.slug} pack={split} products={prints} rules={rules} room={WALL_ROOMS[splits.findIndex((other) => other.split === split) % WALL_ROOMS.length]!} />
         ))}
-        {shownSets.map((set) => <SetCard key={set.slug} set={set} />)}
+        {shownSets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
       </div>
     </main>
   );

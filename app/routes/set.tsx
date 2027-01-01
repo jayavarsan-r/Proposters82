@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { data, Link } from 'react-router';
 import packStyles from '~/components/pack-card.module.css';
+import { FreeWith } from '~/components/offers';
 import { SetCard } from '~/components/set-card';
 import { SetListing } from '~/components/set-listing';
 import { shopData } from '~/data/index.server';
@@ -46,7 +47,7 @@ export default function SetPage({ loaderData: { set, more, rules } }: Route.Comp
               <Link to={list.to} className="text-link">{list.name}</Link>
             </div>
             <div className={`${packStyles.cards} ${packStyles.rooms}`}>
-              {more.map((other) => <SetCard key={other.slug} set={other} />)}
+              {more.map((other) => <SetCard key={other.slug} set={other} rules={rules} />)}
             </div>
           </div>
         </section>
@@ -62,9 +63,11 @@ function AddSet({ set, rules }: Pick<Route.ComponentProps['loaderData'], 'set' |
   const quantity = inBag?.kind === 'set' ? inBag.quantity : 0;
   const full = quantity >= MOST_OF_ONE;
   // Said before the bag says it: a small set alone is under the least that we deliver
-  const alone = quoteBag([{ kind: 'set', set, quantity: 1 }], 'delivery', rules).blockers.some(({ reason }) => reason === 'belowMinimumOrder');
+  const quote = quoteBag([{ kind: 'set', set, quantity: 1 }], 'delivery', rules);
+  const alone = quote.blockers.some(({ reason }) => reason === 'belowMinimumOrder');
   return (
     <>
+      <FreeWith quote={quote} rules={rules} />
       <button type="button" className={`button ${page.add}`} disabled={full} onClick={() => { addSet(set.slug); setAdded(true); }}>
         Add to bag <span>{formatRupees(set.price)}</span>
       </button>

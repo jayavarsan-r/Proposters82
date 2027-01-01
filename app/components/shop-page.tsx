@@ -30,6 +30,12 @@ interface ShopPageProps {
   collection?: Collection;
 }
 
+/** More would be slow to draw. The search and the filters still look through all of them. */
+const AT_FIRST = 60;
+const MORE = 120;
+/** How far a list was open, by visit. So Back leads to the same place in it. */
+const opened = new Map<string, number>();
+
 export function ShopPage(props: ShopPageProps) {
   const hydrated = useHydrated();
   const { key, search } = useLocation();
@@ -48,7 +54,8 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
   const [filters, setFilters] = useState(initial);
   const { query, size } = filters;
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { key, state } = useLocation();
+  const [most, setMost] = useState(opened.get(key) ?? AT_FIRST);
   const field = useRef<HTMLInputElement>(null);
   const focusSearch = (state as { focusSearch?: boolean } | null)?.focusSearch === true;
 
@@ -85,10 +92,16 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
       amount(shown.length, 'poster') + (size ? ` in ${POSTER_LABEL[size]}` : ''),
   ].filter(Boolean);
 
+  function open(number: number) {
+    setMost(number);
+    opened.set(key, number);
+  }
+
   /** Keeps the address up to date without a new page, so Back leaves the shop in one step. */
   function change(part: Partial<ShopFilters>) {
     const next = { ...filters, ...part };
     setFilters(next);
+    open(AT_FIRST);
     window.history.replaceState(window.history.state, '', shopLink(next, collection?.slug));
   }
 
@@ -195,11 +208,17 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
 
         {foundSets.length > 0 && (
           <section aria-label="Split posters and wall collections" className={`${packStyles.cards} ${packStyles.rooms} ${styles.found}`}>
-            {foundSets.map((set) => <SetCard key={set.slug} set={set} />)}
+            {foundSets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
           </section>
         )}
 
-        {shown.length > 0 && <PrintGrid products={shown} prices={rules.poster} size={size} first />}
+        {shown.length > 0 && <PrintGrid products={shown.slice(0, most)} prices={rules.poster} size={size} first />}
+        {shown.length > most && (
+          <div className={styles.further}>
+            <p>{most} of {shown.length} posters</p>
+            <button type="button" className="button button-quiet" onClick={() => open(most + MORE)}>Show {Math.min(MORE, shown.length - most)} more</button>
+          </div>
+        )}
 
         {shown.length === 0 && found.walls.length + foundSets.length === 0 && (
           <div className={styles.empty}>

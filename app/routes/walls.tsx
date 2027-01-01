@@ -15,7 +15,7 @@ export async function loader() {
     shopData.products(),
     shopData.rules(),
   ]);
-  return { walls, products, rules };
+  return { walls, products: products.filter(({ slug }) => walls.some(({ defaultDesigns }) => defaultDesigns.includes(slug))), rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>

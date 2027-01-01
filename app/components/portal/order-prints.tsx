@@ -5,7 +5,7 @@ import { FINISHED, POSTER_LABEL } from '~/domain/sizes';
 import { formatCm, formatSizeCm } from '~/domain/units';
 import { paperOf, type Picture } from '~/lib/own-photos';
 import type { OrderItem, OrderPhoto, OrderWall } from '~/owner/orders';
-import { madeOf, stripBordersOf } from '~/owner/pieces';
+import { isGift, madeOf, stripBordersOf } from '~/owner/pieces';
 import { CalendarPrint, CardPrint, PhotoArea, PosterPrint, StripPrint } from '../photo-print';
 import styles from './order-prints.module.css';
 
@@ -25,9 +25,11 @@ interface OrderPrintsProps {
 
 /** Everything in an order, as it must come out of the printer and hang on the wall. */
 export function OrderPrints({ walls, items, links, underRequest }: OrderPrintsProps) {
+  const gifts = items.filter(isGift);
   const parts = [
     ...walls.map((wall) => ({ place: wall.place, key: wall.id, view: <WallPart wall={wall} prints={items.filter(({ wallId }) => wallId === wall.id)} links={links} /> })),
-    ...items.filter(({ wallId }) => wallId === null).map((item) => ({ place: item.place, key: item.id, view: <ItemPart item={item} links={links}>{item.kind === 'request' && underRequest(item)}</ItemPart> })),
+    ...items.filter((item) => item.wallId === null && !isGift(item)).map((item) => ({ place: item.place, key: item.id, view: <ItemPart item={item} links={links}>{item.kind === 'request' && underRequest(item)}</ItemPart> })),
+    ...(gifts.length > 0 ? [{ place: Infinity, key: 'gifts', view: <GiftsPart gifts={gifts} /> }] : []),
   ];
   return <ul className={styles.parts}>{parts.toSorted((a, b) => a.place - b.place).map(({ key, view }) => <li key={key}>{view}</li>)}</ul>;
 }
@@ -67,6 +69,22 @@ const PrintLine = ({ print: { title, size, sku, enlarged, photos } }: { print: O
     <strong>{POSTER_LABEL[size!]}</strong>
     <span>{sku ?? 'Own photo'}{enlarged && ', enlarged: check the sharpness'}</span>
   </span>
+);
+
+/** What the offers added. The customer knows how many there are, and not which. */
+const GiftsPart = ({ gifts }: { gifts: readonly OrderItem[] }) => (
+  <article>
+    <h3>Free gifts</h3>
+    <p className={styles.facts}>A surprise for the customer. They are in the print plan like everything else.</p>
+    <ul className={styles.pieces}>
+      {gifts.map(({ id, kind, title, picture }) => (
+        <li key={id} style={{ width: 118 }}>
+          {picture && <img src={picture} alt="" loading="lazy" />}
+          <p><strong>{kind === 'gift' ? 'Polaroid-style' : 'A4'}</strong> {title}</p>
+        </li>
+      ))}
+    </ul>
+  </article>
 );
 
 const REQUEST_LINES = [['format', 'What'], ['style', 'Style'], ['text', 'Text on it'], ['colours', 'Colours'], ['notes', 'Notes']] as const;

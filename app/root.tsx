@@ -12,7 +12,7 @@ import {
 import latinFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2?url';
 import type { Route } from './+types/root';
 import { BottomBar } from './components/bottom-bar';
-import { toTiles } from './components/collection-tiles';
+import { biggest, toTiles } from './components/collection-tiles';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
 import { contentPolicy } from './config/content-policy';
@@ -31,6 +31,7 @@ export const links: Route.LinksFunction = () => [
 export async function loader() {
   const [collections, all, rules] = await Promise.all([shopData.collections(), shopData.products(), shopData.rules()]);
   const products = all.filter(isListed);
+  const tiles = toTiles(visibleCollections(collections, products), products);
   return {
     demo: env.APP_MODE === 'demo',
     siteUrl: env.SITE_URL,
@@ -40,7 +41,8 @@ export async function loader() {
     menu: {
       total: products.length,
       prices: rules.poster,
-      collections: toTiles(visibleCollections(collections, products), products).map(({ slug, name, count, covers }) => ({
+      allCollections: tiles.length,
+      collections: biggest(tiles).map(({ slug, name, count, covers }) => ({
         slug,
         name,
         count,

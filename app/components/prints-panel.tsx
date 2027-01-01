@@ -6,7 +6,7 @@ import { FINISHED, POSTER_LABEL, POSTER_SIZES, type PosterSize } from '~/domain/
 import { formatSizeCm } from '~/domain/units';
 import { findDesign } from '~/lib/own-photos';
 import { useOneStop } from '~/lib/use-one-stop';
-import { ArrowIcon, PhotoIcon } from './icons';
+import { ArrowIcon, PhotoIcon, PlusIcon } from './icons';
 import styles from './wall-editor.module.css';
 
 const MOVES = [
@@ -38,20 +38,25 @@ interface PrintsPanelProps {
   onOwnPhoto?: ((size: PosterSize) => void) | undefined;
 }
 
+/** A phone gets slow with a thousand of them in one row. */
+const AT_ONCE = 120;
+
 /** The chosen print and what can hang in its place, or new prints to add. */
 export function PrintsPanel(props: PrintsPanelProps) {
   const { products, rules, designs, sizes, selected, themes, onSwap, onAdd, onResizeAll, onDone, onFill, onOwnPhoto } = props;
   const [newSize, setNewSize] = useState<PosterSize>('a4');
   const [theme, setTheme] = useState<string | null>(null);
+  const [most, setMost] = useState(AT_ONCE);
   const chosen = findDesign(designs[selected], products);
   // One sheet of a big picture is not in the list, and can only be moved or taken off
   const known = selected >= 0;
   const size = known ? sizes[selected]! : newSize;
   const open = themes.find(({ slug }) => slug === theme);
-  const choices = products.filter(
+  const all = products.filter(
     (product) =>
       !designs.includes(product.slug) && product.sizes.includes(size) && (!open || product.collections.includes(open.slug)),
   );
+  const choices = all.slice(0, most);
   const a6 = sizes.filter((other) => other === 'a6').length;
   const fewA6 = a6 > 0 && a6 < rules.minimumPieces.a6;
   const allSame = sizes.length > 0 && sizes.every((other) => other === sizes[0]) ? sizes[0]! : null;
@@ -123,6 +128,14 @@ export function PrintsPanel(props: PrintsPanelProps) {
               </button>
             </li>
           ))}
+          {all.length > most && (
+            <li>
+              <button type="button" className={styles.ownPhoto} onClick={() => setMost(most + AT_ONCE)}>
+                <PlusIcon />
+                More posters
+              </button>
+            </li>
+          )}
         </ul>
         {choices.length === 0 && <p className={styles.hint}>No more designs here in {POSTER_LABEL[size]}. Try another theme or size.</p>}
       </div>

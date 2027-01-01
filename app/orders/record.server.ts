@@ -1,6 +1,7 @@
 import { layoutOf, sizesOf } from '~/domain/arrange';
 import type { Crop } from '~/domain/crop';
-import { priceWall, quoteBag } from '~/domain/pricing';
+import type { Gifts } from '~/domain/gifts';
+import { priceLine, priceWall } from '~/domain/pricing';
 import type { PosterSize } from '~/domain/sizes';
 import type { Product } from '~/domain/catalogue';
 import { EMPTY_WALL } from '~/domain/walls';
@@ -23,7 +24,7 @@ interface ItemRow {
   id: string;
   wall_id: string | null;
   place: number;
-  kind: 'poster' | 'cards' | 'addOn' | 'strip' | 'calendar' | 'request' | 'set';
+  kind: 'poster' | 'cards' | 'addOn' | 'strip' | 'calendar' | 'request' | 'set' | 'gift';
   quantity: number;
   price: number | null;
   size: PosterSize | null;
@@ -73,6 +74,7 @@ export function writeRecord(
   reference: string,
   message: string,
   assetOf: (photo: string) => string | null,
+  gifts: Gifts = { cards: [], posters: [] },
 ): OrderRecord {
   const walls: WallRow[] = [];
   const items: ItemRow[] = [];
@@ -102,6 +104,7 @@ export function writeRecord(
     if (cut) addPhoto(item, 0, cut.photo, cut.crop);
   };
 
+  let freePhotos = quote.free.photos > 0;
   for (const [place, group] of groups.entries()) {
     if (group.kind === 'wall') {
       const { item, template, prints } = group;
@@ -119,7 +122,7 @@ export function writeRecord(
       });
       continue;
     }
-    const price = quoteBag([group.line], 'pickup', rules).prints;
+    const price = priceLine(group.line, rules);
     if (group.kind === 'poster') {
       addPoster(group.product, group.item.size, { place, quantity: group.item.quantity, price });
       continue;
@@ -134,7 +137,9 @@ export function writeRecord(
     switch (item.kind) {
       case 'cards':
       case 'addOn': {
-        const id = addItem({ place, kind: item.kind, title: item.kind === 'cards' ? 'Polaroid-style prints' : '4 added photos', price });
+        const id = addItem({ place, kind: item.kind, title: item.kind === 'cards' ? 'Polaroid-style prints' : '4 added photos', price: item.kind === 'addOn' && freePhotos ? 0 : price });
+        // The offer is for one set of four
+        if (item.kind === 'addOn') freePhotos = false;
         item.cards.forEach((card, index) => addPhoto(id, index, card.photo, card.crop, card.caption, card.copies));
         break;
       }
@@ -155,6 +160,11 @@ export function writeRecord(
       }
     }
   }
+
+  const GIFT = { price: 0, details: { gift: true } };
+  gifts.posters.forEach((product, at) => addPoster(product, 'a4', { place: groups.length + at, ...GIFT }));
+  gifts.cards.forEach(({ title, slug, sku }, at) =>
+    addItem({ kind: 'gift', place: groups.length + gifts.posters.length + at, title, product_slug: slug, sku, ...GIFT }));
 
   return {
     id: crypto.randomUUID(),
