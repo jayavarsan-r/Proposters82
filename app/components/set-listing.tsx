@@ -5,6 +5,7 @@ import { countSheets, GUIDE, kindOf, partsOf, pictureName, sheetsText, type Shop
 import { FINISHED, POSTER_LABEL, POSTER_SIZES } from '~/domain/sizes';
 import { formatSizeCm, formatSizeInches } from '~/domain/units';
 import type { Crumb } from '~/lib/page-meta';
+import { FINISH, PAPER } from '~/lib/shop-words';
 import page from '~/routes/product.module.css';
 import { Crumbs } from './crumbs';
 import { OfferDetails } from './offers';
@@ -132,6 +133,8 @@ export function SetListing({ set, rules, children, trail, portal = false }: SetL
             <summary>Size and print</summary>
             <ul>
               {papers.map((size) => <li key={size}>{POSTER_LABEL[size]} is {formatSizeCm(FINISHED[size])}, or {formatSizeInches(FINISHED[size])}</li>)}
+              <li>{PAPER}</li>
+              <li>{FINISH}</li>
               <li>Square corners, no border added, frames not included</li>
               <li>Printed in Tamil Nadu after you order</li>
             </ul>

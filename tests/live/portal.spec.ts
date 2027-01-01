@@ -149,6 +149,13 @@ test('split posters and collections are priced and published', async ({ page }) 
   await expect(thumbs.first()).toHaveAttribute('aria-pressed', 'true');
   await checkScreen(page, 'one set');
 
+  // A wrong name is put right here
+  await page.getByLabel('Name', { exact: true }).fill(`${name} at dusk`);
+  await page.getByRole('button', { name: 'Save name and words' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${name} at dusk`);
+  await expect(page.getByRole('img', { name: `${name} at dusk, how to place it` })).toHaveCount(1);
+
   // No price, no shop
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByText('Give it a price first.')).toBeVisible();
@@ -167,7 +174,7 @@ test('split posters and collections are priced and published', async ({ page }) 
   // The shop reads it again within a minute. A page that nobody opened yet is made now.
   await expect(async () => {
     await page.goto(`/sets/${id}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name, { timeout: 500 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${name} at dusk`, { timeout: 500 });
   }).toPass({ timeout: 75_000 });
   await expect(page.getByRole('main').getByRole('button', { name: /^Add to bag ₹339/ })).toBeVisible();
 

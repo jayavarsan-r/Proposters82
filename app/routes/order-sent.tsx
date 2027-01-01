@@ -4,6 +4,7 @@ import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { useCount } from '~/lib/count';
 import { changeLastOrder, finishAttempt, noteOpened, useLastOrder } from '~/lib/checkout';
+import { INSTAGRAM } from '~/lib/shop-words';
 import { useHydrated } from '~/lib/use-hydrated';
 import type { Route } from './+types/order-sent';
 import styles from './order-sent.module.css';
@@ -73,7 +74,7 @@ export default function OrderSent({ loaderData: { wallPhoto } }: Route.Component
             This is a demo. The order and the address are not saved here{order.whatsappUrl ? ', but the message in WhatsApp is real.' : ', and nothing was sent.'}
           </p>
         ) : !order.whatsappUrl ? (
-          <p className="notice">Copy the message and send it to us on Instagram. We have the order under its reference.</p>
+          <p className="notice">Copy the message and send it to us on <a href={INSTAGRAM.url}>Instagram</a>. We have the order under its reference.</p>
         ) : null}
         <div className={styles.actions}>
           {order.whatsappUrl ? (

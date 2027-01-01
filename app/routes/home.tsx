@@ -20,6 +20,7 @@ import { toCard } from '~/domain/sets';
 import type { PosterSize } from '~/domain/sizes';
 import { isSplit } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { sentence } from '~/lib/page-words';
 import { shopFacts } from '~/lib/structured-data';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
@@ -255,8 +256,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <dt>Stall pickup</dt>
               <dd>
                 Free, for an order of any size.{' '}
-                {stall.address ?? 'We will add the address and opening hours before we open.'}
-                {stall.hours && ` ${stall.hours}`}
+                {stall.address ? sentence(stall.address) : 'We will add the address and opening hours before we open.'}
+                {stall.hours && ` Open ${sentence(stall.hours)}`}
               </dd>
             </div>
           </dl>

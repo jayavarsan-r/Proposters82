@@ -2,6 +2,7 @@ import styles from '~/components/help-page.module.css';
 import { HelpPage, HelpPart, OwnText } from '~/components/help-page';
 import { whatsappLink } from '~/domain/order-message';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { INSTAGRAM } from '~/lib/shop-words';
 import type { Route } from './+types/contact';
 
 export { helpLoader as loader } from '~/data/help.server';
@@ -26,6 +27,9 @@ export default function Contact({ loaderData: { policies, stall, whatsapp } }: R
       <HelpPart title="Our stall">
         <p>{stall.address ?? 'We will add the address before we open.'}</p>
         {stall.hours && <p>{stall.hours}</p>}
+      </HelpPart>
+      <HelpPart title="Instagram">
+        <p><a href={INSTAGRAM.url}>{INSTAGRAM.name}</a></p>
       </HelpPart>
       <OwnText text={policies.seller} title="Who sells here" />
       <OwnText text={policies.grievance} title="Complaints" />

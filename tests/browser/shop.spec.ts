@@ -145,6 +145,7 @@ test('says what is known about a poster, and builds a wall around it', async ({ 
   await expect(page.getByText(/From our Tamil cinema collection\. Code PP-A3-15\./)).toBeVisible();
   await page.getByText('Size and print', { exact: true }).click();
   await expect(page.getByText('Square corners, no border added, frame not included')).toBeVisible();
+  for (const fact of ['Premium thick board, 300 GSM', 'Neutral finish, neither matte nor glossy']) await expect(page.getByText(fact)).toBeVisible();
   const wall = page.getByRole('region', { name: 'Build a wall around it' });
   await expect(wall.getByRole('button', { name: /^Smoke, A4/ })).toHaveAttribute('aria-pressed', 'true');
   await wall.getByRole('link', { name: 'Open it in the studio' }).click();

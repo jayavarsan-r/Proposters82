@@ -343,7 +343,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
             </label>
             {errors.mayPrint && !mayPrint && <p id="rights-error" className={styles.error}>{errors.mayPrint}</p>}
             <p id="rights-help" className={styles.help}>
-              {describePhotoTimes(rules.photoTimes)}
+              Prints of your own photos cannot be returned. {describePhotoTimes(rules.photoTimes)}
             </p>
           </div>
         )}

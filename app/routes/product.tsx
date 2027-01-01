@@ -20,6 +20,7 @@ import { countA6, MOST_OF_ONE, useBag } from '~/lib/bag';
 import { findSiteUrl, pageMeta, shorten, type Crumb } from '~/lib/page-meta';
 import { firstSentence, posterName, pricesText, sentence } from '~/lib/page-words';
 import { isPosterSize, productLink, topicPath } from '~/lib/shop-link';
+import { FINISH, PAPER } from '~/lib/shop-words';
 import { posterFacts } from '~/lib/structured-data';
 import { useHydrated } from '~/lib/use-hydrated';
 import { tryOnWallLink } from '~/lib/wall-link';
@@ -243,6 +244,8 @@ function BuyPrint({ product, walls, rules, collection, trail, start }: BuyPrintP
                 </li>
               ))}
               <li>These are the true paper sizes, so the poster fits a normal {product.sizes.map((option) => POSTER_LABEL[option]).join(' or ')} frame</li>
+              <li>{PAPER}</li>
+              <li>{FINISH}</li>
               <li>Square corners, no border added, frame not included</li>
               <li>Printed in Tamil Nadu after you order</li>
             </ul>

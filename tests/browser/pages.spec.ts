@@ -143,10 +143,10 @@ test('a full bag stays in its columns on a phone and a laptop', async ({ page })
     const pictures = page.locator('main li img');
     await expect(pictures).toHaveCount(savedPosters.length);
     for (const picture of await pictures.all()) {
-      const box = (await picture.boundingBox())!;
-      const frame = (await picture.locator('..').boundingBox())!;
-      expect(box.height).toBeLessThan(frame.height);
-      expect(box.width / box.height).toBeCloseTo(210 / 297, 1);
+      const size = async () => (await picture.boundingBox())!;
+      // A picture has no width before it is loaded
+      await expect.poll(async () => (await size()).width / (await size()).height).toBeCloseTo(210 / 297, 1);
+      expect((await size()).height).toBeLessThan((await picture.locator('..').boundingBox())!.height);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }

@@ -488,8 +488,7 @@ Choices that are hard to change later.
   and no delivery area, because Google takes no region in India: it would read "all of India", and we deliver in Tamil Nadu only.
 - **Pictures have our own address** (`/pictures/<id>/<width>/<name>.webp`). The store sends `X-Robots-Tag: none` with every file, which keeps them out of
   image search. The address must stay: search engines and shared links know it. Only the three web widths can be had this way.
-- The guides take every price and size from the rules, and link only to pages that exist. They say nothing about the paper's weight or finish until the
-  owner knows them.
+- The guides take every price and size from the rules, and link only to pages that exist. The paper is in `app/lib/shop-words.ts`.
 - **Rejected:** `llms.txt`. Google says that it does not use it, and our pages are plain HTML that every assistant can read.
 - **Rejected:** counting visitors with Google Analytics or Clarity. The privacy page promises that nobody is followed.
 - **Rejected:** a page for every mix of theme, size and town. Search engines treat such copies as spam, and they help nobody.
@@ -501,3 +500,14 @@ Choices that are hard to change later.
 - The search is a field in the bar on a laptop, and a tab in the bar at the bottom of a phone.
 - The collections in the shop are one row with pictures that moves sideways. 38 names in four rows of grey were too much to read.
 - "Every size, side by side" became the size tool: all prints to scale on the left, and a wall to try them on at the right. It is also a page.
+
+## 61. The owner's story stands in the code, and what they promise stays in Settings
+
+- **Choice:** on 1 January 2027 the owner sent the facts about the shop. The story on `/about`, the paper (300 GSM board) and the Instagram address are in the
+  code, because they hardly change and the page is built around the story's first line. The stall, its hours and the returns are in Settings, where the
+  owner can change them without us.
+- "Who sells here" in Settings is the legal name and address. It is on the contact page only, so that the story does not stand in its place.
+- The paper's finish is "neutral, neither matte nor glossy", in the owner's words of the same day.
+- Prints of a customer's own photos cannot be returned. That is in the code, because the bag says it too, before anyone orders.
+- The owner puts wrong names right in the portal, one poster or set at a time. The address keeps the old name. **Rejected:** a list to rename many at once:
+  the owner did not want it.

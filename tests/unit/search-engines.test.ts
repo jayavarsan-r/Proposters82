@@ -84,6 +84,7 @@ describe('facts for search engines', () => {
     expect(new Set(sizes.map(({ sku }) => sku)).size).toBe(3);
     expect(new Set(sizes.map(({ offers }) => offers.url)).size).toBe(3);
     for (const { offers } of sizes) expect(offers.url.startsWith(`${site}/product/${product.slug}`)).toBe(true);
+    expect(facts.material).toBe('Premium thick board, 300 GSM');
     // We have no reviews, so we claim none
     expect(JSON.stringify(facts)).not.toMatch(/rating|review/i);
   });
@@ -94,6 +95,7 @@ describe('facts for search engines', () => {
     expect(list.mainEntity.numberOfItems).toBe(50);
     expect(list.mainEntity.itemListElement).toHaveLength(30);
     expect(JSON.stringify(shopFacts(site, { whatsapp: '919876543210', paths: { logo: '/logo.png' } }))).toContain(`${site}/logo.png`);
+    expect(shopFacts(site, { whatsapp: null, paths: { logo: '/logo.png' } })[0]).toMatchObject({ sameAs: ['https://www.instagram.com/proposters82/'] });
   });
 
   it('are left out without the address of the site', () => {

@@ -172,11 +172,15 @@ The pages, the map of the site and the facts about every product are made by the
 
 1. **[Google Search Console](https://search.google.com/search-console)**: add a property of the kind Domain, and put the TXT record it shows into the
    DNS of the domain. Then Sitemaps, and send `https://<your domain>/sitemap.xml`. Under URL inspection ask for the home page, `/shop`, `/splits` and `/sets`.
-2. **[Bing Webmaster Tools](https://www.bing.com/webmasters)**: choose the import from Search Console. Bing also feeds other search engines and assistants.
+2. **[Bing Webmaster Tools](https://www.bing.com/webmasters)**: add the site by hand, sign in to GoDaddy when it asks, and send the same map. Bing also feeds other search engines and assistants.
 3. **[Google Business Profile](https://business.google.com)**: only once the stall has an address and hours. This is where real reviews go.
-4. **[Google Merchant Center](https://merchants.google.com)**: free product listings. It reads the prices from our pages. It asks for a returns text, and it takes
-   down pictures of brands and stars when their owners complain: decision 17 first.
+4. **[Google Merchant Center](https://merchants.google.com)**: free product listings, but **not yet**. Google wants people to
+   [pay on the website](https://support.google.com/merchants/answer/9158778) without being sent elsewhere, and our orders are paid by UPI after a chat. An account
+   now would probably be refused or suspended. It also takes down pictures of brands and stars when their owners complain: decision 17 first.
 5. After two weeks look at Search Console, Performance: the words people typed. Words with many views and few clicks need a better title or more posters.
+
+Search Console and Bing were set up on 1 January 2027, with the map of the site. Google knows the owner by a TXT record at GoDaddy that
+starts with `google-site-verification`. It must stay there, or Google forgets who the owner is.
 
 Vercel's login in front of the site keeps every search engine out. Check in a private window that the site opens without it.
 

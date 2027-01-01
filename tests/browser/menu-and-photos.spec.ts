@@ -67,6 +67,13 @@ test('packs, split posters and wall collections are one place in the menu, and o
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wall collections');
 });
 
+test('says who runs the shop, and leads to its Instagram from every page', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two brothers. One idea. Endless walls.');
+  await expect(page.getByRole('main').getByRole('link', { name: '@proposters82 on Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/proposters82/');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/proposters82/');
+});
+
 test('a laptop has the search in the bar, on every page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/about');

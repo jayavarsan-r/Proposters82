@@ -10,7 +10,7 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 ## Current stage
 
 All eight stages and the split posters (decision 54) are in `main`. The shop runs on Vercel for the owner's own test, behind Vercel's login: free while only the
-owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the twelve migrations up to `20270101120000_offers.sql` and the catalogue since
+owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the fourteen migrations up to `20270101160000_rename_sets.sql` and the catalogue since
 30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
@@ -69,6 +69,7 @@ The owner merges.
 - The first picture of a page loads at once (`eager` on cards, fans and rooms), and all below it are lazy. A lazy first picture cost up to 4 seconds on a slow phone.
 - The menu has one place for packs, split posters and wall collections (`setsLinks()` in `app/data/menu.ts`), and `SetTabs` joins their pages.
 - A page's data holds only the posters it shows (decision 58). Lists draw 60 and a button for more. The bag gets `lighter()` posters.
+- The owner renames posters and sets in the portal, one at a time. The address of a page stays, because bags, orders and search engines know it.
 - A set is published only with a price. Never delete one that was ordered: the order finds its picture and print files by its code. Archive it.
 - `npm run upload-catalogue -- --print-files` tells the planner the file of every sheet (`bundle_files`). A sheet without one stays in the print plan and is said.
 - `scripts/live/upload-catalogue.py` sends web copies of the pictures named in it, never a print master, and makes drafts only.
@@ -97,7 +98,8 @@ The owner merges.
   project's Environment Variables.
 - The database is reached only through the SQL functions in `supabase/migrations`, called from
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
-  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101120000_offers.sql` are: add one.
+  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101160000_rename_sets.sql` are: add one.
+- Every `update` and `delete` in SQL names its rows with `where`, also on a table of one row. Supabase's API refuses it otherwise, and PGlite does not. A test looks for it.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
 - A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
   and `tidy_up` deletes it at the same times as the photos.
@@ -129,17 +131,18 @@ The owner merges.
 
 - The demo's PIN list is nine sample codes. The live shop needs the official list (`npm run import-pins`).
 - Demo orders are not saved, and the page says so.
-- On real Supabase only the tables, their rights and the catalogue were tried (`npm run check-live`). Orders, photos and the owner's login
-  were not yet. Turnstile runs on Cloudflare's test keys.
+- On real Supabase only the tables, their rights and the catalogue were tried (`npm run check-live`). The owner's login works. Orders and photos
+  were not tried yet. Turnstile runs on Cloudflare's test keys.
 - The daily job runs only on a host. It, Vercel's cron and the deploy hook were never tried for real.
 - A change in the portal shows in the shop after "Update the shop" (`REBUILD_URL`), or the night after.
 - Printing in true size and colour was checked in the PDF, not on paper.
 - The check of the cut only warns. It cannot read, and misses soft edges.
 - Pictures that were replaced in the portal stay in the store. The shop needs them until the next build.
-- The owner has not written the shop texts yet, and no lawyer has read ours. In the live shop a page says so when its text is missing.
-- Stall address and hours are not known yet, and the page says so. They are typed in under Settings.
+- The owner has not written the texts for delivery, privacy, seller and complaints yet, and no lawyer has read ours. In the live shop a page says so when its text is missing.
+- The stall address, its hours and the returns text are the owner's, of 1 January 2027, and are typed in under Settings. That prints of own photos cannot be
+  returned is in the code: on `/returns` and in the bag.
 - Demo orders open a real chat with the shop, but the message names walls and sizes, not each poster. That is in the portal, for live orders.
-- Pack savings are starting figures. The paper's weight and finish are not known, so no page names them.
+- Pack savings are starting figures. The paper and its finish are in `app/lib/shop-words.ts`.
 - The five split posters of 31 December 2026 have 45 to 64 dpi on their A4 sheets: fine on a screen, too soft to sell as prints. Two show real
   teams' logos.
 - 21 landscape designs are sold singly and do not hang on walls yet.
@@ -154,7 +157,9 @@ The owner merges.
 - 23 of the 45 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
 - Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
 - CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.
-- Search Console, Bing and Merchant Center need the owner's accounts. The steps are in `docs/live-setup.md`. Nothing was measured there yet.
+- Search Console and Bing know the site since 1 January 2027, and nothing was measured there yet. Merchant Center needs payment on the website
+  (`docs/live-setup.md`). The Google Business Profile exists since that day. Nobody sees it until
+  Google has verified it with the owner.
 - On a slow phone the main picture of `/splits` and `/wall` takes about 2.9 seconds, a little over Google's 2.5. It is the large photo of the room.
 - `/shop` and the collections carry the whole list for the search, about 180 KB packed.
 - Most designs show film stars, teams, brands or characters. See decision 17 before going live.
