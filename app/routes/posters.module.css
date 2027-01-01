@@ -1,0 +1,13 @@
+.page { max-width: var(--content); margin-inline: auto; padding: 14px var(--margin) 72px; }
+.lead { max-width: 36em; margin-top: 14px; color: var(--muted); }
+.groups { display: grid; gap: 26px; margin-top: 34px; }
+.groups h2 { margin-bottom: 10px; font-size: 24px; line-height: 1.1; }
+.list { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--ink); }
+.list h2 { font-size: clamp(30px, 3.2vw, 48px); }
+.list h2 a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.list h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+.list ul { margin-top: 10px; columns: 2 260px; column-gap: 32px; }
+.list li { break-inside: avoid; border-bottom: 1px solid var(--rule); }
+.list li a { display: flex; align-items: center; min-height: 48px; line-height: 1.25; text-decoration: none; }
+.list li a:hover { text-decoration: underline; }
+@media (min-width: 768px) { .page { padding-block: 30px 104px; } .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 48px; } .list ul { columns: 4 220px; } }

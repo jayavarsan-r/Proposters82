@@ -1,5 +1,7 @@
 import { isListed, visibleCollections } from '../domain/catalogue';
+import { GUIDES } from './guides';
 import type { ShopData } from './shop-data';
+import { openTopics } from './topics';
 
 const paths = (folder: string, items: readonly { slug: string }[]) => items.map(({ slug }) => `/${folder}/${slug}`);
 
@@ -12,6 +14,8 @@ export async function publicPages(shop: ShopData): Promise<string[]> {
     '/collections',
     // One whose designs are all drafts has no page yet
     ...paths('collections', visibleCollections(collections, products)),
+    '/posters',
+    ...paths('posters', openTopics(products).map(({ topic }) => topic)),
     ...paths('product', products.filter(isListed)),
     '/packs',
     '/splits',
@@ -22,6 +26,9 @@ export async function publicPages(shop: ShopData): Promise<string[]> {
     '/wall/empty',
     '/customize',
     ...['prints', 'strip', 'poster', 'design'].map((page) => `/customize/${page}`),
-    '/shipping', '/returns', '/privacy', '/contact',
+    '/guides',
+    ...paths('guides', GUIDES),
+    '/tools/poster-size', '/tools/photo-check',
+    '/about', '/shipping', '/returns', '/privacy', '/contact',
   ];
 }

@@ -8,8 +8,8 @@ import { useBag } from '~/lib/bag';
 import { CheckIcon } from './icons';
 import styles from './pack-card.module.css';
 
-/** A split poster or a wall collection in a list. It is sold as it is, so one tap puts it in the bag. */
-export function SetCard({ set, rules }: { set: Card; rules: Pick<ShopRules, 'poster'> }) {
+/** A split poster or a wall collection in a list. It is sold as it is, so one tap puts it in the bag. `eager` is for the top of a page. */
+export function SetCard({ set, rules, eager = false }: { set: Card; rules: Pick<ShopRules, 'poster'>; eager?: boolean }) {
   const { slug, kind, tier, image, price } = set;
   const [added, setAdded] = useState(false);
   const addSet = useBag((bag) => bag.addSet);
@@ -19,7 +19,7 @@ export function SetCard({ set, rules }: { set: Card; rules: Pick<ShopRules, 'pos
   return (
     <article className={styles.card} aria-labelledby={`set-${slug}`}>
       <Link to={page} prefetch="intent" className={`${styles.picture} ${styles.photo}`} tabIndex={-1} aria-hidden="true">
-        <img src={image.small} srcSet={`${image.small} 400w, ${image.medium} 800w`} sizes="(min-width: 900px) 30vw, (min-width: 600px) 46vw, 92vw" alt="" width="400" height="300" loading="lazy" />
+        <img src={image.small} srcSet={`${image.small} 400w, ${image.medium} 800w`} sizes="(min-width: 900px) 30vw, (min-width: 600px) 46vw, 92vw" alt="" width="400" height="300" {...(eager ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
         {singly !== null && <span className={styles.saving}>Save {formatRupees(singly - price)}</span>}
       </Link>
       <div className={styles.about}>

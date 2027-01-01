@@ -2,7 +2,7 @@ import { checkPlace, MOST_PRINTS, type FreePrint } from '~/domain/arrange';
 import { hangs, type Product } from '~/domain/catalogue';
 import type { PosterSize } from '~/domain/sizes';
 import { isSpaceLength, LARGEST_SPACE, makeSpace, SPACES, type Over, type Space } from '~/domain/space';
-import { EMPTY_WALL, GAPS, layoutWall, slotSizes, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
+import { EMPTY_WALL, fillWall, GAPS, layoutWall, slotSizes, widestSet, type Gap, type WallTemplate } from '~/domain/walls';
 import { findDesign } from './own-photos';
 
 export interface WallState {
@@ -62,6 +62,16 @@ export function startingWall(wall: WallTemplate): WallState {
     free: null,
     tidy: true,
   };
+}
+
+/** The biggest ready wall that these posters can fill, filled with them. */
+export function wallWith(posters: readonly Product[], walls: readonly WallTemplate[]): string | undefined {
+  const ready = walls.filter(({ pack }) => !pack).toSorted((a, b) => slotSizes(b).length - slotSizes(a).length);
+  for (const wall of ready) {
+    const designs = fillWall(slotSizes(wall), posters);
+    if (designs) return wallLink(wall, { ...startingWall(wall), designs });
+  }
+  return undefined;
 }
 
 /**

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { PackCard } from '~/components/pack-card';
 import packStyles from '~/components/pack-card.module.css';
+import { SetTabs } from '~/components/set-tabs';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { priceWall } from '~/domain/pricing';
 import { slotSizes } from '~/domain/walls';
 import { isSplit, printsOf } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { listFacts } from '~/lib/structured-data';
 import type { Route } from './+types/packs';
 import styles from './packs.module.css';
 
@@ -28,19 +30,26 @@ export async function loader() {
   };
 }
 
-export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
-  pageMeta({
-    title: 'Poster combo packs',
-    description: `${loaderData?.packs.map(({ name }) => name).join(', ')}. Poster sets at one price, in A3, A4 and A6. Change any poster.`,
-    image: loaderData?.packs[0]?.shareImage,
+export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
+  if (!loaderData) return [];
+  const { packs, themes, from } = loaderData;
+  const description = `${packs.length} poster combos from ${formatRupees(from)}: ${themes.slice(0, 6).map(({ name }) => name).join(', ')} and more. Each is a set at one price, and you can change any poster in it. Printed in Tamil Nadu.`;
+  return pageMeta({
+    title: 'Poster combo packs for your wall',
+    description,
+    image: packs[0]?.shareImage,
     siteUrl: findSiteUrl(matches),
+    trail: [{ name: 'Combo packs', to: '/packs' }],
+    about: (siteUrl) => [listFacts('Combo packs', description, '/packs', packs.map(({ slug, name }) => ({ name, to: `/wall/${slug}` })), siteUrl)],
   });
+};
 
 export default function Packs({ loaderData: { packs, prints, themes, from, rules } }: Route.ComponentProps) {
   const [theme, setTheme] = useState<string | null>(null);
   const shown = packs.filter((pack) => theme === null || pack.theme === theme);
   return (
     <main className={styles.page}>
+      <SetTabs />
       <h1>Combo packs</h1>
       <p className={styles.lead}>
         Sets that belong together, from {formatRupees(from)}. Pick a size and add one with one tap. Do you want another
@@ -58,8 +67,8 @@ export default function Packs({ loaderData: { packs, prints, themes, from, rules
         {shown.length} {shown.length === 1 ? 'pack' : 'packs'}
       </p>
       <div className={packStyles.cards}>
-        {shown.map((pack) => (
-          <PackCard key={pack.slug} pack={pack} products={prints} rules={rules} />
+        {shown.map((pack, at) => (
+          <PackCard key={pack.slug} pack={pack} products={prints} rules={rules} eager={at < 1} />
         ))}
       </div>
       <div className={`panel ${styles.own}`}>

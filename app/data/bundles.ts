@@ -33,7 +33,7 @@ export const bundleSchema = shopBundleSchema.extend({
 export type Bundle = z.infer<typeof bundleSchema>;
 
 /** `address` turns the name of a stored picture into its address. */
-export const bundlePictures = (pictures: Bundle['pictures'], address: (path: string) => string): SetPicture[] =>
+export const bundlePictures = (pictures: Bundle['pictures'], address: (path: string, alt: string) => string): SetPicture[] =>
   pictures.map(({ picture, alt }) => ({
-    alt, small: address(storedPicture(picture, 400)), medium: address(storedPicture(picture, 800)), large: address(storedPicture(picture, 1600)),
+    alt, small: address(storedPicture(picture, 400), alt), medium: address(storedPicture(picture, 800), alt), large: address(storedPicture(picture, 1600), alt),
   }));

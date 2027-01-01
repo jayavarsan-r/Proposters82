@@ -43,7 +43,7 @@ export interface Priced {
 }
 
 /** What one poster costs. Most designs have the usual price of their size. */
-export const posterPrice = (size: PosterSize, rules: ShopRules, design?: Priced): Paise =>
+export const posterPrice = (size: PosterSize, rules: Pick<ShopRules, 'poster'>, design?: Priced): Paise =>
   design?.prices?.[size] ?? rules.poster[size];
 
 export type BagLine =

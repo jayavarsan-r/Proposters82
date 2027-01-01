@@ -8,6 +8,7 @@ const LINKS = [
     title: 'Shop',
     links: [
       { to: '/shop', label: 'All posters' },
+      { to: '/posters', label: 'Posters by name' },
       { to: '/collections', label: 'Collections' },
       { to: '/packs', label: 'Combo packs' },
       { to: '/splits', label: 'Split posters' },
@@ -19,6 +20,8 @@ const LINKS = [
   {
     title: 'Help',
     links: [
+      { to: '/about', label: 'About us' },
+      { to: '/guides', label: 'Guides and tools' },
       { to: '/shipping', label: 'Delivery' },
       { to: '/returns', label: 'Returns' },
       { to: '/privacy', label: 'Privacy' },

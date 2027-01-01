@@ -23,10 +23,12 @@ interface PackCardProps {
   rules: ShopRules;
   /** Shows it on the wall of this room, instead of alone. */
   room?: Room;
+  /** For the top of a page. */
+  eager?: boolean;
 }
 
 /** A combo pack: pick its size, put it in the bag with one tap, or change it in the studio. */
-export function PackCard({ pack, products, rules, room }: PackCardProps) {
+export function PackCard({ pack, products, rules, room, eager = false }: PackCardProps) {
   const [size, setSize] = useState<PosterSize | null>(null);
   const [added, setAdded] = useState(false);
   const add = useBag((bag) => bag.add);
@@ -43,11 +45,11 @@ export function PackCard({ pack, products, rules, room }: PackCardProps) {
     <article className={styles.card} aria-labelledby={`pack-${pack.slug}`}>
       <Link to={wallLink(pack, packWall(pack, size))} className={styles.picture} data-room={room ? '' : undefined} tabIndex={-1} aria-hidden="true">
         {room ? (
-          <WallScene wall={pack} prints={prints} room={room} close />
+          <WallScene wall={pack} prints={prints} room={room} close eager={eager} />
         ) : onePicture ? (
           <WallPicture layout={layoutWall(pack.rows, pack.defaultGap)} prints={prints} />
         ) : (
-          <PosterFan products={prints} />
+          <PosterFan products={prints} eager={eager} />
         )}
         {price.saving > 0 && <span className={styles.saving}>Save {formatRupees(price.saving)}</span>}
       </Link>

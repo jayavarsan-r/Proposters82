@@ -10,7 +10,7 @@ export const loader = async () => ({ rules: await shopData.rules() });
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Polaroid-style prints of your photos',
+    title: 'Polaroid-style photo prints online',
     description: `Your photos as small prints with a white border and a caption, ${formatRupees(loaderData?.rules.card ?? 0)} each. Crop each one yourself.`,
     siteUrl: findSiteUrl(matches),
   });

@@ -17,6 +17,7 @@ import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
 import { contentPolicy } from './config/content-policy';
 import { env } from './config/env.server';
+import { setsLinks } from './data/menu';
 import { shopData } from './data/index.server';
 import { isListed, visibleCollections } from './domain/catalogue';
 import { NonceContext } from './lib/nonce';
@@ -25,11 +26,13 @@ import './styles/base.css';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preload', href: latinFont, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+  { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
   { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
 ];
 
 export async function loader() {
-  const [collections, all, rules] = await Promise.all([shopData.collections(), shopData.products(), shopData.rules()]);
+  const [collections, all, rules, walls, sets] = await Promise.all([shopData.collections(), shopData.products(), shopData.rules(), shopData.walls(), shopData.sets()]);
   const products = all.filter(isListed);
   const tiles = toTiles(visibleCollections(collections, products), products);
   return {
@@ -42,6 +45,7 @@ export async function loader() {
       total: products.length,
       prices: rules.poster,
       allCollections: tiles.length,
+      sets: setsLinks(walls, sets, all, rules),
       collections: biggest(tiles).map(({ slug, name, count, covers }) => ({
         slug,
         name,
@@ -64,6 +68,8 @@ export function Layout({ children }: { children: ReactNode }) {
   // The editor needs the whole screen, so the tabs at the bottom step aside. The owner is not shopping, so
   // the portal has a menu of its own.
   const portal = /^\/admin(\/|$)/.test(pathname);
+  // The build makes each page with a "/" at its end
+  const address = `${data?.siteUrl ?? ''}${pathname.replace(/\/$/, '') || '/'}`;
   const editing = portal || /^\/(wall|customize)\/./.test(pathname);
   return (
     <html lang="en-IN" data-paint={DEFAULT_PAINT} suppressHydrationWarning>
@@ -73,8 +79,16 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* The portal has a stricter one, in a header. The dev server needs more than both allow */}
         {!portal && !import.meta.env.DEV && <meta httpEquiv="Content-Security-Policy" content={contentPolicy({ store: data?.store ?? null })} />}
         {demo && <meta name="robots" content="noindex, nofollow" />}
-        {/* The build makes each page with a "/" at its end */}
-        {!demo && !portal && <link rel="canonical" href={`${data!.siteUrl}${pathname.replace(/\/$/, '') || '/'}`} />}
+        {!demo && !portal && (
+          <>
+            <link rel="canonical" href={address} />
+            <meta property="og:url" content={address} />
+            {/* Posters may be shown large in image search */}
+            <meta name="robots" content="max-image-preview:large" />
+          </>
+        )}
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_IN" />
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paintScript }} />
         <Meta />
         <Links />

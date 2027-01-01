@@ -180,7 +180,11 @@ test('a star page opens a wall of only that star', async ({ page }) => {
 
 test('collections shows every collection, and one opens from the home page', async ({ page }) => {
   await page.goto('/collections');
-  await expect(page.locator('main li')).toHaveCount(14);
+  await expect(page.locator('main li a[href^="/collections/"]')).toHaveCount(14);
+  // People, teams and styles with enough posters have a page too
+  await page.getByRole('region', { name: 'Looking for somebody?' }).getByRole('link', { name: /^Virat Kohli/ }).click();
+  await expect(page).toHaveURL('/posters/virat-kohli');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Virat Kohli');
   await page.goto('/');
   await page.getByRole('link', { name: /^Football/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Football');

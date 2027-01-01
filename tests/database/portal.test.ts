@@ -213,7 +213,7 @@ describe('the shop in the portal', () => {
     expect(await save({ ...one, cutChecked: true })).toBeNull();
     expect(await portal('set_design_status', { p_ids: [one.id], p_status: 'published' })).toBeNull();
     const [sold] = await live().products();
-    expect(sold).toMatchObject({ slug: 'night-market', prices: { a6: 2500 }, imageSmall: expect.stringMatching(/\/design-pictures\/[0-9a-f-]{36}\/400\.webp$/) });
+    expect(sold).toMatchObject({ slug: 'night-market', prices: { a6: 2500 }, imageSmall: expect.stringMatching(/^\/pictures\/[0-9a-f-]{36}\/400\/night-market-poster\.webp$/) });
     expect(sold).not.toHaveProperty('cost');
     expect(await save({ ...design(), sku: one.sku })).toBe('skuTaken');
     expect(await save({ ...one, sizes: [] })).toBe('noSize');
@@ -456,7 +456,7 @@ describe('the daily job', () => {
     expect(await publish([split, wall])).toBe('noPrice');
     expect(await inShop()).toEqual([]);
     expect(await publish([split])).toBeNull();
-    expect(await inShop()).toMatchObject([{ slug: 'boats-split', price: 14900, sheets: { a3: 0, a4: 2, a6: 0 }, pictures: [{ alt: 'Boats', small: expect.stringContaining('/400.webp') }] }]);
+    expect(await inShop()).toMatchObject([{ slug: 'boats-split', price: 14900, sheets: { a3: 0, a4: 2, a6: 0 }, pictures: [{ alt: 'Boats', small: expect.stringMatching(/\/400\/boats\.webp$/) }] }]);
     expect(await publicPages(liveShopData(shop.supabase, 0))).toContain('/sets/boats-split');
     expect(await portal('price_bundles', { p_ids: [split], p_price: null })).toBe('inShop');
     // An owner who looks at the shop sees no draft in it

@@ -10,7 +10,7 @@ export const loader = async () => ({ rules: await shopData.rules() });
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Photo strips from your photos',
+    title: 'Photo booth strips from your own photos',
     description: `Four of your photos and a caption on one strip, ${formatRupees(loaderData?.rules.strip ?? 0)} each. Put them in order and crop each one.`,
     siteUrl: findSiteUrl(matches),
   });

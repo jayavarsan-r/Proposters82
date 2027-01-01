@@ -4,7 +4,7 @@ import { bagLink, fillBag } from './bag';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-const field = (page: Page) => page.getByRole('searchbox');
+const field = (page: Page) => page.getByRole('searchbox', { name: 'Search posters, or type a wall code' });
 const prints = (page: Page) => page.locator('main a[href^="/product/"]');
 /** A list draws its first 60, and the rest when asked. */
 const all = (page: Page) => page.getByText('60 of 297 posters', { exact: true });
@@ -71,9 +71,8 @@ test('the Shop link clears a search that is only in the address', async ({ page 
 
 test('typing a wall code opens that wall', async ({ page }) => {
   await page.goto('/');
-  // On a phone the search is in the menu
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.getByRole('link', { name: 'Poster, theme or wall code' }).click();
+  // On a phone the bar at the bottom leads to the search
+  await page.getByRole('navigation', { name: 'Shop sections' }).getByRole('link', { name: 'Search' }).click();
   await expect(field(page)).toBeFocused();
   await field(page).fill('minigrid');
   await expect(page.getByRole('link', { name: /Mini Grid wall/ })).toBeVisible();

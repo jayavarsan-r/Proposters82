@@ -166,6 +166,20 @@ The order matters. Nothing here is done yet.
 7. **Order once for real**, with a photo, from the bag to the printed sheet. Then cancel it and delete nothing by hand.
 8. **Look at the first night.** On the next morning, Storage must say that the daily job ran.
 
+### Being found in search engines
+
+The pages, the map of the site and the facts about every product are made by the build. What is left needs your own accounts. All are free.
+
+1. **[Google Search Console](https://search.google.com/search-console)**: add a property of the kind Domain, and put the TXT record it shows into the
+   DNS of the domain. Then Sitemaps, and send `https://<your domain>/sitemap.xml`. Under URL inspection ask for the home page, `/shop`, `/splits` and `/sets`.
+2. **[Bing Webmaster Tools](https://www.bing.com/webmasters)**: choose the import from Search Console. Bing also feeds other search engines and assistants.
+3. **[Google Business Profile](https://business.google.com)**: only once the stall has an address and hours. This is where real reviews go.
+4. **[Google Merchant Center](https://merchants.google.com)**: free product listings. It reads the prices from our pages. It asks for a returns text, and it takes
+   down pictures of brands and stars when their owners complain: decision 17 first.
+5. After two weeks look at Search Console, Performance: the words people typed. Words with many views and few clicks need a better title or more posters.
+
+Vercel's login in front of the site keeps every search engine out. Check in a private window that the site opens without it.
+
 ### On real phones
 
 These could not be tested here. One Android phone and one iPhone are enough, 5 minutes each.

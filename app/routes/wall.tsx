@@ -15,6 +15,7 @@ import { useCount } from '~/lib/count';
 import { useDrafts } from '~/lib/drafts';
 import { isSplit, printsOf, toBagItem } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { wallFacts } from '~/lib/structured-data';
 import { cutOf, findDesign } from '~/lib/own-photos';
 import { ownProducts, usePhotoBox } from '~/lib/photo-box';
 import { useHydrated } from '~/lib/use-hydrated';
@@ -52,22 +53,29 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   const siteUrl = findSiteUrl(matches);
   if (wall.slug === EMPTY_WALL.slug) {
     return pageMeta({
-      title: 'Build your own poster wall',
-      description: 'Start with an empty wall, hang A3, A4 and A6 posters where you like, and see the real size and price.',
+      title: 'Poster wall maker: build your own wall',
+      description: 'Start with an empty wall, hang A3, A4 and A6 posters where you like, and see the real size and price. Free, without an account.',
       image: null,
       siteUrl,
+      trail: [{ name: 'Walls', to: '/wall' }, { name: 'Your wall', to: '/wall/empty' }],
     });
   }
-  const size = formatSizeCm(layoutWall(wall.rows, wall.defaultGap).size);
+  const measured = layoutWall(wall.rows, wall.defaultGap).size;
+  const size = formatSizeCm(measured);
   const { total } = priceWall(wall, slotSizes(wall), rules, printsOf(wall, products));
   const split = isSplit(wall, products);
+  const name = `${wall.name} ${split ? 'split poster' : wall.pack ? 'poster combo pack' : 'poster wall'}`;
+  const description = split
+    ? `${wall.name} is one big picture on ${countSizes(slotSizes(wall))}, ${size}, for ${formatRupees(total)}. See if it fits your wall.`
+    : `${wall.name}: ${countSizes(slotSizes(wall))} that hang together, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits your wall.`;
+  const list = split ? { name: 'Split posters', to: '/splits' } : wall.pack ? { name: 'Combo packs', to: '/packs' } : { name: 'Walls', to: '/wall' };
   return pageMeta({
-    title: `${wall.name} ${split ? 'split poster' : 'poster wall'}, ${size}`,
-    description: split
-      ? `${wall.name} is one big picture on ${countSizes(slotSizes(wall))}, ${size}, for ${formatRupees(total)}. See if it fits your wall.`
-      : `${wall.name} is a ready poster wall, ${size}, for ${formatRupees(total)}. Swap any print and see if it fits.`,
+    title: `${name}, ${size}`,
+    description,
     image: wall.shareImage,
     siteUrl,
+    trail: [list, { name: wall.name, to: `/wall/${wall.slug}` }],
+    about: (site) => [wallFacts(wall, name, description, measured, total, site)],
   });
 };
 

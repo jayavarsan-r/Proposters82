@@ -1,25 +1,31 @@
 import { Link } from 'react-router';
 import { biggest, CollectionTiles, toTiles } from '~/components/collection-tiles';
 import { HERO_POSTERS, HeroWall, type HeroTheme } from '~/components/hero-wall';
-import { OfferTiles } from '~/components/offers';
+import { NextIcon } from '~/components/icons';
+import { OfferBoard } from '~/components/offers';
 import { PackCard } from '~/components/pack-card';
 import packStyles from '~/components/pack-card.module.css';
 import { PhotoStudio } from '~/components/photo-studio';
 import { PrintGrid } from '~/components/print-grid';
-import { RealSizes } from '~/components/real-sizes';
 import { SetCard } from '~/components/set-card';
 import { ShopFacts } from '~/components/shop-facts';
+import { SizeTool } from '~/components/size-tool';
 import { WallDemo } from '~/components/wall-demo';
+import { TOOLS } from '~/data/guides';
 import { shopData } from '~/data/index.server';
+import { sizeSamples, toolPosters } from '~/data/tool-posters';
 import { hangs, isListed, visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
 import { toCard } from '~/domain/sets';
 import type { PosterSize } from '~/domain/sizes';
 import { isSplit } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { shopFacts } from '~/lib/structured-data';
 import type { Route } from './+types/home';
 import styles from './home.module.css';
 
+/** In public/, 512 × 512. */
+const LOGO = '/logo-512.png';
 /** The collections the hero goes through, one after another. Each needs HERO_POSTERS upright posters. */
 const HERO_THEMES = ['vijay', 'avengers', 'cinema', 'cricket', 'dhoni-kohli', 'spider-man', 'anime'];
 const NEW_PRINTS = [
@@ -40,13 +46,14 @@ const FACT_PRINTS = [
 const FACT_A6 = ['joker', 'hulk', 'winter-is-coming'];
 
 export async function loader() {
-  const [walls, sets, all, collections, rules, stall] = await Promise.all([
+  const [walls, sets, all, collections, rules, stall, whatsapp] = await Promise.all([
     shopData.walls(),
     shopData.sets(),
     shopData.products(),
     shopData.collections(),
     shopData.rules(),
     shopData.stall(),
+    shopData.whatsappNumber(),
   ]);
   const products = all.filter(isListed);
   const shown = visibleCollections(collections, products);
@@ -83,27 +90,24 @@ export async function loader() {
     factA6: pick(FACT_A6).map(({ imageSmall }) => imageSmall),
     total: products.length,
     shareImage: walls[0]?.shareImage,
-    sizeSamples: {
-      a3: pick(['smoke'])[0]?.image ?? '',
-      a4: pick(['virat-kohli-amber'])[0]?.image ?? '',
-      a6: pick(['winter-is-coming'])[0]?.image ?? '',
-    },
+    sizeTool: { posters: toolPosters(products), samples: sizeSamples(products) },
     rules,
     stall,
+    whatsapp,
   };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   pageMeta({
-    title: 'Posters of the stars, teams and heroes you love',
-    description:
-      'Cinema, cricket, superhero, motorsport and anime posters in A3, A4 and A6, combo packs and walls you build yourself. Printed in Tamil Nadu. Order on WhatsApp.',
+    title: 'Buy wall posters online, printed in Tamil Nadu',
+    description: `${loaderData?.total.toLocaleString('en-IN')} posters from ${formatRupees(loaderData?.rules.poster.a6 ?? 0)}: Tamil movies, cricket, anime, Formula 1, superheroes and more in A3, A4 and A6. Split posters, wall sets and your own photos. Order on WhatsApp.`,
     image: loaderData?.shareImage,
     siteUrl: findSiteUrl(matches),
+    about: (siteUrl) => shopFacts(siteUrl, { whatsapp: loaderData?.whatsapp ?? null, paths: { logo: LOGO } }),
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { heroThemes, sets, setCount, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeSamples, rules, stall } = loaderData;
+  const { heroThemes, sets, setCount, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeTool, rules, stall } = loaderData;
   return (
     <main>
       <HeroWall themes={heroThemes}>
@@ -128,17 +132,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <ShopFacts total={total} rules={rules} posters={factPrints} prints={factA6} />
 
-      <section id="offers" className="section" aria-labelledby="free-title">
-        <div>
-          <div className="heading">
-            <h2 id="free-title">Hang more, get more for free.</h2>
-            <p>The gifts come by themselves with your order. We pick the surprises from our own posters, and you see them when you open the parcel.</p>
-          </div>
-          <OfferTiles rules={rules} />
+      <section id="offers" className={`panel ${styles.offers}`} aria-labelledby="free-title">
+        <div className={styles.offersTop}>
+          <h2 id="free-title">Hang more, get more <em>for free.</em></h2>
+          <p>The gifts come by themselves with your order. We pick the surprises from our own posters, and you see them when you open the parcel.</p>
         </div>
+        <OfferBoard rules={rules} posters={factPrints} />
       </section>
 
-      <section className={`section ${styles.tight}`} aria-labelledby="packs-title">
+      <section className="section" aria-labelledby="packs-title">
         <div>
           <div className="heading">
             <h2 id="packs-title">Combo packs</h2>
@@ -196,7 +198,29 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </div>
       </section>
 
-      <RealSizes rules={rules} images={sizeSamples} />
+      <section className={`section ${styles.tight}`} aria-labelledby="sizes-title">
+        <div>
+          <div className="heading">
+            <h2 id="sizes-title">How big is it on your wall?</h2>
+            <Link to="/guides" className="button button-quiet">
+              Guides and tools
+            </Link>
+            <p>Pick a size, then try it over your desk, bed or sofa. Everything is drawn to scale.</p>
+          </div>
+          <SizeTool {...sizeTool} rules={rules} />
+          <ul className={styles.tools} aria-label="More free tools">
+            {TOOLS.filter(({ to }) => to !== '/tools/poster-size').map(({ to, name, about }) => (
+              <li key={to}>
+                <Link to={to}>
+                  <strong>{name}</strong>
+                  <span>{about}</span>
+                  <NextIcon />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <PhotoStudio rules={rules} />
 

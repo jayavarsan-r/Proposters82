@@ -29,6 +29,12 @@ function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   );
 }
 
+/** How large the copy of a photo is that we print from. */
+export function copySize({ width, height }: PhotoSize, longest = LONGEST_SIDE): PhotoSize {
+  const scale = Math.min(1, longest / Math.max(width, height), Math.sqrt(LARGEST_AREA / (width * height)));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
 /**
  * A clean copy of a photo: the right way up, never larger than a print can use, and without where and
  * when it was taken. Browsers turn an `<img>` by themselves, so its size and its pixels agree.
@@ -36,8 +42,8 @@ function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
 export async function copyPhoto(image: HTMLImageElement, longest = LONGEST_SIDE, quality = 0.92) {
   const { naturalWidth: width, naturalHeight: height } = image;
   if (!width || !height) throw new Error('An empty picture');
-  const scale = Math.min(1, longest / Math.max(width, height), Math.sqrt(LARGEST_AREA / (width * height)));
-  const { canvas, pen } = paper(width * scale, height * scale);
+  const size = copySize({ width, height }, longest);
+  const { canvas, pen } = paper(size.width, size.height);
   pen.drawImage(image, 0, 0, canvas.width, canvas.height);
   return { blob: await toJpeg(canvas, quality), width: canvas.width, height: canvas.height };
 }

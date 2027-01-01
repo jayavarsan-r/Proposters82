@@ -1,0 +1,13 @@
+.stage { position: relative; overflow: hidden; border-radius: 22px; background: var(--wall); }
+.stage svg { width: 100%; height: 100%; }
+.print { position: absolute; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px rgb(0 0 0 / 0.18); transition: left 350ms var(--spring), top 350ms var(--spring), width 350ms var(--spring), height 350ms var(--spring); }
+.print img, .print svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A ruler over the prints and one beside them */
+.across, .down { position: absolute; color: var(--ink); transition: left 350ms var(--spring), top 350ms var(--spring), width 350ms var(--spring), height 350ms var(--spring); }
+.across { margin-top: -16px; border-top: 2px solid var(--accent); }
+.down { margin-left: 16px; border-left: 2px solid var(--accent); }
+.across b, .down b { position: absolute; padding: 0 8px; border-radius: 99px; background: #fff; font-size: 16px; line-height: 26px; font-weight: 650; white-space: nowrap; }
+/* The numbers sit on their rulers, and never leave the picture */
+.across b, .down b { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.across b { margin-top: -1px; }
+.down b { margin-left: -1px; transform: translate(-14px, -50%); }

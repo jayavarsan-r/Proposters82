@@ -6,6 +6,20 @@
 
 .build { margin-top: var(--inset); }
 
+.offers { margin-top: clamp(40px, 5vw, 80px); padding: clamp(30px, 4.6vw, 76px) clamp(10px, 2.4vw, 40px) clamp(10px, 2.4vw, 40px); }
+.offersTop { display: grid; gap: 16px; padding: 0 clamp(10px, 2vw, 32px) clamp(26px, 3.4vw, 52px); }
+.offersTop h2 { font-size: clamp(54px, 8.6vw, 148px); line-height: 0.86; letter-spacing: -0.05em; }
+.offersTop em { color: var(--accent); font-style: normal; white-space: nowrap; }
+.offersTop p { max-width: 34em; color: #cfccc8; }
+
+.tools { display: grid; gap: 10px; margin-top: 14px; }
+.tools a { position: relative; display: grid; gap: 4px; height: 100%; padding: 18px 60px 20px 22px; border-radius: 22px; background: var(--surface); text-decoration: none; transition: background 150ms; }
+.tools a:hover { background: var(--rule); }
+.tools strong { font-size: 22px; line-height: 1.15; font-weight: 700; font-stretch: 86%; letter-spacing: -0.02em; }
+.tools span { color: var(--muted); line-height: 1.4; }
+.tools svg { position: absolute; top: 50%; right: 22px; transform: translateY(-50%); transition: translate 300ms var(--spring); }
+.tools a:hover svg { translate: 4px 0; }
+
 .steps { display: grid; gap: 10px; counter-reset: step; }
 .steps li { counter-increment: step; padding: 20px 22px 22px; border-radius: 24px; background: var(--surface); }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: clamp(18px, 4vw, 72px); border-radius: 50%; background: var(--ink); color: #fff; font-size: 20px; font-weight: 700; }
@@ -16,6 +30,7 @@
 .delivery dt { font-weight: 650; }
 
 @media (min-width: 768px) {
+  .tools { grid-template-columns: 1fr 1fr; gap: 14px; }
   .steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .delivery { grid-template-columns: 1fr 1fr; gap: 32px; }
 }

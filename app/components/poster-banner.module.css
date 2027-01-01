@@ -1,0 +1,14 @@
+/* The dark top of a collection, with its posters coming up from the edge */
+.banner { display: grid; min-height: clamp(380px, 54svh, 560px); margin-top: calc(var(--inset) - var(--header)); padding-top: var(--header); overflow: hidden; position: relative; isolation: isolate; }
+/* The first poster, out of focus, lights the panel */
+.light { position: absolute; inset: 0 0 0 30%; z-index: -1; width: 70%; height: 100%; object-fit: cover; filter: blur(70px) saturate(1.6) brightness(0.8); opacity: 0.8; mask-image: linear-gradient(to left, #000 30%, transparent); }
+.banner > div:first-child { position: relative; z-index: 6; padding: clamp(10px, 3vw, 40px) clamp(20px, 4vw, 64px); }
+.banner h1 { font-size: clamp(58px, 11vw, 188px); line-height: 0.84; letter-spacing: -0.045em; }
+.count { margin: clamp(20px, 2.4vw, 40px) 0 16px; font-size: 19px; font-weight: 550; }
+.banner > div:last-of-type { height: clamp(230px, 34vw, 400px); margin-bottom: -40px; }
+
+@media (min-width: 768px) {
+  .banner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; }
+  .banner > div:first-child { padding-bottom: clamp(28px, 4vw, 64px); }
+  .banner > div:last-of-type { height: 100%; margin-bottom: -60px; }
+}

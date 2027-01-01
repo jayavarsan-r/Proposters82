@@ -477,3 +477,27 @@ Choices that are hard to change later.
   first 60 and a button for more. The search still looks through all of them.
 - The menu and the home page show the 14 biggest collections. All of them are on `/collections` and in the shop.
 - **Rejected:** pages of a list with numbers. The filter and the search work on the whole list at once, and Back returns to the same place.
+
+## 59. Pages for what people search
+
+- **Choice:** the owner asked on 1 January 2027 for the best possible search results. A person, a team, a car or a style has a page of its own
+  (`/posters/<topic>`) as soon as four posters name it in their title or in the owner's search words. Nobody has to guess who is on a
+  poster, and a page comes and goes by itself. The list is `app/data/topics.ts`.
+- Words that mean two things are left out: "Thala" is Ajith and Dhoni, "Shelby" is a man and a car.
+- **Facts for search engines** (`app/lib/structured-data.ts`) say only what the page says too. There is no rating, because there are no reviews,
+  and no delivery area, because Google takes no region in India: it would read "all of India", and we deliver in Tamil Nadu only.
+- **Pictures have our own address** (`/pictures/<id>/<width>/<name>.webp`). The store sends `X-Robots-Tag: none` with every file, which keeps them out of
+  image search. The address must stay: search engines and shared links know it. Only the three web widths can be had this way.
+- The guides take every price and size from the rules, and link only to pages that exist. They say nothing about the paper's weight or finish until the
+  owner knows them.
+- **Rejected:** `llms.txt`. Google says that it does not use it, and our pages are plain HTML that every assistant can read.
+- **Rejected:** counting visitors with Google Analytics or Clarity. The privacy page promises that nobody is followed.
+- **Rejected:** a page for every mix of theme, size and town. Search engines treat such copies as spam, and they help nobody.
+
+## 60. Packs, split posters and wall collections are one place in the menu
+
+- **Choice:** the owner found the menu too full and the search out of reach. The bar has four names now: Posters, Packs & sets, Build a wall, Your
+  photos. The three kinds keep their addresses, and tabs on top of each page lead to the other two.
+- The search is a field in the bar on a laptop, and a tab in the bar at the bottom of a phone.
+- The collections in the shop are one row with pictures that moves sideways. 38 names in four rows of grey were too much to read.
+- "Every size, side by side" became the size tool: all prints to scale on the left, and a wall to try them on at the right. It is also a page.

@@ -7,10 +7,12 @@ import { SetListing } from '~/components/set-listing';
 import { shopData } from '~/data/index.server';
 import { formatRupees } from '~/domain/money';
 import { quoteBag } from '~/domain/pricing';
-import { setsLike, sheetsText, toCard } from '~/domain/sets';
+import { countSheets, setsLike, sheetsText, toCard } from '~/domain/sets';
 import { formatSizeCm } from '~/domain/units';
 import { MOST_OF_ONE, useBag } from '~/lib/bag';
-import { findSiteUrl, pageMeta } from '~/lib/page-meta';
+import { findSiteUrl, pageMeta, shorten, type Crumb } from '~/lib/page-meta';
+import { firstSentence } from '~/lib/page-words';
+import { setFacts } from '~/lib/structured-data';
 import type { Route } from './+types/set';
 import page from './product.module.css';
 
@@ -24,19 +26,25 @@ export async function loader({ params }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
   if (!loaderData) return [{ title: 'Page not found | Pro Posters' }];
   const { set } = loaderData;
+  // The title of a split poster already says what it is
+  const name = set.kind === 'collection' ? `${set.title}, ${countSheets(set)} poster wall collection` : set.title;
   return pageMeta({
-    title: set.title,
-    description: `${set.description} ${sheetsText(set)}, ${formatSizeCm(set)} on the wall. ${formatRupees(set.price)}. Printed in Tamil Nadu.`,
+    title: name,
+    description: shorten([firstSentence(set.description), `${sheetsText(set)}, ${formatSizeCm(set)} on the wall, for ${formatRupees(set.price)}.`, 'Printed in Tamil Nadu.']),
     image: set.pictures[0]!.medium,
     siteUrl: findSiteUrl(matches),
+    trail: [...trailOf(set), { name: set.title, to: `/sets/${set.slug}` }],
+    about: (siteUrl) => [setFacts(set, name, siteUrl)],
   });
 };
+
+const trailOf = ({ kind }: { kind: 'split' | 'collection' }): Crumb[] => [kind === 'split' ? { name: 'Split posters', to: '/splits' } : { name: 'Wall collections', to: '/sets' }];
 
 export default function SetPage({ loaderData: { set, more, rules } }: Route.ComponentProps) {
   const list = set.kind === 'split' ? { to: '/splits', name: 'All split posters' } : { to: '/sets', name: 'All wall collections' };
   return (
     <main>
-      <SetListing key={set.slug} set={set} rules={rules}>
+      <SetListing key={set.slug} set={set} rules={rules} trail={trailOf(set)}>
         <AddSet set={set} rules={rules} />
       </SetListing>
       {more.length > 0 && (

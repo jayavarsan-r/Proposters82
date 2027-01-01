@@ -24,6 +24,9 @@ export function formatCm(value: Hmm): string {
   return String(Number((value / 1000).toFixed(2)));
 }
 
+/** "11.7 × 16.5 in", for frames that are sold in inches. */
+export const formatSizeInches = ({ width, height }: Size): string => `${(width / 2540).toFixed(1)} × ${(height / 2540).toFixed(1)} in`;
+
 export function formatSizeCm({ width, height }: Size): string {
   return `${formatCm(width)} × ${formatCm(height)} cm`;
 }

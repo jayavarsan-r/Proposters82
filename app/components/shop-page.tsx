@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import type { TopicLink } from '~/data/topics';
 import { hangs, isListed, type Collection, type Product } from '~/domain/catalogue';
 import type { ShopRules } from '~/domain/pricing';
 import { findWallByCode, searchCatalogue } from '~/domain/search';
 import type { SetCard as SetInList } from '~/domain/sets';
 import { POSTER_LABEL, type PosterSize } from '~/domain/sizes';
-import { fillWall, slotSizes, type WallTemplate } from '~/domain/walls';
+import type { WallTemplate } from '~/domain/walls';
 import { printsOf } from '~/lib/packs';
 import { readShopLink, shopLink, type ShopFilters } from '~/lib/shop-link';
 import { useHydrated } from '~/lib/use-hydrated';
-import { startingWall, wallLink } from '~/lib/wall-link';
+import { wallWith } from '~/lib/wall-link';
+import { CollectionRail } from './collection-rail';
 import { SearchIcon } from './icons';
 import { PackCard } from './pack-card';
 import packStyles from './pack-card.module.css';
-import { PosterFan } from './poster-fan';
+import { PosterBanner } from './poster-banner';
 import { PrintGrid } from './print-grid';
 import { SetCard } from './set-card';
 import styles from './shop-page.module.css';
+import { TopicLinks } from './topic-links';
 import { biggestFirst, WallCards } from './wall-cards';
 import { WallRow } from './wall-row';
 
@@ -28,6 +31,9 @@ interface ShopPageProps {
   rules: ShopRules;
   /** The open collection. None on the main shop page. */
   collection?: Collection;
+  /** People, teams and styles with a page of their own, and a few words about the collection. */
+  topics?: readonly TopicLink[];
+  about?: readonly string[];
 }
 
 /** More would be slow to draw. The search and the filters still look through all of them. */
@@ -50,7 +56,7 @@ export function ShopPage(props: ShopPageProps) {
   );
 }
 
-function ShopList({ products, collections, walls, sets = [], rules, collection, initial }: ShopPageProps & { initial: ShopFilters }) {
+function ShopList({ products, collections, walls, sets = [], rules, collection, topics = [], about = [], initial }: ShopPageProps & { initial: ShopFilters }) {
   const [filters, setFilters] = useState(initial);
   const { query, size } = filters;
   const navigate = useNavigate();
@@ -78,10 +84,7 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
   // Without a wall of its own, the biggest ready wall that this collection can fill
   const buildLink = ownWalls.some(({ pack }) => !pack)
     ? `/wall/${ownWalls.find(({ pack }) => !pack)!.slug}`
-    : biggestFirst(walls.filter(({ pack }) => !pack)).flatMap((wall) => {
-        const designs = fillWall(slotSizes(wall), inside.filter(hangs));
-        return designs ? wallLink(wall, { ...startingWall(wall), designs }) : [];
-      })[0];
+    : wallWith(inside.filter(hangs), walls);
   // A search or a size is about single posters, so the sets step aside
   const showSets = ownWalls.length > 0 && !query.trim() && size === null;
   const amount = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
@@ -116,19 +119,13 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
   return (
     <main>
       {collection && (
-        <div className={`panel ${styles.banner}`}>
-          <div>
-            <h1>{collection.name}</h1>
-            <p>{inside.length} posters</p>
-            {buildLink && (
-              <Link to={buildLink} className="button">
-                Build this wall
-              </Link>
-            )}
-          </div>
-          <PosterFan products={inside.filter(hangs)} eager />
-          <img src={inside.find(hangs)?.imageSmall} alt="" className={styles.light} />
-        </div>
+        <PosterBanner title={collection.name} posters={inside} trail={[{ name: 'Posters', to: '/shop' }]}>
+          {buildLink && (
+            <Link to={buildLink} className="button">
+              Build this wall
+            </Link>
+          )}
+        </PosterBanner>
       )}
       <div className={styles.page}>
         {!collection && <h1>All posters</h1>}
@@ -164,13 +161,7 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
           </fieldset>
         </div>
 
-        <nav aria-label="Collections" className={styles.collections}>
-            {[{ slug: undefined, name: 'All' }, ...collections].map(({ slug, name }) => (
-              <Link key={name} to={shopLink(filters, slug)} aria-current={slug === collection?.slug ? 'page' : undefined}>
-                {name}
-              </Link>
-            ))}
-        </nav>
+        <CollectionRail collections={collections} products={products} filters={filters} current={collection?.slug} />
 
         {showSets && (
           <>
@@ -242,6 +233,15 @@ function ShopList({ products, collections, walls, sets = [], rules, collection, 
               </Link>
             </div>
           </div>
+        )}
+
+        {(topics.length > 0 || about.length > 0) && (
+          <section className={styles.end} aria-labelledby="end-title">
+            <h2 id="end-title">{collection ? `More about ${collection.name}` : 'Looking for somebody?'}</h2>
+            {about.map((text) => <p key={text}>{text}</p>)}
+            <TopicLinks topics={topics} label="People, teams and styles" />
+            <p><Link to="/posters" className="text-link">All posters by name</Link></p>
+          </section>
         )}
       </div>
     </main>

@@ -1,0 +1,5 @@
+.page { padding: 28px var(--margin) 72px; }
+.end { display: grid; gap: 14px; margin-top: clamp(56px, 7vw, 104px); padding-top: 28px; border-top: 1px solid var(--rule); }
+.end h2 { font-size: clamp(30px, 3.2vw, 48px); }
+.end > p { max-width: 42em; color: var(--muted); }
+@media (min-width: 768px) { .page { padding: 40px max(var(--margin), calc((100vw - var(--content)) / 2 + var(--margin))) 104px; } }
