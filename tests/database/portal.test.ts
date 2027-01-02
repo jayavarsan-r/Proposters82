@@ -230,6 +230,20 @@ describe('the shop in the portal', () => {
     expect(await portal('delete_design', { p_id: one.id })).toBeNull();
   });
 
+  // The first posters came from `npm run fill-database`, which puts them in the shop at once
+  it('never calls a poster in the shop a draft, however it got there', async () => {
+    const [filled] = await shop.rows<{ id: string; slug: string; sku: string; picture: string }>(
+      `select id, slug, sku, picture from public.products p where status = 'published'
+         and not exists (select 1 from public.wall_versions where p.slug = any (default_designs)) order by place limit 1`);
+    expect(await portal('read_design', { p_id: filled!.id })).toMatchObject({ status: 'published', everPublished: true });
+    expect(await portal('delete_design', { p_id: filled!.id })).toBeNull();
+    expect(await live().products()).toContainEqual(expect.objectContaining({ slug: filled!.slug }));
+    // Bags, walls and search engines know its address
+    expect(await save(design({ id: filled!.id, sku: filled!.sku, picture: filled!.picture, title: 'Another Name' }))).toBeNull();
+    expect(await portal('read_design', { p_id: filled!.id })).toMatchObject({ slug: filled!.slug, title: 'Another Name' });
+    expect(await shop.rows(`select slug from public.products where status = 'published' and published_at is null`)).toEqual([]);
+  });
+
   it('does not take down what hangs on a published wall', async () => {
     const [smoke] = await shop.rows<{ id: string; sku: string }>(`select id, sku from public.products where slug = 'smoke'`);
     expect(await portal('set_design_status', { p_ids: [smoke!.id], p_status: 'archived' })).toMatchObject({ problem: 'onWall', titles: [expect.stringMatching(/^Smoke \(/)] });

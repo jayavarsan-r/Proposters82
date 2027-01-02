@@ -10,7 +10,7 @@ The owner also replaced two points of section 10 that day: an order opens WhatsA
 ## Current stage
 
 All eight stages and the split posters (decision 54) are in `main`. The shop runs on Vercel for the owner's own test, behind Vercel's login: free while only the
-owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the fourteen migrations up to `20270101160000_rename_sets.sql` and the catalogue since
+owner tests, then Pro (decision 53). It is not open to customers yet. The real Supabase project has the sixteen migrations up to `20270102100000_old_address.sql` and the catalogue since
 30 December 2026, so those files are in use. `docs/live-setup.md` ends with the steps to go live.
 The owner merges.
 
@@ -98,7 +98,7 @@ The owner merges.
   project's Environment Variables.
 - The database is reached only through the SQL functions in `supabase/migrations`, called from
   `app/supabase/client.server.ts`. A new table needs row-level security, a `revoke all` and its own grants, and a
-  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270101160000_rename_sets.sql` are: add one.
+  test in `tests/database/`. Never edit a migration that is in use, which all up to `20270102100000_old_address.sql` are: add one.
 - Every `update` and `delete` in SQL names its rows with `where`, also on a table of one row. Supabase's API refuses it otherwise, and PGlite does not. A test looks for it.
 - `tests/stand-in/` plays Supabase: the real migrations in PGlite, and its login and storage addresses.
 - A delivery needs street, town and PIN code. The address is saved with the order and shown in the portal, never in the message or its link,
