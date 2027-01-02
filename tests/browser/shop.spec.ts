@@ -247,10 +247,24 @@ test('crosses out what single posters cost, and says what a set brings with it',
 
   await page.goto('/sets/sample-cinema-wall');
   await expect(page.getByText('You save ₹73. 12 single posters of these sizes cost ₹712.')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Free with it' }).getByRole('listitem')).toHaveText(['Free delivery', '5 surprise Polaroid-style prints, free']);
-  await expect(page.getByText('Add ₹110 more for 2 free mystery posters.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Free with it' }).getByRole('listitem')).toHaveText(['Free delivery', '5 surprise Polaroid-style prints']);
+  await expect(page.getByRole('heading', { name: 'Free with this set' })).toBeVisible();
+  // The delivery and five prints of an own photo cost that much
+  await expect(page.getByText(/^Worth ₹\d+\. It comes by itself with your order\.$/)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'More gifts' }).getByRole('listitem').first()).toHaveText('2 free mystery postersAdd ₹110 more');
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
+});
+
+test('says how little is missing for the first gift of a small set', async ({ page }) => {
+  await page.goto('/sets');
+  await expect(page.getByRole('article', { name: 'Sample Garage' }).getByText('Add ₹20 more for free delivery')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Sample Cinema' }).getByText('Free delivery and 5 surprise prints')).toBeVisible();
+  await page.goto('/sets/sample-garage-wall');
+  await expect(page.getByRole('heading', { name: 'Add ₹20 more, and get free' })).toBeVisible();
+  // Under the least that we deliver there is one amount only, and no second one to confuse it
+  await page.goto('/sets/sample-peak-split-2-a3');
+  await expect(page.getByRole('heading', { name: 'From ₹349, and get free' })).toBeVisible();
 });
 
 test('the bag says what is free, and how far the next gift is', async ({ page }) => {

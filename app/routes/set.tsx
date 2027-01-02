@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { data, Link } from 'react-router';
 import packStyles from '~/components/pack-card.module.css';
-import { FreeWith } from '~/components/offers';
+import { SetGifts } from '~/components/offers';
 import { SetCard } from '~/components/set-card';
 import { SetListing } from '~/components/set-listing';
 import { shopData } from '~/data/index.server';
-import { formatRupees } from '~/domain/money';
+import { giftPosters } from '~/data/tool-posters';
+import { formatRupees, type Paise } from '~/domain/money';
 import { quoteBag } from '~/domain/pricing';
 import { countSheets, setsLike, sheetsText, toCard } from '~/domain/sets';
 import { formatSizeCm } from '~/domain/units';
@@ -17,10 +18,10 @@ import type { Route } from './+types/set';
 import page from './product.module.css';
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [sets, rules] = await Promise.all([shopData.sets(), shopData.rules()]);
+  const [sets, products, rules] = await Promise.all([shopData.sets(), shopData.products(), shopData.rules()]);
   const set = sets.find(({ slug }) => slug === params.slug);
   if (!set) throw data(null, { status: 404 });
-  return { set, more: setsLike(set, sets).slice(0, 3).map(toCard), rules };
+  return { set, more: setsLike(set, sets).slice(0, 3).map(toCard), giftPrints: giftPosters(products).slice(0, 7), rules };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
@@ -40,12 +41,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
 const trailOf = ({ kind }: { kind: 'split' | 'collection' }): Crumb[] => [kind === 'split' ? { name: 'Split posters', to: '/splits' } : { name: 'Wall collections', to: '/sets' }];
 
-export default function SetPage({ loaderData: { set, more, rules } }: Route.ComponentProps) {
+export default function SetPage({ loaderData: { set, more, giftPrints, rules } }: Route.ComponentProps) {
   const list = set.kind === 'split' ? { to: '/splits', name: 'All split posters' } : { to: '/sets', name: 'All wall collections' };
+  // What it brings when it is ordered alone. A small set alone may be under the least that we deliver
+  const quote = quoteBag([{ kind: 'set', set, quantity: 1 }], 'delivery', rules);
   return (
     <main>
-      <SetListing key={set.slug} set={set} rules={rules} trail={trailOf(set)}>
-        <AddSet set={set} rules={rules} />
+      <SetListing key={set.slug} set={set} rules={rules} trail={trailOf(set)} gifts={<SetGifts quote={quote} rules={rules} posters={giftPrints} />}>
+        <AddSet set={set} minimum={quote.blockers.some(({ reason }) => reason === 'belowMinimumOrder') ? rules.delivery.minimumOrder : null} />
       </SetListing>
       {more.length > 0 && (
         <section className="section" aria-labelledby="more-title">
@@ -64,25 +67,22 @@ export default function SetPage({ loaderData: { set, more, rules } }: Route.Comp
   );
 }
 
-function AddSet({ set, rules }: Pick<Route.ComponentProps['loaderData'], 'set' | 'rules'>) {
+/** `minimum` is the least that we deliver, when this set alone is under it. */
+function AddSet({ set, minimum }: Pick<Route.ComponentProps['loaderData'], 'set'> & { minimum: Paise | null }) {
   const [added, setAdded] = useState(false);
   const { items, addSet } = useBag();
   const inBag = items.find((item) => item.kind === 'set' && item.set === set.slug);
   const quantity = inBag?.kind === 'set' ? inBag.quantity : 0;
   const full = quantity >= MOST_OF_ONE;
-  // Said before the bag says it: a small set alone is under the least that we deliver
-  const quote = quoteBag([{ kind: 'set', set, quantity: 1 }], 'delivery', rules);
-  const alone = quote.blockers.some(({ reason }) => reason === 'belowMinimumOrder');
   return (
     <>
-      <FreeWith quote={quote} rules={rules} />
       <button type="button" className={`button ${page.add}`} disabled={full} onClick={() => { addSet(set.slug); setAdded(true); }}>
         Add to bag <span>{formatRupees(set.price)}</span>
       </button>
       <div className={page.after}>
         <p role="status">
           {added ? `${quantity > 1 ? `${quantity} × ` : ''}${set.title} in your bag.${full ? ' That is the most of one set we take online.' : ''}`
-            : alone && `We deliver from ${formatRupees(rules.delivery.minimumOrder)}. Add something to it, or pick it up at our stall.`}
+            : minimum !== null && `We deliver from ${formatRupees(minimum)}. Add something to it, or pick it up at our stall.`}
         </p>
         {added && <div><Link to="/cart" className="text-link">Go to bag</Link></div>}
       </div>

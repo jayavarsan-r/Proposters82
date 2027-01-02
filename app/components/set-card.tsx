@@ -6,10 +6,11 @@ import { countSheets, sheetsText, shortTitle, TIER_LABEL, type SetCard as Card }
 import { formatSizeCm } from '~/domain/units';
 import { useBag } from '~/lib/bag';
 import { CheckIcon } from './icons';
+import { FreeLine } from './offers';
 import styles from './pack-card.module.css';
 
 /** A split poster or a wall collection in a list. It is sold as it is, so one tap puts it in the bag. `eager` is for the top of a page. */
-export function SetCard({ set, rules, eager = false }: { set: Card; rules: Pick<ShopRules, 'poster'>; eager?: boolean }) {
+export function SetCard({ set, rules, eager = false }: { set: Card; rules: Pick<ShopRules, 'poster' | 'delivery' | 'offers'>; eager?: boolean }) {
   const { slug, kind, tier, image, price } = set;
   const [added, setAdded] = useState(false);
   const addSet = useBag((bag) => bag.addSet);
@@ -31,6 +32,7 @@ export function SetCard({ set, rules, eager = false }: { set: Card; rules: Pick<
         <p className={styles.facts}>
           {tier && `${TIER_LABEL[tier]}. `}{kind === 'split' ? `One picture on ${sheetsText(set)}` : sheetsText(set)}, {formatSizeCm(set)}{singly !== null && `. ${countSheets(set)} single posters cost ${formatRupees(singly)}`}
         </p>
+        <FreeLine price={price} rules={rules} />
       </div>
       <div className={styles.actions}>
         {added ? (

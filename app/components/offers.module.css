@@ -6,7 +6,7 @@
 .steps ul { display: grid; margin-top: 8px; }
 .steps li { display: flex; align-items: center; gap: 10px; min-height: 38px; color: var(--muted); line-height: 1.3; }
 .steps li + li { border-top: 1px solid var(--rule); }
-.steps li svg, .free li svg { flex: none; width: 21px; height: 21px; }
+.steps li svg, .free li svg, .later li svg, .earned li svg { flex: none; width: 21px; height: 21px; }
 .steps li > span:last-child:not(:global(.visually-hidden)) { margin-left: auto; white-space: nowrap; }
 .steps li[data-done] { color: var(--ink); font-weight: 550; }
 
@@ -14,6 +14,30 @@
 .free ul { display: grid; gap: 4px; padding: 14px 18px; border-radius: 18px; background: var(--surface); }
 .free li { display: flex; align-items: center; gap: 10px; min-height: 30px; font-weight: 550; line-height: 1.3; }
 .free p { color: var(--muted); }
+
+.earned { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.earned li { display: flex; align-items: center; gap: 7px; font-weight: 600; line-height: 1.3; }
+.earned svg { color: var(--accent); stroke-width: 3; }
+
+/* On a card in a list */
+.line { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; line-height: 1.3; }
+.line svg { flex: none; width: 21px; height: 21px; }
+
+/* On the page of a set: what is in the parcel, each on a colour of its own */
+.with { padding: 18px 18px 8px; border-radius: 24px; background: var(--ink); color: #fff; }
+.with h2 { font-size: clamp(28px, 2.3vw, 34px); line-height: 1; }
+.with > p { margin-top: 7px; color: #cfccc8; }
+.gifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.gifts li { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px; background: #fff; color: var(--ink); }
+.gifts li[data-art='cards'] { background: var(--accent); }
+.gifts li[data-art='photos'] { background: #e8dfd0; }
+.gifts li:only-child { grid-column: 1 / -1; }
+.gifts .art { height: 116px; }
+.gifts strong { padding: 0 14px 14px; font-size: 19px; line-height: 1.15; font-weight: 700; font-stretch: 86%; letter-spacing: -0.015em; }
+.later { display: grid; margin-top: 6px; }
+.later li { display: flex; align-items: center; gap: 10px; min-height: 48px; line-height: 1.3; }
+.later li + li { border-top: 1px solid rgb(255 255 255 / 0.16); }
+.later li > span:last-child { margin-left: auto; color: #cfccc8; white-space: nowrap; }
 
 /* The gifts stand on a dark panel, each on a colour of its own */
 .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

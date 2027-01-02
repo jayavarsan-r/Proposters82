@@ -3,6 +3,7 @@
 @media (min-width: 400px) { .actions a { padding-inline: 24px; } }
 
 .tight { padding-top: 0; }
+.walls { padding-block: clamp(44px, 5vw, 84px); }
 
 .build { margin-top: var(--inset); }
 

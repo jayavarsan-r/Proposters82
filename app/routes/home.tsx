@@ -11,12 +11,13 @@ import { SetCard } from '~/components/set-card';
 import { ShopFacts } from '~/components/shop-facts';
 import { SizeTool } from '~/components/size-tool';
 import { WallDemo } from '~/components/wall-demo';
+import { WallSpotlight, type SpotlightWall } from '~/components/wall-spotlight';
 import { TOOLS } from '~/data/guides';
 import { shopData } from '~/data/index.server';
-import { sizeSamples, toolPosters } from '~/data/tool-posters';
+import { giftPosters, sizeSamples, toolPosters } from '~/data/tool-posters';
 import { hangs, isListed, visibleCollections } from '~/domain/catalogue';
 import { formatRupees } from '~/domain/money';
-import { toCard } from '~/domain/sets';
+import { toCard, wallPicture, type ShopSet } from '~/domain/sets';
 import type { PosterSize } from '~/domain/sizes';
 import { isSplit } from '~/lib/packs';
 import { findSiteUrl, pageMeta } from '~/lib/page-meta';
@@ -27,7 +28,15 @@ import styles from './home.module.css';
 
 /** In public/, 512 × 512. */
 const LOGO = '/logo-512.png';
-/** The collections the hero goes through, one after another. Each needs HERO_POSTERS upright posters. */
+/** The wall collections in the spotlight, one after another, and the ones in the row below it. */
+const SPOTLIGHT = [
+  'virat-the-run-machine-wall', 'vijay-thalapathy-mass-wall', 'spider-man-web-of-heroes-wall', 'dhoni-captain-cool-wall',
+  'one-piece-straw-hat-wall', 'kollywood-icons-star-wall', 'formula-1-lights-out-wall', 'joker-chaos-wall',
+];
+const MORE_WALLS = [
+  'ronaldo-cr7-wall', 'leading-ladies-silver-screen-wall', 'avengers-assemble-wall', 'jujutsu-kaisen-cursed-energy-wall', 'tamil-comedy-meme-wall', 'skyline-gt-r-nissan-wall',
+];
+/** The themes the hall goes through, one after another. Each needs HERO_POSTERS upright posters. */
 const HERO_THEMES = ['vijay', 'avengers', 'cinema', 'cricket', 'dhoni-kohli', 'spider-man', 'anime'];
 const NEW_PRINTS = [
   'one-piece-the-crew', 'porsche-gt3', 'virat-18-back', 'five-faces',
@@ -38,11 +47,6 @@ const DEMO_WALL: readonly (readonly [string, PosterSize])[] = [
   ['spider-man-red', 'a4'], ['smoke', 'a3'], ['virat-kohli-amber', 'a4'], ['zoro-red-sun', 'a3'],
   ['porsche-racing', 'a4'], ['gojo-ink', 'a4'], ['isai', 'a4'], ['joker', 'a6'], ['cr7', 'a6'], ['winter-is-coming', 'a6'],
   ['loki-yellow', 'a6'], ['hulk', 'a6'], ['worthy', 'a6'], ['heart-hands', 'a3'], ['tanjiro', 'a4'],
-];
-/** They run past in the first of the facts, in two rows. */
-const FACT_PRINTS = [
-  'boss', 'itachi', 'heart-hands', 'signing-off', 'loki-yellow', 'the-genius', 'ronaldo-7', 'isai-gnani',
-  'virat-kohli-goat', 'one-piece-the-crew', 'thalapathy-collage', 'porsche-gt3', 'spider-man-pop', 'dhanush', 'naruto-nine-tails', 'hulk',
 ];
 const FACT_A6 = ['joker', 'hulk', 'winter-is-coming'];
 
@@ -73,12 +77,23 @@ export async function loader() {
   // One pack of each theme, so the row shows the range
   const packs = walls.filter((wall) => wall.pack && !isSplit(wall, all));
   const firstPacks = packs.filter((pack, at) => packs.findIndex(({ theme }) => theme === pack.theme) === at).slice(0, 4);
-  // One of each theme here too, the small and cheap ones first
-  const wallSets = sets.filter(({ kind }) => kind === 'collection').toSorted((a, b) => a.price - b.price);
+  // The wanted ones that are in the shop. Without them one of each theme, so the top of the page is never empty
+  const wallSets = sets.filter(({ kind }) => kind === 'collection');
+  const pickSets = (slugs: readonly string[], taken: readonly ShopSet[]) => {
+    const wanted = slugs.flatMap((slug) => wallSets.find((set) => set.slug === slug) ?? []);
+    const left = wallSets.filter((set) => !taken.includes(set));
+    return wanted.length > 0 ? wanted : left.filter((set, at) => left.findIndex(({ category }) => category === set.category) === at).slice(0, slugs.length);
+  };
+  const spotlight = pickSets(SPOTLIGHT, []);
   return {
     heroThemes,
-    sets: wallSets.filter((set, at) => wallSets.findIndex(({ category }) => category === set.category) === at).slice(0, 3).map(toCard),
+    spotlight: spotlight.map((set): SpotlightWall => {
+      const { slug, kind, title, sheets, width, height, price } = set;
+      return { slug, kind, title, sheets, width, height, price, picture: wallPicture(set) };
+    }),
+    sets: pickSets(MORE_WALLS, spotlight).map(toCard),
     setCount: wallSets.length,
+    setsFrom: Math.min(...wallSets.map(({ price }) => price)),
     packs: firstPacks,
     packPrints: all.filter(({ slug }) => firstPacks.some(({ defaultDesigns }) => defaultDesigns.includes(slug))),
     packCount: packs.length,
@@ -87,7 +102,7 @@ export async function loader() {
       pick([slug]).map(({ title, image, imageSmall, prices }) => ({ product: { slug, title, image, imageSmall, ...(prices && { prices }) }, size })),
     ),
     fresh: pick(NEW_PRINTS),
-    factPrints: pick(FACT_PRINTS).map(({ imageSmall }) => imageSmall),
+    factPrints: giftPosters(products),
     factA6: pick(FACT_A6).map(({ imageSmall }) => imageSmall),
     total: products.length,
     shareImage: walls[0]?.shareImage,
@@ -108,12 +123,36 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
   });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { heroThemes, sets, setCount, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeTool, rules, stall } = loaderData;
+  const { heroThemes, spotlight, sets, setCount, setsFrom, packs, packPrints, packCount, tiles, demo, fresh, factPrints, factA6, total, sizeTool, rules, stall } = loaderData;
   return (
     <main>
+      {spotlight.length > 0 && (
+        <WallSpotlight walls={spotlight} rules={rules} count={setCount}>
+          <h1 id="spotlight-title">Put your hero on the wall.</h1>
+          <p>A whole wall of posters that belong together, at one price, with a guide to hang them.</p>
+        </WallSpotlight>
+      )}
+
+      {sets.length > 0 && (
+        <section className={`section ${styles.walls}`} aria-labelledby="sets-title">
+          <div>
+            <div className="heading">
+              <h2 id="sets-title">Pick your wall</h2>
+              <Link to="/sets" className="button button-quiet">
+                All {setCount} collections
+              </Link>
+              <p>Cricket, Tamil cinema, superheroes, anime, cars and more, from {formatRupees(setsFrom)} for a whole wall.</p>
+            </div>
+            <div className={`${packStyles.cards} ${packStyles.rooms} ${packStyles.rail}`}>
+              {sets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
       <HeroWall themes={heroThemes}>
-        <h1 id="hero-title">Put your hero on the wall.</h1>
-        <p>{total} posters from {formatRupees(rules.poster.a6)}. Buy one, take a pack, or build a whole wall.</p>
+        <h2 id="hall-title">Or pick every poster yourself.</h2>
+        <p>{total.toLocaleString('en-IN')} posters from {formatRupees(rules.poster.a6)}. Buy one, take a pack, or build a whole wall.</p>
         <div className={styles.actions}>
           <Link to="/shop" className="button">
             Shop all posters
@@ -157,23 +196,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </section>
-
-      {sets.length > 0 && (
-        <section className={`section ${styles.tight}`} aria-labelledby="sets-title">
-          <div>
-            <div className="heading">
-              <h2 id="sets-title">Wall collections</h2>
-              <Link to="/sets" className="button button-quiet">
-                All {setCount} collections
-              </Link>
-              <p>A whole wall at one price: a big picture in the middle, matching posters around it, and a guide to hang them.</p>
-            </div>
-            <div className={`${packStyles.cards} ${packStyles.rooms} ${packStyles.rail}`}>
-              {sets.map((set) => <SetCard key={set.slug} set={set} rules={rules} />)}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className={`section ${styles.tight}`} aria-labelledby="collections-title">
         <div>

@@ -10,10 +10,12 @@ The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `p
 
 ## Ideas that must stay
 
-1. **The hero is a round room full of posters.** It turns slowly and is lit by the posters themselves.
-   After every poster of a theme has gone by, the next theme comes. No theme owns the hero.
-2. **You can build a wall before you read about it.** The wall builder is right below the hero, in a photo
-   of a real room, and works with the studio's own rules.
+1. **The first thing is a whole wall in a real room**, with its name, its price and what comes free with it (`WallSpotlight`).
+   The next wall comes by itself, until someone picks one. No star and no theme owns the first screen. The names of the
+   walls stand on the sofa or the desk in the picture, never on a poster.
+2. **Then a round room full of posters, for those who pick their own.** It turns slowly and is lit by the posters themselves.
+   After every poster of a theme has gone by, the next theme comes. Below it is the wall builder, in a photo of a real
+   room, with the studio's own rules: you can build a wall before you read about it.
 3. **Posters are shown on real walls, to scale.** Every room in `app/lib/rooms.ts` has a measured wall. A
    poster's page shows it in three of them, in the chosen size.
 4. **Everything can be changed.** Add, remove, swap or resize a poster and the wall lines up again.
@@ -23,7 +25,8 @@ The owner portal has its own: `portal-today`, `portal-order`, `portal-print`, `p
 7. **Your own photos leave the phone.** Small prints lie beside a phone at true size, posters hang in a
    room. The photos are of ordinary days, never of film stars.
 8. **An offer shows what is in the parcel.** Five fanned prints, two posters that nobody can make out, twelve small ones of
-   which two are free. The panel is dark and its first tile orange, so nobody misses it. No countdown, no sticker.
+   which two are free. The panel is dark, so nobody misses it, and has an orange tile. The page of a set has its own, right under the
+   price: what comes with this set, and how little more brings the next gift. No countdown, no sticker.
 9. **Sizes are tried, not read.** All prints stand on one line to scale, and beside them they hang over a desk, a bed, a sofa or
    a door, with a ruler, a price and a way into the studio.
 10. **A photo editor is a dark table with the real print on it.** The light on the table is the customer's own
@@ -78,9 +81,9 @@ Tamil supplies Tamil letters and the ₹ sign.
 
 ## Movement
 
-The hero, the four facts, the builder and the photos until someone touches them, and the footer name move
+The wall in the spotlight, the round room, the four facts, the builder and the photos until someone touches them, and the footer name move
 by themselves.
-All of it stands still with reduced motion, and the hero has a stop button. Everything else moves only as
+All of it stands still with reduced motion, and the first two have a stop button. Everything else moves only as
 an answer.
 
 ## Photos

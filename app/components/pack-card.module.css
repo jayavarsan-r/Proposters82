@@ -41,4 +41,4 @@
   .rail { position: relative; display: flex; gap: 14px; margin-inline: calc(-1 * var(--margin)); padding: 4px var(--margin); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); scrollbar-width: none; }
   .rail > * { flex: 0 0 min(80vw, 330px); scroll-snap-align: start; }
 }
-@media (min-width: 900px) and (max-width: 1279px) { .rail > :nth-child(4) { display: none; } }
+@media (min-width: 900px) and (max-width: 1279px) { .rail > :nth-child(4):last-child { display: none; } }

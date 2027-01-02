@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { onCalmChange, prefersCalm } from '~/lib/calm';
 import { NextIcon, PauseIcon, PlayIcon } from './icons';
 import styles from './hero-wall.module.css';
 
@@ -28,27 +29,19 @@ const angleOf = (card: number, turn: number) => ((((card * STEP + turn + 180) % 
 const place = (angle: number): CSSProperties =>
   ({ '--angle': `${angle.toFixed(3)}deg`, visibility: Math.abs(angle) > IN_VIEW ? 'hidden' : undefined }) as CSSProperties;
 
-const CALM = '(prefers-reduced-motion: reduce)';
-const prefersCalm = () => window.matchMedia(CALM).matches;
-function onMotionChange(tell: () => void) {
-  const query = window.matchMedia(CALM);
-  query.addEventListener('change', tell);
-  return () => query.removeEventListener('change', tell);
-}
-
 interface HeroWallProps {
   themes: readonly HeroTheme[];
+  /** A title with the id `hall-title`, a line and two links. */
   children: ReactNode;
 }
 
 /**
- * The first thing people see: a dark round room full of posters, lit by the posters themselves. It turns
- * slowly. When all posters of a theme have gone by, the next theme comes, round and round. Drag to look
+ * A dark round room full of posters, lit by the posters themselves. It turns slowly. When all posters of a theme have gone by, the next theme comes, round and round. Drag to look
  * around, pick a theme, or stop it with the button.
  */
 export function HeroWall({ themes, children }: HeroWallProps) {
   const [at, setAt] = useState(0);
-  const calm = useSyncExternalStore(onMotionChange, prefersCalm, () => false);
+  const calm = useSyncExternalStore(onCalmChange, prefersCalm, () => false);
   // Null until the visitor uses the button. Then their choice counts.
   const [wanted, setWanted] = useState<boolean | null>(null);
   const playing = wanted ?? !calm;
@@ -167,7 +160,7 @@ export function HeroWall({ themes, children }: HeroWallProps) {
   }
 
   return (
-    <section className={`panel ${styles.hero}`} aria-labelledby="hero-title">
+    <section className={`panel ${styles.hero}`} aria-labelledby="hall-title">
       {/* The light in the room: this theme's posters, out of focus */}
       <div key={theme.slug} className={styles.light} aria-hidden="true">
         {[2, 0, 1].map((poster) => (

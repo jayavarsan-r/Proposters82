@@ -34,7 +34,7 @@
 @media (hover: hover) { .tray button:hover { transform: translateY(-6px); } }
 
 @media (min-width: 1000px) {
-  .demo { position: relative; grid-template: 'words tray' auto 'controls tray' auto / 372px minmax(0, 1fr); align-content: end; aspect-ratio: 16 / 9; max-height: 960px; min-height: 640px; padding: 20px; }
+  .demo { position: relative; grid-template: 'words tray' auto 'controls tray' auto / 372px minmax(0, 1fr); align-content: end; aspect-ratio: 16 / 9; max-width: calc(100% - 2 * var(--inset)); max-height: 960px; min-height: 640px; padding: 20px; }
   /* The wall comes to the middle of what the card leaves free */
   .demo > .room { --zoom: 1.26; --middle: 63.5cqw; position: absolute; inset: 0; aspect-ratio: auto; }
   /* One white card behind the words and the buttons */
