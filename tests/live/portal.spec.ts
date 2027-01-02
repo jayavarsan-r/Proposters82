@@ -184,6 +184,33 @@ test('split posters and collections are priced and published', async ({ page }) 
   await sql('delete from public.bundles where id = $1::uuid', [id]);
 });
 
+test('a long list of split posters shows 60, then the rest, and Back keeps its place', async ({ page }) => {
+  await page.goto('/splits');
+  const cards = page.getByRole('main').getByRole('article');
+  const more = page.getByRole('button', { name: 'Show 7 more' });
+  // Six of the walls, and 61 sets
+  await expect(page.getByText('60 of 67 split posters')).toBeVisible();
+  await expect(cards).toHaveCount(60);
+  await more.click();
+  await expect(cards).toHaveCount(67);
+  await expect(page.getByRole('button', { name: /^Show \d+ more/ })).toHaveCount(0);
+
+  const last = cards.last().getByRole('link', { name: /Sample Tide 160/ }).first();
+  await last.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Tide 160 - 2 Sheet Split Poster (A3)');
+  await page.goBack();
+  await expect(cards).toHaveCount(67);
+  await expect(last).toBeInViewport();
+
+  // One collection is looked through as a whole, and a new choice starts the list again
+  const themes = page.getByRole('group', { name: 'Show one collection' });
+  await themes.getByRole('button', { name: 'Travel' }).click();
+  await expect(cards).toHaveCount(1);
+  await themes.getByRole('button', { name: 'All' }).click();
+  await expect(cards).toHaveCount(60);
+  await expect(more).toBeVisible();
+});
+
 test('a set goes from the shop to the print plan', async ({ page }) => {
   test.setTimeout(60_000);
   const name = 'Sample Harbour - 4 Sheet Split Poster (A4)';

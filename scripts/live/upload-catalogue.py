@@ -6,6 +6,7 @@
     npm run upload-catalogue -- --upload all                 every product that is not in the log yet
     npm run upload-catalogue -- --pictures                   pictures that were added to PICTURES since, for the drafts in the log
     npm run upload-catalogue -- --print-files                tells the print planner which files belong to each poster and set
+    npm run upload-catalogue -- --print-files SPL-A4x6-031   the same for these only, after new ones were uploaded
 
 The catalogue and its list are only read, never changed. Only the pictures in PICTURES and the A4 picture of a single
 poster are used, and only as web copies: the print masters stay on this computer. Of those the shop gets the name, the
@@ -36,8 +37,8 @@ DESKTOP = Path(__file__).resolve().parents[3]
 CATALOGUE = DESKTOP / 'Poster-Catalogue'
 LIST = DESKTOP / 'Poster-Catalogue-Work' / 'Moved-Out-Of-Catalogue' / '05-Catalogue' / 'Products.csv'
 
-EXPECTED = {'Individual Poster': 786, 'Split Poster': 45, 'Wall Collection': 45}
-EXPECTED_PICTURES = 1146
+EXPECTED = {'Individual Poster': 786, 'Split Poster': 159, 'Wall Collection': 45}
+EXPECTED_PICTURES = 1488
 # The only files that may be shown to visitors. A new one goes last, because the names in the store count them.
 # Everything else in the catalogue is a print master.
 PICTURES = {
@@ -380,8 +381,12 @@ def print_jobs(product):
         return [(int(row['Component ID']), folder / row['Printable Filename'], row['Paper Size'], row['Component Name'], row['Orientation'] == 'Landscape') for row in csv.DictReader(file)]
 
 
-def add_print_files():
-    sets = [product for product in read_products()[1] if product['kind'] != 'Individual Poster']
+def add_print_files(wanted):
+    products = [product for product in read_products()[1] if not wanted or product['id'] in wanted]
+    unknown = set(wanted) - {product['id'] for product in products}
+    if unknown:
+        sys.exit(f"Not in the catalogue: {', '.join(sorted(unknown))}. A single poster goes by its A4 code.")
+    sets = [product for product in products if product['kind'] != 'Individual Poster']
     bundles, wrong = [], []
     with ThreadPoolExecutor(6) as readers:
         for product in sets:
@@ -397,7 +402,7 @@ def add_print_files():
             bundles.append({'id': id_of(product['id']), 'files': files})
     shop = Shop()
     log = read_log()
-    singles = [product for product in read_products()[1] if product['kind'] == 'Individual Poster' and log.get(product['id'], {}).get('state') == 'uploaded']
+    singles = [product for product in products if product['kind'] == 'Individual Poster' and log.get(product['id'], {}).get('state') == 'uploaded']
     done = 0
     with ThreadPoolExecutor(6) as readers:
         for product in singles:
@@ -462,8 +467,8 @@ if __name__ == '__main__':
     asked = sys.argv[1:]
     if asked == ['--pictures']:
         sys.exit(0 if add_pictures() else 1)
-    if asked == ['--print-files']:
-        sys.exit(0 if add_print_files() else 1)
+    if asked[:1] == ['--print-files']:
+        sys.exit(0 if add_print_files(asked[1:]) else 1)
     if asked and (asked[0] != '--upload' or len(asked) == 1):
         sys.exit('Use it without anything to count, with --pictures or --print-files, or with --upload and the codes of products, or "all".')
     sys.exit(0 if (upload(asked[1:]) if asked else dry_run()) else 1)
