@@ -74,7 +74,7 @@ try {
   const unready = await run(['scripts/live/check-live.mjs'], { show: false });
   if (unready.code === 0 || !unready.said.includes('TO DO')) throw new Error('check-live found nothing to do in an empty database');
   await must('fill-database', ['scripts/live/fill-database.mjs']);
-  await addSampleSet(standIn.url, database);
+  await addSampleSet(standIn.url, database, TRY ? 0 : 60);
   await must('import-pins', ['scripts/live/import-pins.mjs', 'tests/stand-in/pins.csv', '--small']);
   await must('add-owner', ['scripts/live/add-owner.mjs'], { input: 'owner@example.com\nonly for the stand-in\n' });
 

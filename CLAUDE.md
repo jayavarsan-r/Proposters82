@@ -24,7 +24,7 @@ The owner merges.
 | `npm run try:live` | The live shop and portal on this computer, without accounts, with seven made-up orders, http://localhost:3100. `-- --phone` opens it to phones, `-- --dev` runs from the source |
 | `npm run dev:live`, `build:live`, `start:live` | The live shop with the keys in `.env` |
 | `npm run fill-database`, `import-pins`, `add-owner`, `check-live`, `restore-backup` | Set the live shop up. Steps in `docs/live-setup.md` |
-| `npm run upload-catalogue` | Counts the owner's catalogue in `../Poster-Catalogue` and uploads nothing. `-- --upload` with codes, or `all`, makes drafts. `-- --pictures` adds a picture that is new in its list `PICTURES` to the drafts (needs Python and Pillow). `-- --print-files` sends the names and fingerprints of the sets' print files, never a file |
+| `npm run upload-catalogue` | Counts the owner's catalogue in `../Poster-Catalogue` and uploads nothing. `-- --upload` with codes, or `all`, makes drafts. `-- --pictures` adds a picture that is new in its list `PICTURES` to the drafts (needs Python and Pillow). `-- --print-files`, with codes or for all, sends the names and fingerprints of the sets' print files, never a file |
 | `npm run print-files` | Full-size files for the planner, from `design/` into `print-files/` (ignored by Git). Slugs after `--` make only those |
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, lint, unit and database tests |
 | `npm run import-designs` | Web copies of new files in `design/` (needs Python and Pillow). Add the line in `designs.ts` first |
@@ -68,7 +68,7 @@ The owner merges.
   draws their walls and those of the size tool.
 - The first picture of a page loads at once (`eager` on cards, fans and rooms), and all below it are lazy. A lazy first picture cost up to 4 seconds on a slow phone.
 - The menu has one place for packs, split posters and wall collections (`setsLinks()` in `app/data/menu.ts`), and `SetTabs` joins their pages.
-- A page's data holds only the posters it shows (decision 58). Lists draw 60 and a button for more. The bag gets `lighter()` posters.
+- A page's data holds only the posters it shows (decision 58). Long lists draw 60 and a button for more (`useFurther()` and `Further`). The bag gets `lighter()` posters.
 - The owner renames posters and sets in the portal, one at a time. The address of a page stays, because bags, orders and search engines know it.
 - A set is published only with a price. Never delete one that was ordered: the order finds its picture and print files by its code. Archive it.
 - `npm run upload-catalogue -- --print-files` tells the planner the file of every sheet (`bundle_files`). A sheet without one stays in the print plan and is said.
@@ -148,13 +148,13 @@ The owner merges.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.
-- All 90 sets are priced and published in the real project since 1 January 2027, and their 614 print files are known to the planner.
+- All 204 sets (159 split posters, 45 wall collections) are priced and published in the real project since 2 January 2027, and the planner knows all their print files.
 - All 786 single posters of the catalogue are in the real project, and 743 of them are published. 43 are still drafts: 42 have a border too near the cut,
   and IND-A4-402 looks like `a6-074`. Of the published ones 227 have text or detail within 4 mm of the cut. Both lists are in `../Poster-Upload/cut-check.csv`.
 - The planner knows no print file of the 331 older designs, so gifts come from the catalogue's posters. They are loaded under Files in the portal.
 - The bag page is made in the build, so a set that was published since is "no longer sold" in the bag until "Update the shop". The same goes for posters.
 - The guide pictures of the sets still show the small print for the print shop (`Print-Files`, `Components.csv`).
-- 23 of the 45 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
+- 54 of the 159 split posters of the catalogue cost less than the ₹199 minimum for delivery. Their pages say so.
 - Touch, the photo picker, Safari and Instagram's browser were never tried on a real phone. The list for that is in `docs/live-setup.md`.
 - CPU time was measured on a Mac, not on a host: 20 to 45 ms for a portal page, about 23 ms to save an order.
 - Search Console and Bing know the site since 1 January 2027, and nothing was measured there yet. Merchant Center needs payment on the website

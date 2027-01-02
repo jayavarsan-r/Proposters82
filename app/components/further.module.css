@@ -1,0 +1,2 @@
+.further { display: grid; justify-items: center; gap: 12px; margin-top: 40px; }
+.further p { color: var(--muted); }

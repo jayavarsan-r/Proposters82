@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Further, useFurther } from '~/components/further';
 import { PackCard } from '~/components/pack-card';
 import packStyles from '~/components/pack-card.module.css';
 import { SetCard } from '~/components/set-card';
@@ -55,6 +56,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
 export default function Splits({ loaderData: { splits, sets, prints, themes, from, rules } }: Route.ComponentProps) {
   const [theme, setTheme] = useState<string | null>(null);
+  const { most, more, restart } = useFurther();
   const isShown = ({ category }: { category: string }) => theme === null || category === theme;
   const shown = splits.filter(isShown);
   const shownSets = sets.filter(isShown);
@@ -69,7 +71,7 @@ export default function Splits({ loaderData: { splits, sets, prints, themes, fro
       </p>
       <div className={styles.themes} role="group" aria-label="Show one collection">
         {[null, ...themes].map((one) => (
-          <button key={one ?? 'all'} type="button" aria-pressed={theme === one} onClick={() => setTheme(one)}>
+          <button key={one ?? 'all'} type="button" aria-pressed={theme === one} onClick={() => { setTheme(one); restart(); }}>
             {one ?? 'All'}
           </button>
         ))}
@@ -79,12 +81,13 @@ export default function Splits({ loaderData: { splits, sets, prints, themes, fro
         {count} {count === 1 ? 'split poster' : 'split posters'}
       </p>
       <div className={`${packStyles.cards} ${packStyles.rooms}`}>
-        {shown.map(({ split }, at) => (
+        {shown.slice(0, most).map(({ split }, at) => (
           // By its place among all of them, so a poster stays in its room when one collection is chosen
           <PackCard key={split.slug} pack={split} products={prints} rules={rules} room={WALL_ROOMS[splits.findIndex((other) => other.split === split) % WALL_ROOMS.length]!} eager={at < 1} />
         ))}
-        {shownSets.map((set, at) => <SetCard key={set.slug} set={set} rules={rules} eager={shown.length + at < 2} />)}
+        {shownSets.slice(0, Math.max(0, most - shown.length)).map((set, at) => <SetCard key={set.slug} set={set} rules={rules} eager={shown.length + at < 2} />)}
       </div>
+      <Further most={most} all={count} name="split posters" onMore={more} />
     </main>
   );
 }
