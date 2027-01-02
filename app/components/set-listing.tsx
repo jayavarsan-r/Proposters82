@@ -8,7 +8,7 @@ import type { Crumb } from '~/lib/page-meta';
 import { FINISH, PAPER } from '~/lib/shop-words';
 import page from '~/routes/product.module.css';
 import { Crumbs } from './crumbs';
-import { OfferDetails } from './offers';
+import { FreeLine, OfferDetails } from './offers';
 import { PhotoGallery, showPicture } from './photo-gallery';
 import styles from './set-listing.module.css';
 
@@ -16,7 +16,9 @@ interface SetListingProps {
   /** Without a price only in the portal. */
   set: Omit<ShopSet, 'price'> & { price: ShopSet['price'] | null };
   rules: Pick<ShopRules, 'delivery' | 'poster' | 'offers'>;
-  /** Under the price: what can be done with it. */
+  /** Right under the price: what comes free with it. */
+  gifts?: ReactNode;
+  /** Under that: what can be done with it. */
   children?: ReactNode;
   /** The list it is in. The portal has its own way back. */
   trail?: readonly Crumb[];
@@ -25,7 +27,7 @@ interface SetListingProps {
 }
 
 /** A split poster or a wall collection, on the same page as a single poster: its pictures to swipe, and all about it. */
-export function SetListing({ set, rules, children, trail, portal = false }: SetListingProps) {
+export function SetListing({ set, rules, gifts, children, trail, portal = false }: SetListingProps) {
   const [at, setAt] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const { title, kind, category, description, price, sheets, sku } = set;
@@ -36,7 +38,7 @@ export function SetListing({ set, rules, children, trail, portal = false }: SetL
   const names = set.pictures.map(({ alt }) => pictureName(alt, title));
 
   return (
-    <section className={`${page.product} ${portal ? styles.portal : ''}`} aria-labelledby="set-title">
+    <section className={`${page.product} ${portal ? styles.portal : styles.shop}`} aria-labelledby="set-title">
       <PhotoGallery
         label={`Pictures of ${title}`}
         className={styles.gallery!}
@@ -66,7 +68,10 @@ export function SetListing({ set, rules, children, trail, portal = false }: SetL
             {price === null ? 'No price yet' : formatRupees(price)}
           </p>
           {singly !== null && <p className={styles.worth}>You save {formatRupees(singly - price!)}. {countSheets(set)} single posters of these sizes cost {formatRupees(singly)}.</p>}
+          {/* On the first screen of a phone, where the gifts below are not */}
+          {gifts && price !== null && <FreeLine price={price} rules={rules} className={styles.brief} />}
         </div>
+        {gifts}
 
         <div>
           <h2 className={styles.label}>What you get</h2>
@@ -100,8 +105,10 @@ export function SetListing({ set, rules, children, trail, portal = false }: SetL
                     <li key={size}>{parts.around[size]} {POSTER_LABEL[size]} {parts.around[size] === 1 ? 'poster' : 'posters'} around it</li>
                   ))}
                 </>
-              ) : (
+              ) : kind === 'split' ? (
                 <li>One picture on {sheetsText(set).replace(/ prints?$/, '')} sheets</li>
+              ) : (
+                <li>{countSheets(set)} different posters: {sheetsText(set).replace(/ prints?$/, '')}</li>
               )}
               <li>{formatSizeCm(set)} on the wall, all together</li>
             </ul>
@@ -115,10 +122,15 @@ export function SetListing({ set, rules, children, trail, portal = false }: SetL
                   <li>Hang sheet 1 first. Then go from left to right, and from top to bottom.</li>
                   <li>Put the edges together, or leave the same gap everywhere, up to 5 mm.</li>
                 </>
-              ) : (
+              ) : parts ? (
                 <>
                   <li>Hang the centre picture first. Then add the posters around it, from the inside out.</li>
                   <li>Leave 25 mm around the centre picture, and 15 to 30 mm between the other posters.</li>
+                </>
+              ) : (
+                <>
+                  <li>Hang posters 1 and 2 first. Then work outwards, and measure each place from the left and from the top.</li>
+                  <li>Leave 25 mm between the posters. The picture with the numbers gives the exact place of each.</li>
                 </>
               )}
               <li>Use removable tape or putty behind all four corners. Test it on a hidden spot of the wall first.</li>

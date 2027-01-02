@@ -3,7 +3,7 @@
 Online store and owner portal for a small print shop in Tamil Nadu. `MASTER-PROMPT.md` is the full
 contract, **except for its look** (sections 5 and 6, and the pictures it lists). The owner replaced
 that, last on 30 December 2026. The look now lives in `docs/design/README.md`: near-black, off-white and
-one orange, a turning hall of posters first, and posters shown in real rooms.
+one orange, wall collections in a real room first, then a turning hall of posters, and posters shown in real rooms.
 The owner also replaced two points of section 10 that day: an order opens WhatsApp by itself, and the bag asks for the address
 (decisions 48 and 49).
 
@@ -55,6 +55,8 @@ The owner merges.
 - A split poster or wall collection from the owner's catalogue is a set: `ShopSet` in `app/domain/sets.ts`, `app/data/bundles.ts`, table `bundles`. It is no wall:
   it has several photos of the whole and may use sheets on their side. It is sold whole at its own price, on `/sets/…`, and listed on `/sets` or `/splits`.
   Lists, search and the bag take `toCard()`, which is smaller. `SetListing` is its page in the shop and in the portal. The demo has four made-up ones.
+- The home page opens with wall collections (`WallSpotlight`, decision 62). `SPOTLIGHT` and `MORE_WALLS` in `app/routes/home.tsx` name them, and only walls that
+  bring free delivery alone belong in the first. What a set brings free stands right under its price (`SetGifts`).
 - Offers are `rules.offers` (decision 57). `quoteBag()` works them out, and their words are in `app/components/offers.tsx`. A crossed-out price
   comes only from `pricedSingly()`: what single posters cost today. Never type one in.
 - The server picks the gifts of an order (`app/domain/gifts.ts`) when it saves it. They are order lines at ₹0, and only the portal says which.
@@ -148,7 +150,10 @@ The owner merges.
 - 21 landscape designs are sold singly and do not hang on walls yet.
 - An A6 pack alone is under the ₹199 minimum for delivery. The bag says so.
 - The calendar has no price, so its page answers 404. Set it in Settings, or in `app/data/demo/shop.ts` for the demo.
-- All 204 sets (159 split posters, 45 wall collections) are priced and published in the real project since 2 January 2027, and the planner knows all their print files.
+- All 262 sets (159 split posters, 103 wall collections) are priced and published in the real project since 2 January 2027. 58 of the collections (`COL-…-101` to
+  `-158`) were put together from single posters here, not in the catalogue: their list, pictures and scripts are in `../New-Collections`, and `upload-catalogue` does not know them.
+- The planner knows the print files of all sets but two sheets: `black-tie` and `city-in-the-glasses`. The folder with the originals of the 16 designs `a6v-…` and of the
+  pack The Big Picture (`a4v-…`) is gone from `../custoe_print`, so `print-files` cannot make those again.
 - All 786 single posters of the catalogue are in the real project, and 743 of them are published. 43 are still drafts: 42 have a border too near the cut,
   and IND-A4-402 looks like `a6-074`. Of the published ones 227 have text or detail within 4 mm of the cut. Both lists are in `../Poster-Upload/cut-check.csv`.
 - The planner knows no print file of the 331 older designs, so gifts come from the catalogue's posters. They are loaded under Files in the portal.

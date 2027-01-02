@@ -1,4 +1,4 @@
-import { formatRupees } from '~/domain/money';
+import { formatRupees, type Paise } from '~/domain/money';
 import type { BagQuote, OfferStep, ShopRules } from '~/domain/pricing';
 import { joinWords } from '~/lib/page-words';
 import { CheckIcon, GiftIcon } from './icons';
@@ -17,12 +17,15 @@ const nameOf = (offer: OfferStep['offer'], { offers }: Rules): string =>
     photos: '4 prints of your own photos',
   })[offer];
 
+/** As part of a sentence, with the word free in it. */
+const freeName = (offer: OfferStep['offer'], { offers }: Rules): string =>
+  ({ delivery: 'free delivery', cards: `${offers.cards.count} free surprise prints`, posters: `${offers.posters.count} free mystery posters`, photos: '4 free prints of your photos' })[offer];
+
 /** "Add ₹100 more for free delivery and 5 free surprise prints." Null when everything is reached. */
-function nextStep(steps: readonly OfferStep[], { offers }: Rules): string | null {
+function nextStep(steps: readonly OfferStep[], rules: Rules): string | null {
   const open = steps.filter(({ addMore }) => addMore > 0);
   const addMore = Math.min(...open.map((step) => step.addMore));
-  const names = { delivery: 'free delivery', cards: `${offers.cards.count} free surprise prints`, posters: `${offers.posters.count} free mystery posters`, photos: '4 free prints of your photos' };
-  return open.length === 0 ? null : `Add ${formatRupees(addMore)} more for ${joinWords(open.filter((step) => step.addMore === addMore).map(({ offer }) => names[offer]))}.`;
+  return open.length === 0 ? null : `Add ${formatRupees(addMore)} more for ${joinWords(open.filter((step) => step.addMore === addMore).map(({ offer }) => freeName(offer, rules)))}.`;
 }
 
 /** What the bag has earned, and how far the next gift is. */
@@ -65,6 +68,74 @@ export function FreeWith({ quote: { steps, blockers }, rules }: { quote: BagQuot
       )}
       {next && <p>{next}</p>}
     </div>
+  );
+}
+
+/** Only what one thing earns when it is ordered alone. For the dark panel at the top of the home page. */
+export function EarnedWith({ quote: { steps }, rules }: { quote: BagQuote; rules: Rules }) {
+  const earned = steps.filter(({ addMore }) => addMore === 0);
+  if (earned.length === 0) return null;
+  return (
+    <ul aria-label="Free with it" className={styles.earned}>
+      {earned.map(({ offer }) => <li key={offer}><CheckIcon />{nameOf(offer, rules)}{offer !== 'delivery' && ', free'}</li>)}
+    </ul>
+  );
+}
+
+/** The same on a card in a list: "Free delivery and 5 surprise prints", or how little is missing. Nothing for a set that we do not deliver alone. */
+export function FreeLine({ price, rules, className = '' }: { price: Paise; rules: Rules; className?: string | undefined }) {
+  const { cards, posters } = rules.offers;
+  const free = [
+    ...(price >= rules.delivery.freeFrom ? ['delivery'] : []),
+    ...(cards.from !== null && price >= cards.from ? [`${cards.count} surprise prints`] : []),
+    ...(posters.from !== null && price >= posters.from ? [`${posters.count} mystery posters`] : []),
+  ];
+  if (free.length === 0 && price < rules.delivery.minimumOrder) return null;
+  return (
+    <p className={`${styles.line} ${className}`}>
+      <GiftIcon />
+      {free.length > 0 ? `Free ${joinWords(free)}` : `Add ${formatRupees(rules.delivery.freeFrom - price)} more for free delivery`}
+    </p>
+  );
+}
+
+/** What a gift costs when it is bought today. Nothing else may be said about its worth. */
+const worthOf = (offer: OfferStep['offer'], { delivery, card, poster, offers, cardAddOn }: ShopRules): Paise =>
+  ({ delivery: delivery.charge, cards: offers.cards.count * card, posters: offers.posters.count * poster.a4, photos: cardAddOn })[offer];
+
+/**
+ * On the page of a set, right under its price: what comes free with it, in pictures, and how little more brings the next
+ * gift. `posters` are small pictures, at least 7.
+ */
+export function SetGifts({ quote: { steps, blockers }, rules, posters }: { quote: BagQuote; rules: ShopRules; posters: readonly string[] }) {
+  const first = steps.filter(({ from }) => from === steps[0]?.from);
+  const [next] = first;
+  if (!next) return null;
+  const isEarned = next.addMore === 0;
+  const isMine = ({ addMore }: OfferStep) => addMore === 0;
+  const shown = isEarned ? steps.filter(isMine) : first;
+  const later = steps.filter((step) => !shown.includes(step));
+  // While something is missing to order at all, that is said below. Two different amounts would confuse
+  const more = ({ from, addMore }: OfferStep) => (blockers.length === 0 ? `Add ${formatRupees(addMore)} more` : `From ${formatRupees(from)}`);
+  const worth = shown.reduce((sum, { offer }) => sum + worthOf(offer, rules), 0);
+  return (
+    <section className={styles.with} aria-labelledby="with-title">
+      <h2 id="with-title">{isEarned ? 'Free with this set' : `${more(next)}, and get free`}</h2>
+      <p>{isEarned ? `Worth ${formatRupees(worth)}. ${shown.some(({ offer }) => offer === 'photos') ? 'Pick your photos in the bag.' : 'It comes by itself with your order.'}` : `Worth ${formatRupees(worth)}. Put any poster with it.`}</p>
+      <ul aria-label={isEarned ? 'Free with it' : 'Free with a little more'} className={styles.gifts} data-earned={isEarned || undefined}>
+        {shown.map(({ offer }) => (
+          <li key={offer} data-art={offer}>
+            <div className={styles.art} aria-hidden="true"><OfferArt art={offer} posters={posters} a6={rules.offers.a6} /></div>
+            <strong>{nameOf(offer, rules)}</strong>
+          </li>
+        ))}
+      </ul>
+      {later.length > 0 && (
+        <ul aria-label="More gifts" className={styles.later}>
+          {later.map((step) => <li key={step.offer}><GiftIcon /><span>{freeName(step.offer, rules)}</span><span>{more(step)}</span></li>)}
+        </ul>
+      )}
+    </section>
   );
 }
 

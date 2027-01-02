@@ -11,7 +11,7 @@ const SIZES = [
 ];
 
 const PAGES: { path: string; button?: string; ready?: (page: Page) => Promise<unknown> }[] = [
-  { path: '/', button: 'Shop all posters' },
+  { path: '/', button: 'See this wall' },
   { path: '/wall/pit-lane', button: 'Add wall to bag' },
   { path: '/wall/mini-grid', button: 'Add wall to bag' },
   { path: '/wall/empty', button: 'Add wall to bag' },

@@ -64,18 +64,58 @@ for (const paint of ['Sand', 'Clay', 'Sage', 'Mist']) {
   });
 }
 
-for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1024, 700], [1366, 650], [1440, 900], [1920, 1080]] as const) {
-  test(`the hero words stay clear of the posters at ${width} × ${height}`, async ({ page }) => {
+/** The turning room of posters, below the wall collections. */
+const hallOf = (page: Page) => page.getByRole('region', { name: 'Or pick every poster yourself.' });
+const spotlightOf = (page: Page) => page.getByRole('region', { name: 'Put your hero on the wall.' });
+
+for (const [width, height] of [[390, 844], [768, 1024], [1024, 700], [1366, 650], [1440, 900], [1920, 1080]] as const) {
+  test(`the first screen shows a wall, its price and its button at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const hero = page.locator('main section').first();
-    await expect(hero.getByRole('link', { name: 'Build your wall' })).toBeInViewport({ ratio: 1 });
-    const { words, posters } = await hero.evaluate((section) => {
+    const spotlight = spotlightOf(page);
+    await expect(spotlight.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(spotlight.getByText('₹329')).toBeInViewport({ ratio: 1 });
+    await expect(spotlight.getByRole('link', { name: 'See this wall' })).toBeInViewport({ ratio: 1 });
+    // The names stand on the room, and nothing makes the page wider than the screen
+    const room = (await spotlight.locator('img').last().boundingBox())!;
+    const names = (await spotlight.getByRole('group', { name: 'Show one wall' }).boundingBox())!;
+    expect(names.y + names.height).toBeLessThanOrEqual(room.y + room.height + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+}
+
+test('the next wall comes by itself, until someone picks one', async ({ page }) => {
+  await page.goto('/');
+  const spotlight = spotlightOf(page);
+  const open = spotlight.getByRole('group', { name: 'Show one wall' }).locator('[aria-pressed=true]');
+  await expect(open).toHaveText('Sample Garage');
+  await expect(open).toHaveText('Sample Cinema', { timeout: 12_000 });
+  // It is dear enough to bring gifts, and costs less than its posters one by one
+  await expect(spotlight.getByRole('list', { name: 'Free with it' }).getByRole('listitem')).toHaveText(['Free delivery', '5 surprise Polaroid-style prints, free']);
+  await expect(spotlight.locator('s')).toHaveText('₹712');
+  await spotlight.getByRole('button', { name: 'Sample Garage' }).click();
+  await expect(open).toHaveText('Sample Garage');
+  await expect(spotlight.getByRole('button', { name: 'Change the walls by themselves' })).toBeVisible();
+  await page.waitForTimeout(7500);
+  await expect(open).toHaveText('Sample Garage');
+  await spotlight.getByRole('link', { name: 'See this wall' }).click();
+  await expect(page).toHaveURL('/sets/sample-garage-wall');
+});
+
+for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1024, 700], [1366, 650], [1440, 900], [1920, 1080]] as const) {
+  test(`the words of the hall stay clear of the posters at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const hall = hallOf(page);
+    await hall.evaluate((section) => section.scrollIntoView());
+    await expect(hall.getByRole('link', { name: 'Build your wall' })).toBeInViewport({ ratio: 1 });
+    const { words, posters } = await hall.evaluate((section) => {
       const box = (element: Element) => element.getBoundingClientRect().toJSON() as DOMRect;
       const cards = [...section.querySelectorAll<HTMLElement>('a[href^="/product/"]')];
       return {
-        words: [...section.querySelectorAll('h1, h1 + p, h1 ~ div a')].map(box),
+        words: [...section.querySelectorAll('h2, h2 + p, h2 ~ div a')].map(box),
         posters: cards.filter((card) => getComputedStyle(card).visibility === 'visible').map(box),
       };
     });
@@ -89,10 +129,12 @@ for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1024, 700],
   });
 }
 
-test('the hero goes to the next theme once every poster has gone by', async ({ page }) => {
+test('the hall goes to the next theme once every poster has gone by', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  const themes = page.locator('main section').first().getByRole('group', { name: 'Show one collection' });
+  // It turns only while someone can see it
+  await hallOf(page).evaluate((section) => section.scrollIntoView());
+  const themes = hallOf(page).getByRole('group', { name: 'Show one collection' });
   const open = themes.locator('[aria-pressed=true]');
   await expect(open).toHaveText('Vijay');
   await page.clock.runFor(8_000);
@@ -103,14 +145,14 @@ test('the hero goes to the next theme once every poster has gone by', async ({ p
   await expect(open).toHaveText('Avengers');
 });
 
-test('the hero shows the theme that is picked, stops when asked, and opens it', async ({ page }) => {
+test('the hall shows the theme that is picked, stops when asked, and opens it', async ({ page }) => {
   await page.goto('/');
-  const hero = page.locator('main section').first();
-  await hero.getByRole('button', { name: 'Dhoni & Kohli' }).click();
-  await expect(hero.getByRole('button', { name: 'Dhoni & Kohli' })).toHaveAttribute('aria-pressed', 'true');
-  await hero.getByRole('button', { name: 'Stop the moving posters' }).click();
-  await expect(hero.getByRole('button', { name: 'Move the posters' })).toBeVisible();
-  await hero.getByRole('link', { name: 'See all 15 Dhoni & Kohli posters' }).click();
+  const hall = hallOf(page);
+  await hall.getByRole('button', { name: 'Dhoni & Kohli' }).click();
+  await expect(hall.getByRole('button', { name: 'Dhoni & Kohli' })).toHaveAttribute('aria-pressed', 'true');
+  await hall.getByRole('button', { name: 'Stop the moving posters' }).click();
+  await expect(hall.getByRole('button', { name: 'Move the posters' })).toBeVisible();
+  await hall.getByRole('link', { name: 'See all 15 Dhoni & Kohli posters' }).click();
   await expect(page).toHaveURL('/collections/dhoni-kohli');
   await expect(page.getByRole('status').first()).toHaveText('15 posters');
 });

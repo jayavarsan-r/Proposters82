@@ -24,3 +24,12 @@ export function sizeSamples(products: readonly Product[]): Record<keyof typeof S
   const pick = (slug: string, at: number) => (listed.find((product) => product.slug === slug) ?? listed[at % listed.length])?.imageSmall ?? '';
   return { a3: pick(SAMPLES.a3, 0), a4: pick(SAMPLES.a4, 1), a6: pick(SAMPLES.a6, 2) };
 }
+
+/** What the pictures of the offers are made of, the best known first. Small pictures, at least 12. */
+const GIFTS = [
+  'boss', 'itachi', 'heart-hands', 'signing-off', 'loki-yellow', 'the-genius', 'ronaldo-7', 'isai-gnani',
+  'virat-kohli-goat', 'one-piece-the-crew', 'thalapathy-collage', 'porsche-gt3', 'spider-man-pop', 'dhanush', 'naruto-nine-tails', 'hulk',
+];
+export const giftPosters = (products: readonly Product[]): string[] =>
+  [...new Set([...GIFTS.flatMap((slug) => products.find((product) => product.slug === slug && isListed(product)) ?? []), ...products.filter((product) => isListed(product) && hangs(product)).slice(0, GIFTS.length)])]
+    .slice(0, GIFTS.length).map(({ imageSmall }) => imageSmall);

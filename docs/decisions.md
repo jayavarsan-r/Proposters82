@@ -511,3 +511,17 @@ Choices that are hard to change later.
 - Prints of a customer's own photos cannot be returned. That is in the code, because the bag says it too, before anyone orders.
 - The owner puts wrong names right in the portal, one poster or set at a time. The address keeps the old name. **Rejected:** a list to rename many at once:
   the owner did not want it.
+
+## 62. Wall collections open the home page, and the gifts stand under the price
+
+- **Choice:** on 2 January 2027 the owner asked for the collections in the spotlight, for a lower price on them, and for the free delivery and
+  the free prints where nobody misses them. The home page starts with one wall at a time (`SPOTLIGHT` in `app/routes/home.tsx`), six more stand below it
+  (`MORE_WALLS`), and the turning room of posters comes after them. This replaces the order of decision 23.
+- The spotlight and the page of a set say what the set earns alone, from `quoteBag()`, like the bag. What the gifts are worth is what they cost in the shop
+  today. **Rejected:** a round number such as "worth ₹150", and a higher crossed-out price: decision 57 still holds.
+- Under the least that we deliver, the page names the amount where gifts start, and not how much is missing. Two amounts would confuse.
+- On a laptop the button of a set stands above the gifts, on a phone it stays in reach at the bottom.
+- A collection without one picture in its middle is a list of posters, each with its place in the guide picture. Its `configuration` is "10 separate posters".
+- 58 collections were put together from single posters in the shop that day. Their codes start at 101, so the numbers of the owner's catalogue stay free. Each is a
+  row in `bundles` like the others, and its `bundle_files` are those of its single posters. What is in them was fixed when they were made: a change of a poster does not change them.
+- Collections with the same sheets cost the same, old or new, so 35 older ones became cheaper too.

@@ -72,9 +72,12 @@ export function partsOf({ configuration, sheets }: Pick<ShopSet, 'configuration'
   return { centre: { size, sheets: Number(count) }, around: { ...sheets, [size]: sheets[size] - Number(count) } };
 }
 
-/** A set in a list is shown on a wall, where its size can be seen. */
+/** The first picture of it on a wall, where its size can be seen. */
+export const wallPicture = ({ pictures }: Pick<ShopSet, 'pictures'>): SetPicture => pictures.find(({ alt }) => alt.endsWith(`, ${ON_WALL}`)) ?? pictures[0]!;
+
+/** A set in a list is shown on a wall. */
 export function toCard({ slug, sku, kind, tier, title, searchWords, category, width, height, sheets, price, pictures }: ShopSet): SetCard {
-  const { small, medium } = pictures.find(({ alt }) => alt.endsWith(`, ${ON_WALL}`)) ?? pictures[0]!;
+  const { small, medium } = wallPicture({ pictures });
   return { slug, sku, kind, tier, title, searchWords, category, width, height, sheets, price, image: { small, medium } };
 }
 
